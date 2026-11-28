@@ -55,8 +55,9 @@ export function reset() {
   return cache;
 }
 
-// Snapshot for server backup: everything except the outgoing queue.
+// Snapshot for server backup: everything except the outgoing queue and the secret
+// (the server keeps only its SHA-256; restore() re-attaches the secret the user typed).
 export function snapshot() {
-  const { queue, ...rest } = cache;
+  const { queue, secret, ...rest } = cache;
   return rest;
 }

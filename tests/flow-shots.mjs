@@ -17,7 +17,7 @@ const link = async text => { await p.getByRole('link', { name: text }).first().c
 
 await p.goto(URL_);
 await shot('welcome');
-await link('Почати'); await shot('install');
+await link('Погоджуюсь і починаю'); await shot('install');
 await link('Продовжити в браузері');
 await tap('Далі'); await shot('quiz1-error');
 await tap('Набрати'); await shot('quiz1'); await tap('Далі');

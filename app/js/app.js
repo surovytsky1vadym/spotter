@@ -3,7 +3,7 @@ import { load, save, reset, replace } from './state.js';
 import { track, flush, beacon, restore } from './events.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits } from './splits.js';
 import { buildDay, checkinRules, swapCandidate, candidates, exById, dayLabel, dayColor } from './plan.js';
-import { MUSCLE, EQUIP, GOALS, LEVELS, LOCATIONS, AREAS, SWAP_REASONS, ENERGY } from './labels.js';
+import { MUSCLE, EQUIP, GOALS, LEVELS, LOCATIONS, AREAS, SWAP_REASONS, ENERGY, PRIVACY } from './labels.js';
 import { CONFIG } from './config.js';
 
 let s = load();
@@ -110,11 +110,21 @@ function welcome() {
         h('h1', { class: 'hero-title' }, 'План тренувань, який пам’ятає тебе'),
         h('p', { class: 'hero-text' }, 'Перед кожним тренуванням питає про сон і самопочуття, підлаштовує підходи, швидко замінює вправу, якщо щось болить, і пам’ятає твої ваги.')),
       h('div', { class: 'hero-actions' },
-        h('a', { class: 'btn btn-primary btn-lg', href: startHref }, 'Почати'),
+  h('p', { class: 'fine consent' }, 'Навчальний прототип команди 6 KSE. Ми збираємо дані про твої тренування й самопочуття під випадковим кодом, без імені, пошти й телефону. ',
+        h('button', { type: 'button', class: 'link-btn', onclick: privacySheet }, 'Що саме і навіщо')),
+        h('a', { class: 'btn btn-primary btn-lg', href: startHref, onclick: () => track('consent_given', {}) }, 'Погоджуюсь і починаю'),
         CONFIG.endpoint && h('a', { class: 'btn btn-quiet', href: '#/restore' }, 'У мене вже є код відновлення')),
-      h('p', { class: 'fine' }, 'Spotter — прототип курсового проєкту KSE. Ми збираємо анонімну статистику використання без імені, пошти й телефону.'),
+
     ],
   });
+}
+
+function privacySheet() {
+  let close;
+  close = sheet(h('div', { class: 'sheet-body' },
+    h('h2', { class: 'sheet-title' }, 'Які дані ми збираємо'),
+    h('p', { class: 'sheet-text' }, PRIVACY),
+    h('button', { class: 'btn btn-primary', type: 'button', autofocus: true, onclick: () => close() }, 'Зрозуміло')), { label: 'Які дані ми збираємо' });
 }
 
 function install() {
@@ -146,7 +156,7 @@ function restoreScreen() {
     btn.disabled = true; btn.textContent = 'Відновлюю…';
     try {
       const state = await restore(m[1], m[2]);
-      s = replace({ ...state, queue: [] });
+      s = replace(sanitize(state));
       toast('Дані відновлено');
       go('#/today');
     } catch {
@@ -163,6 +173,23 @@ function restoreScreen() {
       h('p', { class: 'help', id: 'restore-help' }, 'Його видно в профілі на старому пристрої.'),
       err, btn),
   });
+}
+
+// Restored backups come from the network: keep only well-formed fields.
+function sanitize(st) {
+  const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const out = { ...st, queue: [] };
+  out.settings = obj(st.settings);
+  if (!splitById(out.settings.split)) out.settings.split = null;
+  const d = Number(out.settings.days); out.settings.days = d >= 1 && d <= 6 ? d : 3;
+  out.history = Array.isArray(st.history) ? st.history.filter(w => w && Array.isArray(w.exercises) && DAY_TYPES[w.dayType]) : [];
+  out.painful = obj(st.painful); out.lastWeights = obj(st.lastWeights);
+  out.rotation = Number.isInteger(st.rotation) && st.rotation >= 0 ? st.rotation : 0;
+  out.active = null;
+  out.nick = typeof st.nick === 'string' ? st.nick.slice(0, 24) : '';
+  const p = obj(st.profile);
+  out.profile = p.goal && p.level && p.location ? { ...p, injuries: Array.isArray(p.injuries) ? p.injuries : [] } : null;
+  return out;
 }
 
 // ---------- quiz ----------
@@ -583,7 +610,7 @@ function videoBlock(e) {
   };
   function poster() {
     if (!navigator.onLine) return fail();
-    const img = h('img', { src: `https://i.ytimg.com/vi/${e.video}/hqdefault.jpg`, alt: '', width: 480, height: 360, decoding: 'async', onerror: fail });
+    const img = h('img', { src: `https://i.ytimg.com/vi/${e.video}/hqdefault.jpg`, alt: '', width: 480, height: 360, decoding: 'async', referrerpolicy: 'no-referrer', onerror: fail });
     box.replaceChildren(h('button', { type: 'button', class: 'video-poster', 'aria-label': `Відео: ${e.name}`, onclick: () => player(e) },
       img, h('span', { class: 'video-play' }, icon('play', 26)), h('span', { class: 'video-len' }, 'до 60 с')));
   }
@@ -842,7 +869,8 @@ function profile() {
           h('button', { type: 'button', class: 'btn btn-small', onclick: () => copy(code) }, 'Копіювати')),
         h('div', { class: 'row' }, h('span', {}, 'Тема'), themeSeg()),
         h('div', { class: 'pad' }, h('button', { type: 'button', class: 'btn btn-quiet', onclick: exportData }, 'Завантажити мої дані')),
-        h('p', { class: 'help pad' }, 'Ми збираємо анонімні події: що ти обрав в опитуванні, як пройшло тренування, які вправи замінено. Без імені, пошти й телефону.'),
+        h('p', { class: 'help pad' }, 'Ми збираємо дані про тренування й самопочуття під кодом тестувальника, без імені, пошти й телефону. ',
+          h('button', { type: 'button', class: 'link-btn', onclick: privacySheet }, 'Детальніше')),
         h('div', { class: 'pad' }, h('button', { type: 'button', class: 'btn btn-quiet btn-danger-text', onclick: startOver }, 'Почати спочатку'))),
       !isStandalone() && h('p', { class: 'help pad' }, h('a', { href: '#/install' }, 'Як встановити на головний екран')),
       h('p', { class: 'fine' }, `Spotter ${CONFIG.appVersion}, команда 6, KSE`),
@@ -929,6 +957,7 @@ function route() {
     const m = hash.match(re);
     if (!m) continue;
     if (needsProfile && !s.profile) return go('#/welcome');
+    if (needsProfile && !currentSplit() && !hash.startsWith('#/splits')) return go('#/splits');
     const nodes = fn(m);
     if (!nodes) return; // redirected
     const scrollY = hash === lastHash ? scrollY_() : 0;

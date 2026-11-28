@@ -1,5 +1,5 @@
 // Offline app shell. Bump VERSION on every release so phones pick up new files.
-const VERSION = 'spotter-v1';
+const VERSION = 'spotter-v2';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'fonts/fonts.css',
   'fonts/onest-cyrillic.woff2', 'fonts/onest-cyrillic-ext.woff2', 'fonts/onest-latin.woff2', 'fonts/onest-latin-ext.woff2',
@@ -19,7 +19,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (url.pathname.endsWith('dashboard.html') || url.pathname.endsWith('metrics.js')) return;
+  if (/(dashboard\.html|dashboard\.js|metrics\.js|demo-events\.js)$/.test(url.pathname)) return;
   // Stale-while-revalidate for same-origin files.
   e.respondWith(caches.open(VERSION).then(async cache => {
     const hit = await cache.match(e.request, { ignoreSearch: true });

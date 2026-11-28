@@ -20,3 +20,4 @@ Day colours: push #D7263D, pull #2350D8, legs #E8B21B, full #1F9D55, (arms/other
 Rules: sentence case, no all-caps eyebrows, no middle-dot meta strings, no "→" in buttons, one accent per screen, ≥44px targets, 16px inputs, safe areas, reduced motion.
 
 ## Log
+- 01:50 Library (57 ex, 57 verified Shorts ≤60s) + backend/dashboard (metrics tests 10/10) done by agents. App core built by orchestrator; walkthrough screenshots light/dark pass with no JS errors. WebKit installed manually (playwright downloader hangs on node 26 — curl from cdn.playwright.dev works). Commit 1.

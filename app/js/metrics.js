@@ -366,7 +366,7 @@ export function latestProfiles(events) {
     if (e.type === 'quiz_completed') {
       const { goal, level, location, days, injuries } = e.props;
       profiles.set(e.uid, { ...(profiles.get(e.uid) || {}), goal, level, location, days, injuries: Array.isArray(injuries) ? injuries : [] });
-    } else if (e.type === 'settings_changed' && typeof e.props.field === 'string') {
+    } else if (e.type === 'settings_changed' && typeof e.props.field === 'string' && !['__proto__', 'constructor', 'prototype'].includes(e.props.field)) {
       const p = profiles.get(e.uid) || {};
       p[e.props.field] = e.props.to;
       profiles.set(e.uid, p);
@@ -408,7 +408,9 @@ export function userTable(events) {
     if (!users.has(e.uid)) users.set(e.uid, { uid: e.uid, nickname: '', firstSeen: e.ts, lastActive: e.ts, workoutsSaved: 0 });
     const u = users.get(e.uid);
     u.lastActive = e.ts;
-    if (typeof e.props.nickname === 'string' && e.props.nickname.trim()) u.nickname = e.props.nickname.trim().slice(0, 40);
+    // The app sends `nick` (quiz_completed); older/demo data uses `nickname`.
+    const nick = typeof e.props.nick === 'string' ? e.props.nick : e.props.nickname;
+    if (typeof nick === 'string' && nick.trim()) u.nickname = nick.trim().slice(0, 40);
   }
   for (const e of savedWorkouts(events).values()) users.get(e.uid).workoutsSaved += 1;
   return [...users.values()].sort((a, b) => (a.firstSeen < b.firstSeen ? -1 : 1));

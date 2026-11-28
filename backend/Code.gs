@@ -23,11 +23,18 @@ var DEDUPE_SCAN_ROWS = 20000;        // how many recent rows to scan for duplica
 var CACHE_TTL_SEC = 21600;           // 6 h, CacheService maximum
 
 var UID_RE = /^SP-[0-9A-Z]{4,8}$/;
-var ID_RE = /^[A-Za-z0-9_-]{6,64}$/;
+var ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{5,63}$/; // first char alphanumeric: never looks like a formula
 var TYPE_RE = /^[a-z_]{2,40}$/;
 var TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/;
 var TZ_RE = /^([A-Za-z][A-Za-z0-9_\/+:-]{0,63})?$/; // IANA names like Europe/Kyiv
-var SECRET_RE = /^[A-Za-z0-9_-]{16,128}$/;
+var SECRET_RE = /^[A-Za-z0-9_-]{8,128}$/;    // app sends 8 chars from a 32-letter alphabet (40 bits)
+
+// Abuse limits. Anyone who knows the public /exec URL can POST, so cap how fast the sheet can grow
+// and how many restore guesses one uid can take. Normal test traffic stays far below these.
+var RATE_WINDOW_SEC = 600;           // 10-minute buckets
+var MAX_EVENTS_PER_WINDOW = 1500;    // across all clients
+var MAX_BACKUPS_PER_WINDOW = 300;    // backup writes across all clients
+var MAX_RESTORE_FAILS = 10;          // wrong-secret attempts per uid per 6 h, then restore is refused
 
 // ---------- entry points ----------
 
@@ -57,6 +64,9 @@ function doPost(e) {
     var lock = LockService.getScriptLock();
     if (!lock.tryLock(20000)) return json_({ ok: false, error: 'busy' });
     try {
+      // ok:false makes the app keep its queue and retry later (ids are deduped, so retries are safe).
+      if (!takeQuota_('ev', valid.length, MAX_EVENTS_PER_WINDOW)) return json_({ ok: false, error: 'rate_limited' });
+      if (data.backup !== undefined && !takeQuota_('bk', 1, MAX_BACKUPS_PER_WINDOW)) return json_({ ok: false, error: 'rate_limited' });
       var stats = appendEvents_(valid);
       result.appended = stats.appended;
       result.duplicates = stats.duplicates;
@@ -82,9 +92,16 @@ function doGet(e) {
     }
     if (p.action === 'restore') {
       if (!UID_RE.test(String(p.uid || '')) || !SECRET_RE.test(String(p.secret || ''))) return json_({ ok: false, error: 'not_found' });
+      var cache = CacheService.getScriptCache();
+      var failKey = 'rf:' + p.uid;
+      var fails = parseInt(cache.get(failKey) || '0', 10);
+      if (fails >= MAX_RESTORE_FAILS) return json_({ ok: false, error: 'not_found' });
       var row = findBackupRow_(p.uid);
       // Same error for "no such uid" and "wrong secret", so uids cannot be probed.
-      if (!row || !safeEquals_(sha256_(p.secret), row.hash)) return json_({ ok: false, error: 'not_found' });
+      if (!row || !safeEquals_(sha256_(p.secret), row.hash)) {
+        cache.put(failKey, String(fails + 1), CACHE_TTL_SEC);
+        return json_({ ok: false, error: 'not_found' });
+      }
       var state;
       try { state = JSON.parse(row.stateJson); } catch (err) { return json_({ ok: false, error: 'corrupt_backup' }); }
       return json_({ ok: true, state: state });
@@ -204,6 +221,17 @@ function findBackupRow_(uid) {
 }
 
 // ---------- helpers ----------
+
+/** Fixed-window counter in CacheService. Call while holding the script lock. Returns false when over the cap. */
+function takeQuota_(name, amount, max) {
+  if (!amount) return true;
+  var cache = CacheService.getScriptCache();
+  var key = 'q:' + name + ':' + Math.floor(Date.now() / (RATE_WINDOW_SEC * 1000));
+  var used = parseInt(cache.get(key) || '0', 10);
+  if (used + amount > max) return false;
+  cache.put(key, String(used + amount), RATE_WINDOW_SEC * 2);
+  return true;
+}
 
 function getSheet_(name, headers) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();

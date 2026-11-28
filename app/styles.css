@@ -494,3 +494,5 @@ main:focus { outline: none; }
   body { background: var(--bg); }
   #app { border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
 }
+.link-btn { border: 0; background: none; padding: 0; color: var(--primary); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; min-height: 24px; }
+.consent { margin-bottom: 10px; }

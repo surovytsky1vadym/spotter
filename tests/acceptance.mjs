@@ -1,0 +1,755 @@
+// Spotter — acceptance tests for the 19 Given/When/Then criteria in Team6_A4.pdf (S1–S6).
+// Plain Node + playwright (WebKit only). Usage:  node tests/acceptance.mjs
+// Needs the app served at http://127.0.0.1:8765/ (cd app && python3 -m http.server 8765 --bind 127.0.0.1).
+//
+// Run 1: every AC on devices['iPhone 15'] (light)  -> the PASS/FAIL verdict.
+// Run 2/3: every AC again at iPhone SE size (375×667), light and dark, as a layout smoke:
+//          no horizontal overflow on any screen or sheet the test visits.
+// Each test gets a fresh browser context (empty localStorage). Results -> docs/test-results.md.
+
+import { webkit, devices } from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { EXERCISES } from '../app/js/exercises.js';
+
+const BASE = 'http://127.0.0.1:8765/';
+const ROOT = new URL('..', import.meta.url).pathname;
+const T = 6000; // default action timeout, ms
+
+// ---------- reference data (read-only import of the app's library) ----------
+const byName = new Map(EXERCISES.map(e => [e.name, e]));
+assert.equal(byName.size, EXERCISES.length, 'exercise names must be unique for name-based lookups');
+const byId = new Map(EXERCISES.map(e => [e.id, e]));
+const LEGS = new Set(['quads', 'hamstrings', 'glutes', 'calves']);
+const exNamed = name => { const e = byName.get(name.trim()); assert.ok(e, `unknown exercise on screen: "${name}"`); return e; };
+// Video durations as verified by the content team (docs/videos-review.md, "Duration" column).
+const DURATION = new Map();
+for (const line of fs.readFileSync(ROOT + 'docs/videos-review.md', 'utf8').split('\n')) {
+  const m = line.match(/^\|\s*\d+\s*\|\s*`([a-z_]+)`\s*\|[^|]*\|[^|]*\|\s*(\d+)\s*s\s*\|/);
+  if (m) DURATION.set(m[1], +m[2]);
+}
+
+const MSG = {
+  goal: 'Спершу обери мету',
+  energy: 'Оціни енергію від 1 до 5',
+  lowEnergy: 'Підходи зменшено: мало енергії',
+  lowSleep: 'Підходи зменшено: сон менше 5 год',
+  video: 'Відео недоступне. Натисни, щоб спробувати ще раз',
+  noAltHome: 'Немає альтернативи для цього м’яза вдома. Пропустити?',
+  weight: 'Вага має бути числом від 0 до 300 кг',
+  noResults: 'Ще немає збережених результатів',
+};
+
+// ---------- UI helpers ----------
+// The app's CSP forbids eval, which breaks Playwright's polling waitForFunction in WebKit — poll with evaluate instead.
+async function until(page, fn, arg, { timeout = T, message } = {}) {
+  const end = Date.now() + timeout;
+  let last;
+  for (;;) {
+    last = await page.evaluate(fn, arg).catch(() => false);
+    if (last) return last;
+    if (Date.now() > end) throw new Error(message || `timed out after ${timeout} ms waiting for ${String(fn).slice(0, 120)}`);
+    await new Promise(r => setTimeout(r, 50));
+  }
+}
+const hashIs = (page, re) => until(page, r => new RegExp(r).test(location.hash), re.source,
+  { message: `expected location.hash to match ${re}` });
+const btn = (page, name) => page.getByRole('button', { name, exact: true });
+const footerBtn = page => page.locator('.footer-bar .btn');
+const openSheet = page => page.locator('.scrim:not(.leaving) .sheet');
+const texts = loc => loc.allInnerTexts().then(a => a.map(s => s.trim()));
+
+async function quiz(page, { goal = 'Набрати м’язову масу', level = 'Новачок', location = 'У залі', days = '3 дні', split = 'Усе тіло, 3 рази' } = {}) {
+  await page.goto(BASE);
+  await page.getByRole('link', { name: 'Почати' }).click();
+  if (/install/.test(await page.evaluate(() => location.hash))) await page.getByRole('link', { name: 'Продовжити в браузері' }).click();
+  await hashIs(page, /#\/quiz\/1$/);
+  if (goal) { await page.getByRole('radio', { name: new RegExp('^' + goal) }).click(); await footerBtn(page).click(); }
+  else return; // caller handles the no-goal path
+  await hashIs(page, /quiz\/2$/); await page.getByRole('radio', { name: new RegExp('^' + level) }).click(); await footerBtn(page).click();
+  await hashIs(page, /quiz\/3$/); await page.getByRole('radio', { name: new RegExp('^' + location) }).click(); await footerBtn(page).click();
+  await hashIs(page, /quiz\/4$/); await page.getByRole('radio', { name: days, exact: true }).click(); await footerBtn(page).click();
+  await hashIs(page, /quiz\/5$/); await page.getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
+  await hashIs(page, /quiz\/6$/); await footerBtn(page).click(); // "Пропустити" nickname
+  await hashIs(page, /quiz\/7$/); await page.locator('.split').filter({ has: page.getByText(split, { exact: true }) }).click();
+  await btn(page, 'Створити план').click();
+  await hashIs(page, /#\/today$/);
+}
+
+async function previewNames(page) {
+  return texts(page.locator('.ex-preview .ex-preview-name'));
+}
+
+// sleep: 4..9 (4 = "≤4"), energy: 1..5 or null, pains: [exercise names]
+async function checkin(page, { sleep = null, energy = null, pains = [] } = {}) {
+  if (!/#\/checkin$/.test(await page.evaluate(() => location.hash))) {
+    await page.getByRole('link', { name: 'Почати тренування' }).click();
+    await hashIs(page, /#\/checkin$/);
+  }
+  if (sleep != null) await page.getByRole('radio', { name: sleep === 4 ? '4 години або менше' : sleep === 9 ? '9 годин або більше' : `${sleep} год`, exact: true }).click();
+  if (energy != null) await page.getByRole('radio', { name: new RegExp(`^${energy} з 5`) }).click();
+  for (const p of pains) await page.getByRole('checkbox', { name: new RegExp('^' + p) }).click();
+  await btn(page, 'Почати тренування').click();
+}
+
+async function workoutRows(page) {
+  await hashIs(page, /#\/workout$/);
+  const rows = page.locator('.ex-row');
+  const n = await rows.count();
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const r = rows.nth(i);
+    out.push({ name: (await r.locator('.ex-row-name').innerText()).trim(), state: (await r.locator('.ex-row-state').innerText()).trim(),
+      sub: (await r.locator('.ex-row-sub').innerText()).trim() });
+  }
+  return out;
+}
+
+async function openEx(page, i) {
+  await page.locator('.ex-row').nth(i).click();
+  await hashIs(page, new RegExp(`#/ex/${i}$`));
+}
+async function backToWorkout(page) {
+  await page.getByRole('link', { name: 'Назад' }).click();
+  await hashIs(page, /#\/workout$/);
+}
+
+// Logs every planned set of exercise i (must be on #/workout). weight: number|string|undefined (keep prefill).
+async function logAllSets(page, i, weight) {
+  await openEx(page, i);
+  const n = await page.locator('main .set-check').count();
+  for (let j = 0; j < n; j++) {
+    if (weight != null) await page.fill(`#w-${j}`, String(weight));
+    await page.locator('main .set-check').nth(j).click();
+    await page.locator('main .set-check').nth(j).and(page.locator('.on')).waitFor({ timeout: T });
+  }
+  await backToWorkout(page);
+}
+
+async function saveWorkout(page) {
+  await btn(page, 'Зберегти тренування').click();
+  // optional "N exercises without sets" confirm
+  await until(page, () => /#\/done\//.test(location.hash) || !!document.querySelector('.scrim:not(.leaving) .sheet'), null, { timeout: T });
+  if (await openSheet(page).count()) await openSheet(page).locator('.btn-primary').click();
+  await hashIs(page, /#\/done\//);
+}
+
+// Completes all exercises with the given weights (by exercise id or default) and saves.
+async function doWorkout1(page, { weights = {}, def = 20, pain = [], energy = 4, sleep = 8 } = {}) {
+  await checkin(page, { sleep, energy });
+  const rows = await workoutRows(page);
+  for (let i = 0; i < rows.length; i++) {
+    const e = exNamed(rows[i].name);
+    await openEx(page, i);
+    const n = await page.locator('main .set-check').count();
+    for (let j = 0; j < n; j++) {
+      if (!e.bw) await page.fill(`#w-${j}`, String(weights[e.id] ?? def));
+      await page.locator('main .set-check').nth(j).click();
+    }
+    if (pain.includes(e.id)) await page.getByRole('button', { name: 'Болить під час вправи' }).click();
+    await backToWorkout(page);
+  }
+  await saveWorkout(page);
+  await page.getByRole('link', { name: 'Готово' }).click();
+  await hashIs(page, /#\/today$/);
+  return rows;
+}
+
+async function readState(page) {
+  return page.evaluate(() => JSON.parse(localStorage.getItem('spotter.v1') || 'null'));
+}
+
+async function historyCount(page) {
+  await page.goto(BASE + '#/history');
+  await page.locator('main').waitFor();
+  return page.locator('.hist-row').count();
+}
+
+const todayLabel = page => page.evaluate(() => new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long' }).format(new Date()));
+
+// ---------- the 19 acceptance tests ----------
+const TESTS = [
+  // ===== S1 =====
+  ['S1-HAPPY', 'Gain + Beginner + Gym → "Create plan" → 5 exercises, each 4 sets × reps (4×10)', async ({ page }) => {
+    await quiz(page);
+    const items = page.locator('.ex-preview li');
+    assert.equal(await items.count(), 5, 'plan should list 5 exercises');
+    const metas = await texts(page.locator('.ex-preview .ex-preview-meta'));
+    assert.deepEqual(metas, Array(5).fill('4×10'), `each exercise should show 4×10, got ${metas.join(', ')}`);
+    // Same plan in the workout itself (sets × reps per exercise).
+    await checkin(page, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(page);
+    assert.equal(rows.length, 5);
+    assert.deepEqual(rows.map(r => r.state), Array(5).fill('4×10'));
+  }],
+
+  ['S1-EDGE', 'Home → "Create plan" → 0 of 5 exercises need a gym machine; all bodyweight or dumbbell', async ({ page }) => {
+    await quiz(page, { location: 'Вдома' });
+    const names = await previewNames(page);
+    assert.equal(names.length, 5, 'home plan should have 5 exercises');
+    const bad = names.map(exNamed).filter(e => !['bodyweight', 'dumbbell'].includes(e.equip));
+    assert.equal(bad.length, 0, `gym equipment in home plan: ${bad.map(e => `${e.name} (${e.equip})`).join(', ')}`);
+    // User-visible equipment label on each exercise screen.
+    await checkin(page, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(page);
+    for (let i = 0; i < rows.length; i++) {
+      await openEx(page, i);
+      const label = (await page.locator('.ex-muscle').innerText()).toLowerCase();
+      assert.ok(/гантелі|власна вага/.test(label), `exercise ${i + 1} equipment label "${label}" is not dumbbell/bodyweight`);
+      await backToWorkout(page);
+    }
+  }],
+
+  ['S1-NEG', 'No goal chosen → no plan; "Спершу обери мету" under the goal field (incl. after reload mid-quiz)', async ({ page, note }) => {
+    await quiz(page, { goal: null });
+    await footerBtn(page).click(); // "Далі" with no goal
+    const err = page.locator('#quiz-error');
+    await err.waitFor({ timeout: T });
+    assert.equal((await err.innerText()).trim(), MSG.goal);
+    const choices = await page.locator('.choices').boundingBox();
+    const eb = await err.boundingBox();
+    assert.ok(eb.y >= choices.y + choices.height - 1, 'error should be shown under the goal options');
+    assert.match(await page.evaluate(() => location.hash), /#\/quiz\/1$/, 'should stay on the goal step');
+    assert.equal((await readState(page))?.profile ?? null, null, 'no plan/profile should be created');
+    note('App asks for the goal on quiz step 1, so the block happens on "Далі" there; "Створити план" is only on step 7.');
+    // Second path to "Create plan" without a goal: the in-memory quiz answers are lost on reload
+    // (iOS kills backgrounded PWAs), but the URL keeps the user on a later step.
+    await page.getByRole('radio', { name: /^Набрати/ }).click(); await footerBtn(page).click();
+    await page.getByRole('radio', { name: /^Новачок/ }).click(); await footerBtn(page).click();
+    await page.getByRole('radio', { name: /^У залі/ }).click(); await footerBtn(page).click();
+    await hashIs(page, /quiz\/4$/);
+    await page.reload();
+    await hashIs(page, /quiz\/4$/);
+    await page.getByRole('radio', { name: '3 дні', exact: true }).click(); await footerBtn(page).click();
+    await page.getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
+    await footerBtn(page).click();
+    await hashIs(page, /quiz\/7$/);
+    await page.getByRole('radio', { name: /^Усе тіло, 3 рази/ }).click();
+    await btn(page, 'Створити план').click();
+    await page.waitForTimeout(300);
+    const st = await readState(page);
+    assert.ok(!st?.profile, `after reload mid-quiz, "Створити план" created a plan with goal=${st?.profile?.goal} level=${st?.profile?.level} location=${st?.profile?.location} (expected: blocked with "${MSG.goal}")`);
+    assert.ok(await page.getByText(MSG.goal).isVisible(), `expected "${MSG.goal}" after reload mid-quiz`);
+  }],
+
+  // ===== S2 =====
+  ['S2-HAPPY', 'Plan 5×4; sleep 8 h, energy 4, no pain → "Start workout" → plan unchanged 5×4', async ({ page }) => {
+    await quiz(page);
+    const before = await previewNames(page);
+    assert.deepEqual(await texts(page.locator('.ex-preview .ex-preview-meta')), Array(5).fill('4×10'));
+    await checkin(page, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(page);
+    assert.deepEqual(rows.map(r => r.name), before, 'same 5 exercises as the plan');
+    assert.deepEqual(rows.map(r => r.state), Array(5).fill('4×10'), 'each still 4 sets');
+    assert.equal(await page.locator('main .note').count(), 0, 'no "sets reduced" note');
+    assert.match(await page.locator('.workout-count').innerText(), /з 20 підходів/);
+  }],
+
+  ['S2-EDGE-ENERGY', 'Energy 1/5 or 2/5 → every exercise 3 sets instead of 4, note "Підходи зменшено: мало енергії"', async ({ page }) => {
+    await quiz(page);
+    for (const energy of [1, 2]) {
+      await checkin(page, { energy });
+      const rows = await workoutRows(page);
+      assert.equal(rows.length, 5);
+      assert.deepEqual(rows.map(r => r.state), Array(5).fill('3×10'), `energy ${energy}: every exercise should show 3 sets`);
+      const notes = await texts(page.locator('main .note'));
+      assert.deepEqual(notes, [MSG.lowEnergy], `energy ${energy}: notes ${JSON.stringify(notes)}`);
+      await openEx(page, 0);
+      assert.equal(await page.locator('main .set-row').count(), 3, 'exercise screen should have 3 set rows');
+      await backToWorkout(page);
+      // cancel and try the other value
+      await btn(page, 'Скасувати тренування').click();
+      await openSheet(page).locator('.btn-danger').click();
+      await hashIs(page, /#\/today$/);
+    }
+  }],
+
+  ['S2-EDGE-SLEEP', 'Sleep 4 h, energy 4, no pain → every exercise 3 sets, note "Підходи зменшено: сон менше 5 год"', async ({ page, note }) => {
+    await quiz(page);
+    await checkin(page, { sleep: 4, energy: 4 });
+    const rows = await workoutRows(page);
+    assert.equal(rows.length, 5);
+    assert.deepEqual(rows.map(r => r.state), Array(5).fill('3×10'));
+    assert.deepEqual(await texts(page.locator('main .note')), [MSG.lowSleep]);
+    note('Sleep picker offers "≤4" as its lowest option (covers 4 h).');
+  }],
+
+  ['S2-EDGE-PAIN', 'Flag Bench Press as painful → replaced by another chest exercise; still 5 exercises', async ({ page }) => {
+    await quiz(page);
+    const before = await previewNames(page);
+    assert.ok(before.includes('Жим штанги лежачи'), 'precondition: Bench Press in today\'s plan');
+    await checkin(page, { sleep: 8, energy: 4, pains: ['Жим штанги лежачи'] });
+    const rows = await workoutRows(page);
+    assert.equal(rows.length, 5, 'plan still has 5 exercises');
+    assert.ok(!rows.some(r => r.name === 'Жим штанги лежачи'), 'Bench Press must be gone');
+    const idx = before.indexOf('Жим штанги лежачи');
+    const repl = exNamed(rows[idx].name);
+    assert.equal(repl.muscle, 'chest', `replacement ${repl.name} should be a chest exercise`);
+    assert.equal(rows.filter(r => !/Пропущено/.test(r.state)).length, 5, 'none skipped');
+  }],
+
+  ['S2-NEG', 'Energy empty → "Start workout" → workout does not start; "Оціни енергію від 1 до 5"', async ({ page }) => {
+    await quiz(page);
+    await checkin(page, { sleep: 8 });
+    const err = page.locator('#energy-error');
+    await err.waitFor({ timeout: T });
+    assert.equal((await err.innerText()).trim(), MSG.energy);
+    assert.match(await page.evaluate(() => location.hash), /#\/checkin$/, 'still on check-in');
+    assert.equal((await readState(page)).active, null, 'no workout started');
+  }],
+
+  // ===== S3 =====
+  ['S3-HAPPY', 'Plan of 5 → open any exercise → demo video ≤60 s plays; 3 form cues under it', async ({ page }) => {
+    await quiz(page);
+    await checkin(page, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(page);
+    assert.equal(rows.length, 5);
+    for (let i = 0; i < rows.length; i++) {
+      const e = exNamed(rows[i].name);
+      await openEx(page, i);
+      assert.ok(e.video, `${e.name} has no demo video`);
+      const img = page.locator('main .video-poster img');
+      await img.waitFor({ timeout: T });
+      assert.ok((await img.getAttribute('src')).includes(e.video), 'poster is this exercise\'s video');
+      await until(page, () => { const im = document.querySelector('main .video-poster img'); return im && im.complete && im.naturalWidth > 0; }, null, { timeout: 10000 });
+      assert.equal((await page.locator('main .video-len').innerText()).trim(), 'до 60 с');
+      const dur = DURATION.get(e.id);
+      assert.ok(dur != null && dur <= 60, `${e.id} verified duration ${dur} s (must be ≤60)`);
+      const cues = await texts(page.locator('main ol.cues li'));
+      assert.deepEqual(cues, e.cues, 'the 3 form cues of this exercise');
+      assert.equal(cues.length, 3);
+      const under = await page.evaluate(() => {
+        const v = document.querySelector('main .video'), c = document.querySelector('main ol.cues');
+        return v.getBoundingClientRect().bottom <= c.getBoundingClientRect().top;
+      });
+      assert.ok(under, 'cues are shown under the video');
+      if (i === 0) {
+        await page.locator('main .video-poster').click();
+        const frame = openSheet(page).locator('iframe.player-frame');
+        await frame.waitFor({ timeout: T });
+        const src = await frame.getAttribute('src');
+        assert.ok(src.includes(`/embed/${e.video}`) && src.includes('autoplay=1'), `player iframe src ${src}`);
+        await page.getByRole('button', { name: 'Закрити відео' }).click();
+        await page.locator('.scrim').waitFor({ state: 'detached', timeout: T });
+      }
+      await backToWorkout(page);
+    }
+  }],
+
+  ['S3-EDGE', 'Exercise replaced after check-in → open it → video and cues of the new exercise, not the old one', async ({ page }) => {
+    await quiz(page);
+    const old = byId.get('bench_press');
+    await checkin(page, { sleep: 8, energy: 4, pains: [old.name] });
+    const rows = await workoutRows(page);
+    const i = rows.findIndex(r => /Замінено/.test(r.sub));
+    assert.ok(i >= 0, 'a replaced exercise is marked in the workout');
+    const e = exNamed(rows[i].name);
+    await openEx(page, i);
+    assert.equal((await page.locator('.ex-title').innerText()).trim(), e.name);
+    const cues = await texts(page.locator('main ol.cues li'));
+    assert.deepEqual(cues, e.cues, 'cues are the new exercise\'s');
+    assert.ok(!cues.some(c => old.cues.includes(c)), 'no Bench Press cues');
+    const src = await page.locator('main .video-poster img').getAttribute('src');
+    assert.ok(src.includes(e.video) && !src.includes(old.video), `poster ${src} should be ${e.video}`);
+    await page.locator('main .video-poster').click();
+    const fsrc = await openSheet(page).locator('iframe.player-frame').getAttribute('src');
+    assert.ok(fsrc.includes(e.video) && !fsrc.includes(old.video), 'player plays the new exercise\'s video');
+  }],
+
+  ['S3-NEG', 'No internet → open exercise → 3 cues still shown; "Відео недоступне. Натисни, щоб спробувати ще раз"', async ({ page, context }) => {
+    await quiz(page);
+    await checkin(page, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(page);
+    const e = exNamed(rows[0].name);
+    await context.setOffline(true);
+    await openEx(page, 0);
+    const fail = page.locator('main .video-fail');
+    await fail.waitFor({ timeout: T });
+    assert.equal((await fail.innerText()).trim(), MSG.video);
+    assert.equal(await page.locator('main .video-poster').count(), 0, 'no video shown');
+    assert.deepEqual(await texts(page.locator('main ol.cues li')), e.cues, '3 form cues still shown');
+    // Tap to retry while still offline: still the message.
+    await fail.click();
+    await page.locator('main .video-fail').waitFor({ timeout: T });
+    // Back online: retry brings the video back.
+    await context.setOffline(false);
+    await page.locator('main .video-fail').click();
+    await page.locator('main .video-poster img').waitFor({ timeout: T });
+  }],
+
+  // ===== S4 =====
+  ['S4-HAPPY', 'On Squat → "Quick Swap" + "Pain" → within 2 taps replaced by another legs exercise, same sets × reps', async ({ page, note }) => {
+    await quiz(page);
+    await checkin(page, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(page);
+    const i = rows.findIndex(r => r.name === 'Присідання зі штангою');
+    assert.ok(i >= 0, 'precondition: Squat in the workout');
+    await openEx(page, i);
+    const setsBefore = (await page.locator('#sets-title').innerText()).trim();
+    let taps = 0;
+    await btn(page, 'Швидка заміна').click(); taps++;
+    await openSheet(page).getByRole('button', { name: 'Болить' }).click(); taps++;
+    await until(page, () => document.querySelector('.ex-title')?.textContent !== 'Присідання зі штангою', null, { timeout: T });
+    assert.equal(taps, 2);
+    const e = exNamed(await page.locator('.ex-title').innerText());
+    assert.notEqual(e.id, 'squat');
+    assert.ok(LEGS.has(e.muscle), `replacement ${e.name} (${e.muscle}) should be a legs exercise`);
+    assert.equal((await page.locator('#sets-title').innerText()).trim(), setsBefore, 'same sets × reps');
+    assert.equal(await page.locator('main .set-row').count(), 4);
+    await backToWorkout(page);
+    assert.equal((await workoutRows(page))[i].state, '4×10');
+    note(`Squat → ${e.name} (same muscle: quads).`);
+  }],
+
+  ['S4-EDGE', 'Squat already swapped once → "Quick Swap" again → a third legs exercise, not Squat, not the 1st replacement', async ({ page, note }) => {
+    await quiz(page);
+    await checkin(page, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(page);
+    const i = rows.findIndex(r => r.name === 'Присідання зі штангою');
+    await openEx(page, i);
+    const swap = async reason => {
+      const was = await page.locator('.ex-title').innerText();
+      await btn(page, 'Швидка заміна').click();
+      await openSheet(page).getByRole('button', { name: reason }).click();
+      await until(page, w => document.querySelector('.ex-title')?.textContent !== w, was, { timeout: T });
+      return exNamed(await page.locator('.ex-title').innerText());
+    };
+    const first = await swap('Тренажер зайнятий');
+    const second = await swap('Тренажер зайнятий');
+    assert.ok(![ 'squat', first.id ].includes(second.id), `second swap returned ${second.id}`);
+    assert.ok(LEGS.has(second.muscle), `${second.name} should be a legs exercise`);
+    note(`Squat → ${first.name} → ${second.name}.`);
+  }],
+
+  ['S4-NEG', 'Home, no other home exercise for the muscle → "Quick Swap" → "Немає альтернативи… вдома. Пропустити?"; removed only on "Skip"', async ({ page, note }) => {
+    // Push/pull split, day 1 (push + legs) at home contains calves, which has exactly 1 home exercise.
+    await quiz(page, { location: 'Вдома', days: '2 дні', split: 'Жим / тяга' });
+    await checkin(page, { sleep: 8, energy: 4 });
+    let rows = await workoutRows(page);
+    const i = rows.findIndex(r => exNamed(r.name).muscle === 'calves');
+    assert.ok(i >= 0, 'precondition: a calves exercise in the home workout');
+    const totalBefore = await page.locator('.workout-count').innerText();
+    await openEx(page, i);
+    const ask = async () => {
+      await btn(page, 'Швидка заміна').click();
+      await openSheet(page).getByRole('button', { name: 'Болить' }).click();
+      const title = openSheet(page).locator('.sheet-title');
+      await until(page, m => document.querySelector('.scrim:not(.leaving) .sheet .sheet-title')?.textContent === m, MSG.noAltHome, { timeout: T })
+        .catch(async () => assert.fail(`expected "${MSG.noAltHome}", got "${await title.innerText().catch(() => '(no sheet)')}"`));
+    };
+    await ask();
+    await openSheet(page).getByRole('button', { name: 'Залишити вправу' }).click();
+    await page.locator('.scrim').waitFor({ state: 'detached', timeout: T });
+    await backToWorkout(page);
+    rows = await workoutRows(page);
+    assert.equal(rows.length, 5);
+    assert.notEqual(rows[i].state, 'Пропущено', 'exercise kept when user declines');
+    assert.equal(await page.locator('.workout-count').innerText(), totalBefore);
+    await openEx(page, i);
+    await ask();
+    await openSheet(page).getByRole('button', { name: 'Пропустити', exact: true }).click();
+    await hashIs(page, /#\/workout$/);
+    rows = await workoutRows(page);
+    assert.equal(rows[i].state, 'Пропущено', 'exercise removed from the workout after "Пропустити"');
+    assert.match(await page.locator('.workout-count').innerText(), /з 16 підходів/, 'its 4 sets no longer count');
+    note('App asks for a swap reason first (1 extra tap) before showing the message; "removed" = marked "Пропущено" and excluded from the set count.');
+  }],
+
+  // ===== S5 =====
+  ['S5-HAPPY', 'Finished all 5, enters sets & weights, "Save" → History shows today\'s date and all 5 exercises with sets and weights', async ({ page }) => {
+    await quiz(page);
+    const weights = { squat: 60, bench_press: 40, barbell_row: 35, romanian_deadlift: 50, overhead_press: 25 };
+    const rows = await doWorkout1(page, { weights, def: 15 });
+    await page.getByRole('link', { name: 'Історія' }).click();
+    await hashIs(page, /#\/history$/);
+    assert.equal(await page.locator('.hist-row').count(), 1);
+    const date = await todayLabel(page);
+    assert.ok((await page.locator('.hist-sub').first().innerText()).includes(date), `history row should show ${date}`);
+    await page.locator('.hist-row').first().click();
+    await hashIs(page, /#\/history\/W/);
+    assert.equal((await page.locator('.topbar-title').innerText()).trim(), date);
+    const items = page.locator('.detail-ex');
+    assert.equal(await items.count(), 5);
+    for (let i = 0; i < 5; i++) {
+      const name = (await items.nth(i).locator('.detail-ex-name').innerText()).trim();
+      assert.equal(name, rows[i].name);
+      const e = exNamed(name);
+      const w = e.bw ? 0 : (weights[e.id] ?? 15);
+      const sets = (await items.nth(i).locator('.detail-sets').innerText()).split(/,\s+/).map(s => s.trim());
+      assert.deepEqual(sets, Array(4).fill(`${w} кг × 10`), `${name}: ${sets.join(' | ')}`);
+    }
+  }],
+
+  ['S5-HAPPY-PAIN', 'Elbow pain on Bench Press → marks it painful, "Save" → Bench Press saved with "Біль" tag in History', async ({ page }) => {
+    await quiz(page);
+    await doWorkout1(page, { weights: { bench_press: 40 }, pain: ['bench_press'] });
+    await page.getByRole('link', { name: 'Історія' }).click();
+    assert.ok(await page.locator('.hist-row .tag-pain').isVisible(), 'history list shows "Біль"');
+    await page.locator('.hist-row').first().click();
+    const bench = page.locator('.detail-ex', { hasText: 'Жим штанги лежачи' });
+    assert.equal(await bench.count(), 1);
+    assert.equal((await bench.locator('.tag-pain').innerText()).trim(), 'Біль');
+    assert.equal(await page.locator('.detail-ex .tag-pain').count(), 1, 'only Bench Press tagged');
+  }],
+
+  ['S5-EDGE', 'Skipped 1 of 5 → "Save" → session saved with 4 exercises; skipped one marked "Пропущено"', async ({ page, note }) => {
+    await quiz(page);
+    await checkin(page, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(page);
+    for (let i = 0; i < 4; i++) await logAllSets(page, i, 30);
+    await openEx(page, 4);
+    await btn(page, 'Пропустити вправу').click();
+    await hashIs(page, /#\/workout$/);
+    assert.equal((await workoutRows(page))[4].state, 'Пропущено');
+    await saveWorkout(page);
+    await page.getByRole('link', { name: 'Готово' }).click();
+    await page.getByRole('link', { name: 'Історія' }).click();
+    assert.match(await page.locator('.hist-sub').first().innerText(), /4 вправи/);
+    await page.locator('.hist-row').first().click();
+    const done = page.locator('.detail-ex:not(.skipped)');
+    assert.equal(await done.count(), 4, '4 completed exercises saved');
+    const sk = page.locator('.detail-ex.skipped');
+    assert.equal(await sk.count(), 1);
+    assert.equal((await sk.locator('.detail-ex-name').innerText()).trim(), rows[4].name);
+    assert.equal((await sk.locator('.tag').innerText()).trim(), 'Пропущено');
+    note('Skipped exercise is listed in the session with a "Пропущено" tag and no sets.');
+  }],
+
+  ['S5-NEG', 'Weight -10 kg or letters → "Save" → nothing saved; "Вага має бути числом від 0 до 300 кг"', async ({ page }) => {
+    await quiz(page);
+    await checkin(page, { sleep: 8, energy: 4 });
+    for (let i = 0; i < 5; i++) await logAllSets(page, i, 30);
+    for (const bad of ['-10', 'abc']) {
+      // (a) a logged set's weight edited to an invalid value, then Save
+      await openEx(page, 1);
+      await page.fill('#w-0', bad);
+      await backToWorkout(page);
+      await btn(page, 'Зберегти тренування').click();
+      await hashIs(page, /#\/ex\/1$/);
+      await until(page, m => document.getElementById('toast').textContent === m, MSG.weight, { timeout: T });
+      assert.equal((await page.locator('#err-0').innerText()).trim(), MSG.weight, `"${bad}": inline error at the field`);
+      assert.equal((await readState(page)).history.length, 0, `"${bad}": nothing saved`);
+      await page.fill('#w-0', '30');
+      await backToWorkout(page);
+    }
+    // (b) typed -10 into a set, tapped its ✓ (rejected), then tapped Save
+    await openEx(page, 2);
+    const ex3 = (await page.locator('.ex-title').innerText()).trim();
+    await page.fill('#w-3', '-10');
+    await page.locator('main .set-check').nth(3).click(); // this set is already ✓ → un-tick it
+    await page.locator('main .set-check').nth(3).click(); // try to tick with -10 → rejected
+    assert.equal((await page.locator('#err-3').innerText()).trim(), MSG.weight, 'inline error on ✓');
+    assert.equal(await page.locator('main .set-check').nth(3).getAttribute('aria-pressed'), 'false');
+    await backToWorkout(page);
+    await btn(page, 'Зберегти тренування').click();
+    await page.waitForTimeout(600);
+    const st = await readState(page);
+    assert.equal(st.history.length, 0,
+      `typed "-10" in set 4 of "${ex3}" and tapped Save: workout was saved anyway (the -10 set silently dropped), no "${MSG.weight}" on Save`);
+  }],
+
+  // ===== S6 =====
+  ['S6-HAPPY', 'Workout 1 saved with Bench Press 40 kg → check-in for Workout 2 → Bench Press pre-filled with 40 kg', async ({ page }) => {
+    await quiz(page);
+    await doWorkout1(page, { weights: { bench_press: 40 }, def: 20 });
+    assert.ok((await previewNames(page)).includes('Жим штанги лежачи'));
+    await checkin(page, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(page);
+    const i = rows.findIndex(r => r.name === 'Жим штанги лежачи');
+    assert.ok(i >= 0, 'Bench Press in Workout 2');
+    assert.match(rows[i].sub, /Минулого разу 40 кг/);
+    await openEx(page, i);
+    const vals = await page.locator('main .set-row input[id^="w-"]').evaluateAll(els => els.map(e => e.value));
+    assert.deepEqual(vals, Array(4).fill('40'), `weight inputs pre-filled: ${vals}`);
+  }],
+
+  ['S6-HAPPY-OURS', 'Workout 1: Bench Press 40 kg × 4 sets → energy 2/5 for Workout 2 → Bench Press shows 3 sets, still 40 kg', async ({ page }) => {
+    await quiz(page);
+    await doWorkout1(page, { weights: { bench_press: 40 }, def: 20 });
+    await checkin(page, { sleep: 8, energy: 2 });
+    const rows = await workoutRows(page);
+    const i = rows.findIndex(r => r.name === 'Жим штанги лежачи');
+    assert.ok(i >= 0, 'Bench Press in Workout 2');
+    assert.equal(rows[i].state, '3×10');
+    await openEx(page, i);
+    assert.match(await page.locator('#sets-title').innerText(), /^3 підходи/);
+    const vals = await page.locator('main .set-row input[id^="w-"]').evaluateAll(els => els.map(e => e.value));
+    assert.deepEqual(vals, Array(3).fill('40'));
+  }],
+
+  ['S6-EDGE', 'Bench Press marked painful in Workout 1 → check-in for Workout 2 → no Bench Press; another chest exercise instead', async ({ page }) => {
+    await quiz(page);
+    await doWorkout1(page, { weights: { bench_press: 40 }, pain: ['bench_press'] });
+    await checkin(page, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(page);
+    assert.equal(rows.length, 5);
+    assert.ok(!rows.some(r => r.name === 'Жим штанги лежачи'), 'Bench Press excluded');
+    const chest = rows.map(r => exNamed(r.name)).filter(e => e.muscle === 'chest');
+    assert.equal(chest.length, 1, 'another chest exercise takes its place');
+  }],
+
+  ['S6-NEG', 'Closed app without saving Workout 1 → opens Workout 2 → no weights pre-filled; "Ще немає збережених результатів"; plan from goal/level/location', async ({ page, context, note }) => {
+    await quiz(page);
+    const planned = await previewNames(page);
+    await checkin(page, { sleep: 8, energy: 4 });
+    await logAllSets(page, 0, 70); await logAllSets(page, 1, 45);
+    await page.close(); // close the app without saving
+    const p2 = await context.newPage();
+    p2.setDefaultTimeout(T);
+    await p2.goto(BASE);
+    await hashIs(p2, /#\/today$/);
+    assert.equal((await p2.locator('.memory .card-title').innerText()).trim(), MSG.noResults);
+    assert.deepEqual(await texts(p2.locator('.ex-preview .ex-preview-meta')), Array(5).fill('4×10'), 'no kg in plan preview');
+    assert.deepEqual(await previewNames(p2), planned, 'plan built from goal/level/location');
+    // The unsaved Workout 1 is offered for resuming; to open Workout 2 the user cancels it.
+    if (await p2.locator('.resume').count()) {
+      note('On reopen the app offers to resume the unsaved Workout 1 ("Тренування триває"); Workout 2 starts after "Скасувати тренування".');
+      await p2.locator('.resume').click();
+      await btn(p2, 'Скасувати тренування').click();
+      await openSheet(p2).locator('.btn-danger').click();
+      await hashIs(p2, /#\/today$/);
+    }
+    await checkin(p2, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(p2);
+    assert.deepEqual(rows.map(r => r.name), planned);
+    assert.ok(!rows.some(r => /Минулого разу/.test(r.sub)), 'no "last time" weights');
+    assert.equal((await p2.locator('.callout-title').innerText()).trim(), MSG.noResults);
+    for (let i = 0; i < rows.length; i++) {
+      const e = exNamed(rows[i].name);
+      await openEx(p2, i);
+      const vals = await p2.locator('main .set-row input[id^="w-"]').evaluateAll(els => els.map(x => x.value));
+      assert.deepEqual(vals, Array(4).fill(e.bw ? '0' : ''), `${e.name}: weights should be empty, got ${vals}`);
+      await backToWorkout(p2);
+    }
+  }],
+];
+
+// ---------- layout probe (runs in the page) ----------
+const PROBE = `(() => {
+  let t;
+  const check = () => { clearTimeout(t); t = setTimeout(() => {
+    if (!document.getElementById('app') || !window.__layout) return;
+    const d = document.documentElement;
+    const title = document.querySelector('.scrim:not(.leaving) .sheet .sheet-title')?.textContent;
+    window.__layout({ hash: location.hash || '#/', sheet: title || null, sw: d.scrollWidth, iw: innerWidth,
+      dark: matchMedia('(prefers-color-scheme: dark)').matches });
+  }, 120); };
+  new MutationObserver(check).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  addEventListener('hashchange', check); addEventListener('load', check);
+})();`;
+
+// ---------- runner ----------
+const SE = { ...devices['iPhone 15'], viewport: { width: 375, height: 667 }, screen: { width: 375, height: 667 }, deviceScaleFactor: 2 };
+const RUNS = [
+  { key: 'ip15', label: 'iPhone 15 (light)', dev: devices['iPhone 15'], scheme: 'light', layout: false },
+  { key: 'seL', label: 'iPhone SE 375×667 light', dev: SE, scheme: 'light', layout: true },
+  { key: 'seD', label: 'iPhone SE 375×667 dark', dev: SE, scheme: 'dark', layout: true },
+];
+const only = process.argv[2] ? new RegExp(process.argv[2]) : null;
+const runKeys = process.env.RUNS ? process.env.RUNS.split(',') : null;
+
+const browser = await webkit.launch();
+const results = {}; // id -> { title, runs: {key: {ok, err, notes, screens, overflow}} }
+
+async function runOne(run, [id, title, fn]) {
+  const context = await browser.newContext({ ...run.dev, colorScheme: run.scheme, serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' });
+  context.setDefaultTimeout(T);
+  const layout = [];
+  await context.exposeBinding('__layout', (_src, d) => { layout.push(d); });
+  await context.addInitScript(PROBE);
+  const page = await context.newPage();
+  const errors = [];
+  context.on('page', p => p.on('pageerror', e => errors.push(e.message)));
+  page.on('pageerror', e => errors.push(e.message));
+  const notes = [];
+  let ok = true, err = '';
+  const t0 = Date.now();
+  try {
+    await fn({ page, context, note: s => notes.push(s) });
+  } catch (e) {
+    ok = false;
+    err = (e.message || String(e)).split('\n')[0].replace(/\s+/g, ' ').slice(0, 400);
+  }
+  await new Promise(r => setTimeout(r, 300));
+  await context.close();
+  const screens = new Set(layout.map(l => l.hash.replace(/W[0-9a-z]+$/, '<wid>') + (l.sheet ? ` [sheet: ${l.sheet}]` : '')));
+  const overflow = layout.filter(l => l.sw > l.iw).map(l => `${l.hash}${l.sheet ? ' [' + l.sheet + ']' : ''}: scrollWidth ${l.sw} > ${l.iw}`);
+  const darkOk = run.scheme !== 'dark' || layout.every(l => l.dark);
+  if (errors.length) { ok = false; err = (err ? err + ' | ' : '') + 'page error: ' + errors[0]; }
+  return { ok, err, notes, screens: [...screens], overflow: [...new Set(overflow)], darkOk, ms: Date.now() - t0 };
+}
+
+for (const run of RUNS) {
+  if (runKeys && !runKeys.includes(run.key)) continue;
+  console.log(`\n=== ${run.label} ===`);
+  for (const test of TESTS) {
+    if (only && !only.test(test[0])) continue;
+    const r = await runOne(run, test);
+    (results[test[0]] ||= { title: test[1], runs: {} }).runs[run.key] = r;
+    const layoutOk = !run.layout || (r.overflow.length === 0 && r.darkOk);
+    console.log(`${r.ok ? 'PASS' : 'FAIL'}${run.layout ? (layoutOk ? ' layout-ok' : ' LAYOUT-FAIL') : ''}  ${test[0].padEnd(15)} ${(r.ms / 1000).toFixed(1)}s  ${r.ok ? '' : r.err}`);
+    if (run.layout && !layoutOk) console.log('    overflow: ' + (r.overflow.join('; ') || 'dark scheme not applied'));
+  }
+}
+await browser.close();
+
+// ---------- report ----------
+const ids = Object.keys(results);
+const pad = (s, n) => String(s).padEnd(n);
+console.log('\n' + pad('AC', 16) + pad('Result', 8) + pad('SE light', 10) + pad('SE dark', 10) + 'Note');
+const md = [];
+const date = new Date().toISOString().slice(0, 10);
+md.push(`# Spotter — acceptance test results`, '', `Date: ${date}  `, `Script: \`node tests/acceptance.mjs\` (Playwright ${JSON.parse(fs.readFileSync(ROOT + 'node_modules/playwright/package.json', 'utf8')).version}, WebKit)  `,
+  `Spec: Team6_A4.pdf, Step 3 — 19 Given/When/Then criteria. Verdict = run on \`devices['iPhone 15']\`, light. Layout smoke = every test re-run at iPhone SE size (375×667) in light and dark; asserts \`document.documentElement.scrollWidth <= innerWidth\` on every screen and sheet visited. Each test runs in a fresh browser context.`, '',
+  '| AC | Result | SE light layout | SE dark layout | Note |', '|---|---|---|---|---|');
+let pass = 0;
+for (const id of ids) {
+  const r = results[id];
+  const main = r.runs.ip15;
+  const lay = k => { const x = r.runs[k]; if (!x) return '—'; const lo = x.overflow.length === 0 && x.darkOk; return `${lo ? 'OK' : 'OVERFLOW'} (${x.screens.length} screens)${x.ok === main?.ok ? '' : x.ok ? ', test PASS' : ', test FAIL'}`; };
+  const verdict = main ? (main.ok ? 'PASS' : 'FAIL') : '—';
+  if (main?.ok) pass++;
+  const note = main ? (main.ok ? main.notes.join(' ') : main.err) : '';
+  console.log(pad(id, 16) + pad(verdict, 8) + pad(lay('seL').split(' ')[0], 10) + pad(lay('seD').split(' ')[0], 10) + note);
+  md.push(`| ${id} | **${verdict}** | ${lay('seL')} | ${lay('seD')} | ${(note || r.title).replace(/\|/g, '\\|')} |`);
+}
+console.log(`\n${pass}/${ids.length} PASS on iPhone 15`);
+md.push('', `**${pass}/${ids.length} PASS** on iPhone 15.`, '');
+const overflowAll = ids.flatMap(id => ['seL', 'seD'].flatMap(k => (results[id].runs[k]?.overflow || []).map(o => `${id} (${k === 'seL' ? 'light' : 'dark'}): ${o}`)));
+md.push('## Layout smoke (iPhone SE 375×667)', '', overflowAll.length ? overflowAll.map(o => '- ' + o).join('\n') : 'No horizontal overflow on any visited screen or sheet, light or dark.', '');
+md.push('## Screens visited per test', '', ...ids.map(id => `- **${id}**: ${(results[id].runs.seL || results[id].runs.ip15).screens.join(', ')}`), '');
+
+// Bug write-ups for known failures; only printed when that AC actually failed in this run.
+const BUGS = {
+  'S1-NEG': `### BUG-1 (S1-NEG): a plan is created without a goal after the app reloads mid-quiz
+- **Steps:** fresh install → Почати → choose goal, level, location (quiz steps 1–3) → on step 4 reload the page (or iOS kills the backgrounded PWA and reopens it on the same URL) → finish steps 4–6 → pick any split → tap **Створити план**.
+- **Expected (S1-NEG):** no plan is created; "${MSG.goal}" is shown under the goal field.
+- **Actual:** a profile is saved with \`goal: null, level: null, location: null\` and the user lands on Today with a plan (gym exercises, 10 reps, "0 з null цього тижня"). The split step also reads "Твоїм null дням на тиждень". Opening the **Профіль** tab then throws \`TypeError: undefined is not an object (evaluating 'GOALS.find(g => g.id === s.profile.goal).label')\` and the tab does not render. The same happens when opening \`#/quiz/7\` directly.
+- **Suspect:** \`app/js/app.js:170\` — quiz answers live only in the in-memory \`quiz\` object, while the step lives in the URL; \`app/js/app.js:261-266\` (\`splitPicker\` → \`finish\`) writes \`s.profile\` without checking \`quiz.goal/level/location/days\`. Fix: in \`finish()\` (or in \`quizStep(n)\` for n > 1) redirect to the first unanswered step and show its error, e.g. no goal → \`#/quiz/1\` with "${MSG.goal}"; optionally persist the quiz draft.`,
+  'S5-NEG': `### BUG-2 (S5-NEG): an invalid weight is silently dropped on Save instead of blocking it
+- **Steps:** gym plan → check-in → log all sets of all 5 exercises with 30 kg → open exercise 3 → set 4: un-tick ✓, type \`-10\` (or letters), tap ✓ (inline error shows, set stays un-ticked) → back → tap **Зберегти тренування**.
+- **Expected (S5-NEG):** nothing is saved; "${MSG.weight}" is shown.
+- **Actual:** the workout is saved and the Done screen opens; set 4 with "-10" is simply left out of History, no message on Save. (Validation on Save works only for sets that are already ticked ✓ — editing a ticked set's weight to -10/letters is correctly blocked.)
+- **Suspect:** \`app/js/app.js:523-524\` in \`saveWorkout()\` — \`if (!l.done) continue;\` skips every un-ticked set, so a non-empty invalid weight in an un-ticked set never reaches \`parseWeight\`. Fix: validate any set whose weight field is non-empty (\`String(l.w).trim() !== ''\`), ticked or not, and on error route to it with the inline message (as the ticked case already does at lines 525-530).`,
+};
+const failed = ids.filter(id => results[id].runs.ip15 && !results[id].runs.ip15.ok);
+md.push('## Bugs found', '');
+if (!failed.length) md.push('None in this run.', '');
+for (const id of failed) md.push(BUGS[id] || `### ${id}: unexpected failure\n- ${results[id].runs.ip15.err}`, '');
+md.push(`## Spec notes: where the app meets an AC differently from the literal wording
+
+- **AC count.** The task brief says 19 criteria; Step 3 of Team6_A4.pdf actually has **22** rows (S1: 3, S2: 5, S3: 3, S4: 3, S5: 4, S6: 4). All 22 are tested.
+- **S1-NEG.** "Створити план" is on quiz step 7; the goal is asked on step 1, so the block happens on step 1's "Далі" (message under the goal options). Literal path covered by BUG-1.
+- **S2-EDGE-SLEEP.** The sleep picker's lowest option is "≤4", used for "4 h".
+- **S3-HAPPY.** A test cannot measure a cross-origin YouTube video's length or see it play. Checked instead: every plan exercise has a video id, its poster loads, it is labelled "до 60 с", tapping it opens the youtube-nocookie embed with \`autoplay=1\`, and its verified length in \`docs/videos-review.md\` is ≤ 60 s.
+- **S4-HAPPY / S4-EDGE.** "Another legs exercise": the app swaps within the same muscle (quads → quads), which is stricter. Swapping with reason "Болить" also adds Squat to the profile's "painful" list, so it is left out of later plans.
+- **S4-NEG.** The app asks for a reason first ("Чому замінюємо?"), so the message appears after 2 taps, not on the "Quick Swap" tap. "Removed" means the exercise is marked "Пропущено" and its sets no longer count; it stays in the list. If the user taps "Залишити вправу", it is kept.
+- **S5-EDGE.** History shows all 5 rows: 4 with sets and 1 tagged "Пропущено" with no sets. The list row says "4 вправи · Пропущено 1".
+- **S6-HAPPY.** Pre-fill is the weight of the **last logged set** of that exercise in the most recent saved workout (\`app.js:557\`).
+- **S6-NEG (can't be met as designed).** An unsaved Workout 1 is not discarded when the app closes. On reopen, Today offers to resume it ("Тренування триває") and hides "Почати тренування", so Workout 2 can only open after "Скасувати тренування". After that, every THEN condition holds: no pre-filled weights, "${MSG.noResults}" shown, and the plan matches the goal/level/location plan.
+`);
+if (!only) {
+  fs.mkdirSync(ROOT + 'docs', { recursive: true });
+  fs.writeFileSync(ROOT + 'docs/test-results.md', md.join('\n'));
+  console.log('wrote docs/test-results.md');
+}

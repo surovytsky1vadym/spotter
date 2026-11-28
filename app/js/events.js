@@ -41,6 +41,9 @@ export async function flush({ backup = false } = {}) {
       body: body(batch, backup),
     });
     if (!res.ok) throw new Error(res.status);
+    // Apps Script always answers 200; a real failure (busy, rate_limited, bad_json) is ok:false in the body.
+    const reply = await res.json().catch(() => null);
+    if (!reply || reply.ok !== true) throw new Error(reply && reply.error || 'bad-reply');
     const sent = new Set(batch.map(e => e.id));
     s.queue = s.queue.filter(e => !sent.has(e.id));
     save();
@@ -70,8 +73,9 @@ export async function restore(uid, secret) {
   const url = `${CONFIG.endpoint}?action=restore&uid=${encodeURIComponent(uid)}&secret=${encodeURIComponent(secret)}`;
   const res = await fetch(url);
   const data = await res.json();
-  if (!data || !data.state) throw new Error('not-found');
-  return data.state;
+  if (!data || !data.state || typeof data.state !== 'object' || Array.isArray(data.state)) throw new Error('not-found');
+  // The backup never contains the secret, so put back the pair the user just proved they hold.
+  return { ...data.state, uid, secret };
 }
 
 addEventListener('online', () => flush());
