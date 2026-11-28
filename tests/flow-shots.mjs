@@ -21,7 +21,7 @@ await link('Погоджуюсь і починаю'); await shot('install');
 await link('Продовжити в браузері');
 await tap('Далі'); await shot('quiz1-error');
 await tap('Набрати'); await shot('quiz1'); await tap('Далі');
-await tap('Новачок'); await tap('Далі');
+await tap('Тільки починаю'); await tap('Далі');
 await tap('У залі'); await shot('quiz3'); await tap('Далі');
 await p.getByRole('radio', { name: '3 дні' }).click(); await shot('quiz4'); await tap('Далі');
 await tap('Коліна'); await shot('quiz5'); await p.getByRole('checkbox', { name: 'Коліна' }).click(); await tap('Нічого не турбує'); await tap('Далі');

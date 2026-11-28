@@ -10,14 +10,14 @@ export const GOALS = [
   { id: 'maintain', label: 'Тримати форму', hint: 'Рівний темп, 10 повторень' },
 ];
 export const LEVELS = [
-  { id: 'beginner', label: 'Новачок', hint: 'Тренуюся менше пів року' },
+  { id: 'beginner', label: 'Тільки починаю', hint: 'Тренуюся менше пів року' },
   { id: 'intermediate', label: 'Тренуюся регулярно', hint: 'Від пів року до двох років' },
-  { id: 'advanced', label: 'Досвідчений', hint: 'Понад два роки без перерв' },
-  { id: 'returning', label: 'Повертаюсь після перерви', hint: 'Була довга перерва, починаю знову' },
+  { id: 'advanced', label: 'Великий досвід', hint: 'Понад два роки без довгих перерв' },
+  { id: 'returning', label: 'Повертаюся після перерви', hint: 'Була довга перерва, починаю знову' },
 ];
 export const LOCATIONS = [
   { id: 'gym', label: 'У залі', hint: 'Штанга, тренажери, блоки' },
-  { id: 'home', label: 'Вдома', hint: 'Власна вага й гантелі' },
+  { id: 'home', label: 'Вдома', hint: 'Потрібні гантелі, решта — власна вага' },
   { id: 'both', label: 'І там, і там', hint: 'Спитаю перед кожним тренуванням' },
 ];
 export const AREAS = [

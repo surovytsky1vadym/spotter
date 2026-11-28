@@ -21,6 +21,7 @@ export const fresh = () => ({
   history: [],          // saved workouts, newest last
   active: null,         // workout in progress
   queue: [],            // events not yet delivered
+  disliked: {},         // exId -> ISO date the user swapped it out with "don't want"
   lastWhere: 'gym',
   theme: 'system',
 });

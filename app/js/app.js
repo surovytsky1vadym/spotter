@@ -2,7 +2,7 @@ import { h, icon, svg, toast, sheet, confirmSheet, fmtDate, fmtKg, plural, isSta
 import { load, save, reset, replace } from './state.js';
 import { track, flush, beacon, restore } from './events.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits } from './splits.js';
-import { buildDay, checkinRules, swapCandidate, candidates, exById, dayLabel, dayColor } from './plan.js';
+import { buildDay, checkinRules, swapCandidate, candidates, exById, dayLabel, dayColor, TIMED } from './plan.js';
 import { MUSCLE, EQUIP, GOALS, LEVELS, LOCATIONS, AREAS, SWAP_REASONS, ENERGY, PRIVACY } from './labels.js';
 import { CONFIG } from './config.js';
 
@@ -16,7 +16,7 @@ const ctxFor = where => ({
   location: where,
   level: s.profile.level,
   injuries: s.profile.injuries,
-  exclude: new Set(Object.keys(s.painful)),
+  exclude: new Set([...Object.keys(s.painful), ...Object.keys(s.disliked || {})]),
 });
 const currentSplit = () => splitById(s.settings.split);
 const nextDayType = () => { const sp = currentSplit(); return sp ? sp.days[s.rotation % sp.days.length] : null; };
@@ -110,7 +110,7 @@ function welcome() {
         h('h1', { class: 'hero-title' }, 'План тренувань, який пам’ятає тебе'),
         h('p', { class: 'hero-text' }, 'Перед кожним тренуванням питає про сон і самопочуття, підлаштовує підходи, швидко замінює вправу, якщо щось болить, і пам’ятає твої ваги.')),
       h('div', { class: 'hero-actions' },
-  h('p', { class: 'fine consent' }, 'Навчальний прототип команди 6 KSE. Ми збираємо дані про твої тренування й самопочуття під випадковим кодом, без імені, пошти й телефону. ',
+  h('p', { class: 'fine consent' }, 'Навчальний прототип команди 6 KSE. Ми збираємо дані про твої тренування й самопочуття під випадковим кодом і нікнеймом, без пошти й телефону. ',
         h('button', { type: 'button', class: 'link-btn', onclick: privacySheet }, 'Що саме і навіщо')),
         h('a', { class: 'btn btn-primary btn-lg', href: startHref, onclick: () => track('consent_given', {}) }, 'Погоджуюсь і починаю'),
         CONFIG.endpoint && h('a', { class: 'btn btn-quiet', href: '#/restore' }, 'У мене вже є код відновлення')),
@@ -137,7 +137,7 @@ function install() {
       h('p', { class: 'lead' }, 'Spotter працює як застосунок з головного екрана. Так дані не зітруться, а тренування відкриваються в один дотик.'),
       h('ol', { class: 'install-list' },
         step(1, 'Натисни «Поділитися»', 'Квадрат зі стрілкою вгору внизу Safari.'),
-        step(2, 'Обери «На екран „Додому“»', 'Прогорни список дій, якщо пункту не видно.'),
+        step(2, 'Обери «На початковий екран»', 'Прогорни список дій, якщо пункту не видно. В англійському iOS це «Add to Home Screen».'),
         step(3, 'Відкрий Spotter з головного екрана', 'Проходь опитування вже там: Safari і застосунок зберігають дані окремо.')),
       h('div', { class: 'callout' }, icon('info', 20), h('p', {}, 'Якщо пройдеш опитування тут, у Safari, після встановлення доведеться почати знову.')),
     ],
@@ -211,7 +211,7 @@ function quizStep(n) {
     content = choiceList('goal', GOALS, quiz.goal, id => { quiz.goal = id; rerender(); });
     action = need(() => quiz.goal, 'Спершу обери мету');
   } else if (n === 2) {
-    title = 'Який у тебе досвід?'; sub = 'Новачкам не дамо складних вправ.';
+    title = 'Який у тебе досвід?'; sub = 'Якщо тільки починаєш, план буде простішим.';
     content = choiceList('level', LEVELS, quiz.level, id => { quiz.level = id; rerender(); });
     action = need(() => quiz.level, 'Обери свій досвід');
   } else if (n === 3) {
@@ -230,15 +230,15 @@ function quizStep(n) {
     title = 'Що треба берегти?'; sub = 'Вправи, які навантажують ці зони, не потраплять у план.';
     const none = quiz.injuries.length === 0 && quiz._noneTapped;
     content = [
+      h('button', { class: 'choice choice-none' + (none ? ' on' : ''), type: 'button', role: 'checkbox', 'aria-checked': String(!!none),
+        onclick: () => { quiz.injuries = []; quiz._noneTapped = true; rerender(); } },
+        h('span', { class: 'choice-text' }, h('span', { class: 'choice-label' }, 'Нічого не турбує')),
+        h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, none ? icon('check', 18) : null)),
       choiceList('injuries', AREAS, quiz.injuries, id => {
         quiz._noneTapped = false;
         quiz.injuries = quiz.injuries.includes(id) ? quiz.injuries.filter(x => x !== id) : [...quiz.injuries, id];
         rerender();
       }, { multi: true }),
-      h('button', { class: 'choice choice-none' + (none ? ' on' : ''), type: 'button', role: 'checkbox', 'aria-checked': String(!!none),
-        onclick: () => { quiz.injuries = []; quiz._noneTapped = true; rerender(); } },
-        h('span', { class: 'choice-text' }, h('span', { class: 'choice-label' }, 'Нічого не турбує')),
-        h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, none ? icon('check', 18) : null)),
     ];
     action = need(() => quiz.injuries.length || quiz._noneTapped, 'Обери зони або «Нічого не турбує»');
   } else if (n === 6) {
@@ -299,7 +299,6 @@ function splitPicker(mode, err) {
       track('split_chosen', { split: id, splitDays: sp.days.length, userDays: quiz.days, fits: splitFits(sp, quiz.days), first: true });
       flush({ backup: true });
       go('#/today');
-      setTimeout(() => toast('План створено'), 50);
     } else {
       const from = s.settings.split;
       if (from !== id) {
@@ -319,7 +318,7 @@ function splitPicker(mode, err) {
     body: [
       mode === 'quiz' && h('div', { class: 'progress', 'aria-hidden': 'true' }, h('span', { class: 'progress-fill', style: { width: '100%' } })),
       h('h2', { class: 'q-title', id: 'split-label' }, 'Як розбити тиждень?'),
-      h('p', { class: 'q-sub' }, `Спліт — це те, які м’язи ти тренуєш у який день. Обери сам: дні йдуть по колу, тож будь-який спліт працює. Твоїм ${days} ${plural(days, ['дню', 'дням', 'дням'])} на тиждень відповідають варіанти зверху.`),
+      h('p', { class: 'q-sub' }, `Спліт — це те, які м’язи ти тренуєш у який день. Вибір за тобою: дні йдуть по колу, тож працює будь-який спліт. Твоїм ${days} ${plural(days, ['дню', 'дням', 'дням'])} на тиждень відповідають варіанти зверху.`),
       h('div', { role: 'radiogroup', 'aria-labelledby': 'split-label', class: 'split-groups' },
         order.map(n => h('section', { class: 'split-group' },
           h('h3', { class: 'group-title' }, `${n} ${plural(n, ['день', 'дні', 'днів'])} у циклі`, n === days && h('span', { class: 'fit-badge' }, 'під твій графік')),
@@ -359,20 +358,23 @@ function today() {
     h('div', { class: 'next-head' },
       plate(dt, 'lg'),
       h('div', { class: 'min0' },
-        h('p', { class: 'next-kicker' }, `Наступне тренування, день ${cycleIdx} з ${sp.days.length}`),
+        h('p', { class: 'next-kicker' }, `Наступне, день ${cycleIdx} з ${sp.days.length}`),
         h('h2', { class: 'next-title', id: 'next-title' }, dayLabel(dt)))),
     h('ol', { class: 'ex-preview' }, exercises.map(x => {
       const e = exById(x.id); const mem = s.lastWeights[x.id];
       return h('li', {}, h('span', { class: 'ex-preview-name' }, e.name),
         h('span', { class: 'ex-preview-meta' }, mem && !e.bw ? `${fmtKg(mem.w)} кг` : `${x.sets}×${x.reps}`));
     })),
-    !s.active && h('a', { class: 'btn btn-primary btn-lg', href: '#/checkin' }, 'Почати тренування'));
+    exercises.length < 5 && h('p', { class: 'help' }, shortNote(exercises.length)));
 
   const memory = last
     ? h('section', { class: 'card memory' },
         h('h2', { class: 'card-title' }, 'Пам’ять'),
         h('p', { class: 'memory-text' }, `Останнє тренування ${fmtDate(last.date)}: ${dayLabel(last.dayType).toLowerCase()}, ${last.exercises.filter(x => !x.skipped).length} ${plural(last.exercises.filter(x => !x.skipped).length, ['вправа', 'вправи', 'вправ'])}.`),
-        h('p', { class: 'memory-text muted' }, 'Ваги з нього вже стоять у наступному плані.'))
+        h('p', { class: 'memory-text muted' }, (() => {
+          const n = exercises.filter(x => s.lastWeights[x.id] && !exById(x.id).bw).length;
+          return n ? `У наступному плані вже стоять твої ваги для ${n} ${plural(n, ['вправи', 'вправ', 'вправ'])}.` : 'Ваги підставляться, коли ці вправи повторяться.';
+        })()))
     : h('section', { class: 'card memory empty' },
         h('h2', { class: 'card-title' }, 'Ще немає збережених результатів'),
         h('p', { class: 'memory-text muted' }, 'План складено за твоєю метою, рівнем і місцем тренувань. Після першого тренування тут з’являться твої ваги.'));
@@ -385,7 +387,15 @@ function today() {
         h('p', { class: 'page-sub' }, sp.name)),
       week, resume, next, memory,
     ],
+    footer: !s.active && h('a', { class: 'btn btn-primary btn-lg', href: '#/checkin' }, 'Почати тренування'),
   });
+}
+
+// Honest note when injuries or location leave fewer than 5 exercises.
+function shortNote(n) {
+  const areas = s.profile.injuries.map(id => AREAS.find(a => a.id === id)?.label.toLowerCase()).filter(Boolean);
+  const why = areas.length ? `Щоб берегти ${areas.join(', ')}, сьогодні` : 'Сьогодні';
+  return `${why} ${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} замість 5.`;
 }
 
 // ---------- check-in ----------
@@ -408,7 +418,9 @@ function checkin() {
   const energy = h('div', { class: 'energy', role: 'radiogroup', 'aria-labelledby': 'energy-label', 'aria-describedby': ci.error ? 'energy-error' : null },
     [1, 2, 3, 4, 5].map(v => h('button', { type: 'button', class: 'energy-btn' + (ci.energy === v ? ' on' : ''), role: 'radio', 'aria-checked': String(ci.energy === v),
       'aria-label': `${v} з 5, ${ENERGY[v - 1].toLowerCase()}`,
-      onclick: () => { ci.energy = v; ci.error = null; rerender(); } }, h('span', { class: 'num' }, String(v)), h('span', { class: 'energy-word' }, ENERGY[v - 1]))));
+      onclick: () => { ci.energy = v; ci.error = null; rerender(); } }, h('span', { class: 'num' }, String(v)))));
+  const energyScale = h('p', { class: 'scale', 'aria-hidden': 'true' },
+    ci.energy ? h('span', { class: 'scale-now' }, ENERGY[ci.energy - 1]) : [h('span', {}, ENERGY[0]), h('span', {}, ENERGY[4])]);
 
   const where = s.profile.location === 'both' && h('div', { class: 'field' },
     h('h2', { class: 'field-title', id: 'where-label' }, 'Де тренуєшся сьогодні?'),
@@ -417,8 +429,8 @@ function checkin() {
         'aria-checked': String(ci.where === id), onclick: () => { ci.where = id; rerender(); } }, label))));
 
   const pains = h('div', { class: 'field' },
-    h('h2', { class: 'field-title', id: 'pain-label' }, 'Щось болить на цих вправах?'),
-    h('p', { class: 'help' }, 'Познач, і ми замінимо вправу на іншу для того ж м’яза.'),
+    h('h2', { class: 'field-title', id: 'pain-label' }, 'Щось болить під час цих вправ?'),
+    h('p', { class: 'help' }, 'Познач, і вправу буде замінено іншою на той самий м’яз.'),
     h('div', { class: 'pain-list', role: 'group', 'aria-labelledby': 'pain-label' },
       exercises.map(x => {
         const on = ci.pains.includes(x.id);
@@ -445,7 +457,7 @@ function checkin() {
       where,
       h('div', { class: 'field' }, h('h2', { class: 'field-title', id: 'sleep-label' }, 'Скільки годин сну?'), sleep,
         h('p', { class: 'help' }, 'Менше 5 годин — зробимо по 3 підходи замість 4.')),
-      h('div', { class: 'field' + (ci.error ? ' has-error' : '') }, h('h2', { class: 'field-title', id: 'energy-label' }, 'Скільки енергії?'), energy,
+      h('div', { class: 'field' + (ci.error ? ' has-error' : '') }, h('h2', { class: 'field-title', id: 'energy-label' }, 'Скільки енергії?'), energy, energyScale,
         ci.error && fieldError('energy-error', ci.error)),
       pains,
     ],
@@ -462,13 +474,14 @@ function startWorkout(dayType) {
   const workout = { wid, startedAt: new Date().toISOString(), split: s.settings.split, dayType, where, sets, notes,
     checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, exercises: [] };
   workout.exercises = plan.map(x => slotFor(x.id, x.muscle, sets, x.reps));
+  if (plan.length < 5) (workout.info ||= []).push(shortNote(plan.length));
   // Replace exercises flagged painful at check-in with another one for the same muscle.
   workout.exercises.forEach((slot, i) => {
     if (!ci.pains.includes(slot.id)) return;
     slot.history.push(slot.id);
     const alt = swapCandidate(slot, workout, { ...ctx, exclude: new Set([...ctx.exclude, ...ci.pains]) });
     if (alt) Object.assign(workout.exercises[i], slotFor(alt.id, slot.muscle, sets, slot.reps), { history: slot.history, swappedFrom: slot.history[0], swapReason: 'pain' });
-    else Object.assign(slot, { skipped: true, swappedFrom: null });
+    else { Object.assign(slot, { skipped: true, swappedFrom: null }); (workout.info ||= []).push(`«${exById(slot.id).name}» болить, а заміни немає, тому її пропущено`); }
   });
   s.active = workout;
   if (s.profile.location === 'both') s.lastWhere = where;
@@ -514,15 +527,16 @@ function workout() {
   const total = w.exercises.filter(x => !x.skipped).reduce((a, x) => a + x.sets, 0);
 
   return screen({
-    title: dayLabel(w.dayType), back: '#/today', className: 'workout',
+    title: dayLabel(w.dayType), back: '#/today', className: `workout c-${dayColor(w.dayType)}`,
     body: [
       h('div', { class: `workout-hero c-${dayColor(w.dayType)}` },
         barbell(Math.min(total, 6), Math.round((totalDone / Math.max(total, 1)) * Math.min(total, 6)), dayColor(w.dayType)),
         h('p', { class: 'workout-count' }, h('span', { class: 'num' }, String(totalDone)), ` з ${total} підходів`)),
-      w.notes.map(n => h('p', { class: 'note' }, icon('moon', 18), n)),
-      !hasMemory && h('div', { class: 'callout' }, icon('info', 20), h('div', {},
-        h('p', { class: 'callout-title' }, 'Ще немає збережених результатів'),
-        h('p', {}, 'План складено за твоєю метою, рівнем і місцем. Збережи це тренування, і наступного разу ваги підставляться самі.'))),
+      w.notes.length > 0 && h('div', { class: 'note' }, icon(w.checkin.energy <= 2 ? 'bolt' : 'moon', 18),
+        h('div', {}, w.notes.map(n => h('p', {}, n)), h('p', { class: 'note-sub' }, 'Сьогодні по 3 підходи замість 4, вага та сама.'))),
+      (w.info || []).map(n => h('p', { class: 'note note-info' }, icon('info', 18), n)),
+      !hasMemory && h('div', { class: 'callout callout-compact' }, icon('info', 20), h('p', {},
+        h('strong', {}, 'Ще немає збережених результатів. '), 'План складено за твоєю метою, рівнем і місцем.')),
       list,
       h('button', { class: 'btn btn-quiet btn-danger-text', type: 'button', onclick: cancelWorkout }, 'Скасувати тренування'),
     ],
@@ -548,7 +562,6 @@ async function saveWorkout() {
     if (x.skipped) continue;
     for (const [j, l] of x.log.entries()) {
       if (!l.done && String(l.w).trim() === '') continue;
-      if (!l.done) continue;
       if (Number.isNaN(parseWeight(l.w))) {
         track('validation_error', { field: 'weight' });
         s.ui = { errorAt: [i, j] };
@@ -574,6 +587,7 @@ async function saveWorkout() {
   const record = {
     wid: w.wid, date: now.toISOString(), split: w.split, dayType: w.dayType, where: w.where, checkin: w.checkin, notes: w.notes,
     durationMin: Math.round((now - new Date(w.startedAt)) / 60000),
+    planned: w.exercises.reduce((a, x) => a + x.sets, 0),
     exercises: w.exercises.map(x => ({
       id: x.id, name: exById(x.id).name, muscle: x.muscle, pain: x.pain, skipped: x.skipped, swappedFrom: x.swappedFrom,
       sets: x.skipped ? [] : x.log.filter(l => l.done).map(l => ({ w: parseWeight(l.w), r: Number.isNaN(parseReps(l.r)) ? x.reps : parseReps(l.r) })),
@@ -642,32 +656,42 @@ function exercise(i) {
 
   const bar = h('div', { class: 'ex-bar' }, barbell(x.sets, x.log.filter(l => l.done).length, color));
   const refreshBar = () => bar.replaceChildren(barbell(x.sets, x.log.filter(l => l.done).length, color));
+  const timed = TIMED[x.id] != null;
+  const WEIGHT_ERR = 'Вага має бути числом від 0 до 300 кг';
 
+  const inputs = [];
   const rows = x.log.map((l, j) => {
     const invalid = errorAt && errorAt[1] === j;
-    const err = h('p', { class: 'field-error set-error', id: `err-${j}`, role: 'alert' }, invalid ? 'Вага має бути числом від 0 до 300 кг' : '');
-    const wIn = h('input', { class: 'input input-num' + (invalid ? ' invalid' : ''), id: `w-${j}`, name: `weight-${j}`, inputmode: 'decimal', autocomplete: 'off',
-      enterkeyhint: 'next', value: l.w, 'aria-label': `Вага, підхід ${j + 1}, кг`, 'aria-invalid': invalid ? 'true' : null, 'aria-describedby': `err-${j}`,
-      oninput: ev => { l.w = ev.target.value; ev.target.classList.remove('invalid'); err.textContent = ''; persist(); } });
+    const err = h('p', { class: 'field-error set-error', id: `err-${j}`, role: 'alert' }, invalid ? WEIGHT_ERR : '');
+    const setErr = on => { wIn?.classList.toggle('invalid', on); wIn?.setAttribute('aria-invalid', String(on)); err.textContent = on ? WEIGHT_ERR : ''; };
+    const wIn = e.bw ? null : h('input', { class: 'input input-num' + (invalid ? ' invalid' : ''), id: `w-${j}`, name: `weight-${j}`, inputmode: 'decimal', autocomplete: 'off',
+      value: l.w, 'aria-label': `Вага, підхід ${j + 1}, кг`, 'aria-invalid': invalid ? 'true' : null, 'aria-describedby': `err-${j}`,
+      oninput: ev => {
+        const prev = l.w; l.w = ev.target.value; setErr(false);
+        // Carry the new weight to later sets that still hold the old value.
+        x.log.forEach((k, m) => { if (m > j && !k.done && (k.w === '' || k.w === prev)) { k.w = l.w; inputs[m].value = l.w; } });
+        persist();
+      } });
+    inputs[j] = wIn;
     const rIn = h('input', { class: 'input input-num', id: `r-${j}`, name: `reps-${j}`, inputmode: 'numeric', autocomplete: 'off', value: l.r,
-      'aria-label': `Повторення, підхід ${j + 1}`, oninput: ev => { l.r = ev.target.value; persist(); } });
+      'aria-label': timed ? `Секунди, підхід ${j + 1}` : `Повторення, підхід ${j + 1}`, oninput: ev => { l.r = ev.target.value; persist(); } });
     const check = h('button', { type: 'button', class: 'set-check' + (l.done ? ' on' : ''), 'aria-pressed': String(l.done), 'aria-label': `Підхід ${j + 1} виконано`,
       onclick: () => {
-        if (!l.done && !e.bw && Number.isNaN(parseWeight(l.w))) {
-          wIn.classList.add('invalid'); wIn.setAttribute('aria-invalid', 'true'); err.textContent = 'Вага має бути числом від 0 до 300 кг'; wIn.focus();
-          track('validation_error', { field: 'weight' });
-          return;
+        if (!l.done && !e.bw) {
+          // An empty set repeats the previous one.
+          if (String(l.w).trim() === '' && j > 0 && x.log[j - 1].w !== '') { l.w = x.log[j - 1].w; wIn.value = l.w; }
+          if (Number.isNaN(parseWeight(l.w))) { setErr(true); wIn.focus(); track('validation_error', { field: 'weight' }); return; }
         }
-        if (e.bw && String(l.w).trim() === '') l.w = '0';
+        if (e.bw) l.w = '0';
         l.done = !l.done; check.classList.toggle('on', l.done); check.setAttribute('aria-pressed', String(l.done));
         row.classList.toggle('done', l.done); persist(); refreshBar();
+        if (document.activeElement && document.activeElement.blur && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
         if (l.done && navigator.vibrate) navigator.vibrate(12);
       } }, icon('check', 22));
     const row = h('div', { class: 'set-row' + (l.done ? ' done' : '') },
       h('span', { class: 'set-num' }, String(j + 1)),
-      h('label', { class: 'set-field' }, wIn, h('span', { class: 'set-unit' }, 'кг')),
-      h('span', { class: 'set-x', 'aria-hidden': 'true' }, '×'),
-      h('label', { class: 'set-field' }, rIn, h('span', { class: 'set-unit' }, 'повт.')),
+      e.bw ? h('span', { class: 'set-bw' }, 'Власна вага') : h('label', { class: 'set-field' }, wIn, h('span', { class: 'set-unit' }, 'кг')),
+      h('label', { class: 'set-field' }, rIn, h('span', { class: 'set-unit' }, timed ? 'с' : 'повт.')),
       check);
     return h('div', {}, row, err);
   });
@@ -691,17 +715,19 @@ function exercise(i) {
       }
       const from = x.id;
       const history = [...x.history, from];
-      if (reason === 'pain') s.painful[from] = new Date().toISOString();
+      const now = new Date().toISOString();
+      if (reason === 'pain') s.painful[from] = now;
+      if (reason === 'dislike') (s.disliked ||= {})[from] = now;
       Object.assign(x, slotFor(alt.id, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: reason });
       save();
       track('swap', { wid: w.wid, slot: i, from, to: alt.id, reason, attempt: history.length });
-      route();
-      toast(`Замінено на «${alt.name}»`);
+      lastHash = null; route();
     };
     close = sheet(h('div', { class: 'sheet-body' },
       h('h2', { class: 'sheet-title' }, 'Чому замінюємо?'),
-      h('p', { class: 'sheet-text' }, `Підберемо іншу вправу на ${MUSCLE[x.muscle].toLowerCase()} з тими ж ${x.sets}×${x.reps}.`),
-      h('div', { class: 'reason-list' }, SWAP_REASONS.map((r, k) => h('button', { type: 'button', class: 'reason', autofocus: k === 0, onclick: () => choose(r.id) }, r.label)))),
+      h('p', { class: 'sheet-text' }, `Буде інша вправа на ${MUSCLE[x.muscle].toLowerCase()} з тими ж ${x.sets}×${x.reps}.`),
+      h('div', { class: 'reason-list' }, SWAP_REASONS.map(r => h('button', { type: 'button', class: 'reason', onclick: () => choose(r.id) }, r.label))),
+      h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => close() }, 'Скасувати')),
       { label: 'Швидка заміна' });
   };
 
@@ -716,25 +742,26 @@ function exercise(i) {
     go(i + 1 < w.exercises.length ? `#/ex/${i + 1}` : '#/workout');
   };
 
+  const reasonText = { pain: 'бо боліла', busy: 'тренажер був зайнятий', no_equipment: 'не було обладнання', dislike: 'на твоє прохання' };
   const nextHref = i + 1 < w.exercises.length ? `#/ex/${i + 1}` : '#/workout';
   return screen({
-    title: `Вправа ${i + 1} з ${w.exercises.length}`, back: '#/workout', className: 'exercise',
+    title: `Вправа ${i + 1} з ${w.exercises.length}`, back: '#/workout', className: `exercise c-${color}`,
     body: [
       h('div', { class: 'ex-head' },
         h('p', { class: 'ex-muscle' }, `${MUSCLE[x.muscle]}, ${EQUIP[e.equip].toLowerCase()}`),
         h('h2', { class: 'ex-title' }, e.name),
-        x.swappedFrom && h('p', { class: 'ex-swapped' }, `Замість «${exById(x.swappedFrom).name}»`)),
+        x.swappedFrom && h('p', { class: 'ex-swapped' }, `Замість «${exById(x.swappedFrom).name}»${x.swapReason ? ', ' + reasonText[x.swapReason] : ''}`),
+        !x.skipped && h('button', { type: 'button', class: 'btn btn-secondary btn-swap', onclick: quickSwap }, icon('swap', 20), 'Швидка заміна')),
       videoBlock(e),
+      h('section', { 'aria-labelledby': 'cues-title' }, h('h3', { class: 'section-title', id: 'cues-title' }, 'Головне в техніці'),
+        h('ol', { class: 'cues' }, e.cues.map(c => h('li', {}, c)))),
       x.skipped
         ? h('div', { class: 'callout' }, icon('skip', 20), h('p', {}, 'Вправу пропущено. Вона збережеться в історії з позначкою «Пропущено».'))
         : h('section', { 'aria-labelledby': 'sets-title' },
-          h('div', { class: 'sets-head' }, h('h3', { class: 'section-title', id: 'sets-title' }, `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}`),
+          h('div', { class: 'sets-head' }, h('h3', { class: 'section-title', id: 'sets-title' }, `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
             x.prefill != null && !e.bw ? h('span', { class: 'memory-chip' }, `Минулого разу ${fmtKg(x.prefill)} кг`) : null),
           bar, h('div', { class: 'sets' }, rows), painBtn),
-      h('section', { 'aria-labelledby': 'cues-title' }, h('h3', { class: 'section-title', id: 'cues-title' }, 'Головне в техніці'),
-        h('ol', { class: 'cues' }, e.cues.map(c => h('li', {}, c)))),
       h('div', { class: 'ex-actions' },
-        h('button', { type: 'button', class: 'btn btn-secondary', onclick: quickSwap, disabled: x.skipped }, icon('swap', 20), 'Швидка заміна'),
         h('button', { type: 'button', class: 'btn btn-quiet', onclick: skip }, x.skipped ? 'Повернути вправу' : 'Пропустити вправу')),
     ],
     footer: h('a', { class: 'btn btn-primary btn-lg', href: nextHref }, i + 1 < w.exercises.length ? 'Наступна вправа' : 'До списку вправ'),
@@ -749,29 +776,30 @@ function doneScreen(wid) {
   const done = rec.exercises.filter(x => !x.skipped);
   const volume = done.reduce((a, x) => a + x.sets.reduce((b, st) => b + st.w * st.r, 0), 0);
   const sets = done.reduce((a, x) => a + x.sets.length, 0);
-  const remembered = done.filter(x => x.sets.length && x.sets[x.sets.length - 1].w > 0).slice(0, 3);
+  const remembered = done.filter(x => x.sets.length && x.sets[x.sets.length - 1].w > 0);
+  const planned = rec.planned || sets;
+  const plates = Math.min(planned, 6);
+  const color = dayColor(rec.dayType);
 
   const rate = h('div', { class: 'rate', role: 'radiogroup', 'aria-labelledby': 'rate-label' },
     [1, 2, 3, 4, 5].map(v => h('button', { type: 'button', class: 'rate-btn' + (rec.fit === v ? ' on' : ''), role: 'radio', 'aria-checked': String(rec.fit === v),
       'aria-label': `${v} з 5`, onclick: () => {
         const first = rec.fit == null; rec.fit = v; save();
         track('fit_rating', { wid, score: v, first });
-        route(); toast('Дякуємо, оцінку збережено');
+        route();
       } }, h('span', { class: 'num' }, String(v)))));
 
   return screen({
-    title: 'Збережено', className: 'done',
+    className: 'done',
     body: [
-      h('div', { class: `done-hero c-${dayColor(rec.dayType)}` },
-        barbell(6, 6, dayColor(rec.dayType)),
-        h('h2', { class: 'done-title' }, 'Тренування збережено'),
-        h('p', { class: 'done-sub' }, `${dayLabel(rec.dayType)}, ${fmtDate(rec.date)}`)),
-      h('dl', { class: 'stats' },
-        h('div', {}, h('dt', {}, 'Вправ'), h('dd', { class: 'num' }, String(done.length))),
-        h('div', {}, h('dt', {}, 'Підходів'), h('dd', { class: 'num' }, String(sets))),
-        h('div', {}, h('dt', {}, 'Тоннаж, кг'), h('dd', { class: 'num' }, fmtKg(Math.round(volume))))),
+      h('div', { class: `done-hero c-${color}` },
+        barbell(plates, Math.round((sets / Math.max(planned, 1)) * plates), color),
+        h('h1', { class: 'done-title' }, 'Тренування збережено'),
+        h('p', { class: 'done-sub' }, `${dayLabel(rec.dayType)}, ${fmtDate(rec.date)}`),
+        h('p', { class: 'done-line' }, h('span', { class: 'num' }, `${sets} з ${planned}`), ` ${plural(planned, ['підходу', 'підходів', 'підходів'])}`,
+          volume > 0 ? [', ', h('span', { class: 'num' }, fmtKg(Math.round(volume))), ' кг загалом'] : '')),
       remembered.length > 0 && h('section', { class: 'card' },
-        h('h3', { class: 'card-title' }, 'Запам’ятав на наступний раз'),
+        h('h3', { class: 'card-title' }, 'Збережено на наступний раз'),
         h('ul', { class: 'mem-list' }, remembered.map(x => h('li', {}, h('span', { class: 'min0' }, x.name), h('span', { class: 'num' }, `${fmtKg(x.sets[x.sets.length - 1].w)} кг`))))),
       h('section', { class: 'card' },
         h('h3', { class: 'card-title', id: 'rate-label' }, 'Наскільки тренування тобі підійшло?'),
@@ -833,7 +861,8 @@ function historyDetail(wid) {
 
 function profile() {
   const sp = currentSplit();
-  const painful = Object.keys(s.painful).map(exById).filter(Boolean);
+  const removed = [...Object.keys(s.painful).map(id => [id, 'painful', 'Боліла']), ...Object.keys(s.disliked || {}).map(id => [id, 'disliked', 'Не хочу'])]
+    .filter(([id]) => exById(id));
   const daysStepper = h('div', { class: 'stepper' },
     h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Менше днів', disabled: s.settings.days <= 1, onclick: () => changeDays(-1) }, icon('minus')),
     h('span', { class: 'stepper-val', 'aria-live': 'polite' }, h('span', { class: 'num' }, String(s.settings.days)), ` ${plural(s.settings.days, ['день', 'дні', 'днів'])}`),
@@ -848,20 +877,20 @@ function profile() {
       h('div', { class: 'profile-head' },
         h('span', { class: 'avatar', 'aria-hidden': 'true' }, (s.nick || 'S').slice(0, 1).toUpperCase()),
         h('div', { class: 'min0' }, h('h2', { class: 'profile-name' }, s.nick || 'Без нікнейму'),
-          h('p', { class: 'muted' }, `${GOALS.find(g => g.id === s.profile.goal).label}, ${LEVELS.find(l => l.id === s.profile.level).label.toLowerCase()}`))),
+          h('p', { class: 'muted' }, `Мета: ${GOALS.find(g => g.id === s.profile.goal).label.toLowerCase()}`))),
       h('section', { class: 'group' }, h('h3', { class: 'group-title' }, 'Графік'),
         h('div', { class: 'row' }, h('span', {}, 'Днів на тиждень'), daysStepper),
         h('a', { class: 'row row-link', href: '#/splits' }, h('span', { class: 'min0' }, h('span', { class: 'row-label' }, 'Спліт'), h('span', { class: 'row-value' }, sp.name)), icon('chevron', 20)),
         !fits && h('p', { class: 'help pad' }, `Цей спліт має ${sp.days.length} ${plural(sp.days.length, ['день', 'дні', 'днів'])} у циклі, а ти тренуєшся ${s.settings.days}. Дні просто йтимуть по колу. Можна обрати інший спліт.`)),
-      h('section', { class: 'group' }, h('h3', { class: 'group-title' }, 'Вправи, що болять'),
-        painful.length
-          ? painful.map(e => h('div', { class: 'row' }, h('span', { class: 'min0' }, e.name),
+      h('section', { class: 'group' }, h('h3', { class: 'group-title' }, 'Прибрані з плану'),
+        removed.length
+          ? removed.map(([id, key, why]) => h('div', { class: 'row' }, h('span', { class: 'min0' }, h('span', { class: 'row-value' }, exById(id).name), h('span', { class: 'row-label' }, why)),
             h('button', { type: 'button', class: 'btn btn-small', onclick: () => {
-              delete s.painful[e.id]; save(); track('settings_changed', { field: 'painful_restore', from: e.id, to: null }); route(); toast('Вправа знову в плані');
+              delete s[key][id]; save(); track('settings_changed', { field: key + '_restore', from: id, to: null }); route(); toast('Вправа знову в плані');
             } }, 'Повернути')))
-          : h('p', { class: 'help pad' }, 'Якщо під час тренування позначиш біль, вправа більше не з’явиться в плані. Тут її можна повернути.')),
-      h('section', { class: 'group' }, h('h3', { class: 'group-title' }, 'Запросити друга'),
-        h('p', { class: 'help pad' }, 'Друг отримає власний план. Твоє посилання допоможе нам порахувати рекомендації.'),
+          : h('p', { class: 'help pad' }, 'Вправи, які боліли або які ти прибираєш з причиною «Не хочу цю вправу», більше не з’являться в плані. Тут їх можна повернути.')),
+      h('section', { class: 'group' }, h('h3', { class: 'group-title' }, 'Поділитися зі знайомими'),
+        h('p', { class: 'help pad' }, 'Кожен отримає власний план. Твоє посилання допоможе нам порахувати рекомендації.'),
         h('div', { class: 'pad' }, h('button', { type: 'button', class: 'btn btn-secondary', onclick: () => invite(refLink) }, icon('share', 20), 'Поділитися посиланням'))),
       h('section', { class: 'group' }, h('h3', { class: 'group-title' }, 'Дані'),
         h('div', { class: 'row' }, h('span', { class: 'min0' }, h('span', { class: 'row-label' }, 'Код тестувальника'), h('span', { class: 'row-value num', translate: 'no' }, s.uid))),
@@ -869,7 +898,7 @@ function profile() {
           h('button', { type: 'button', class: 'btn btn-small', onclick: () => copy(code) }, 'Копіювати')),
         h('div', { class: 'row' }, h('span', {}, 'Тема'), themeSeg()),
         h('div', { class: 'pad' }, h('button', { type: 'button', class: 'btn btn-quiet', onclick: exportData }, 'Завантажити мої дані')),
-        h('p', { class: 'help pad' }, 'Ми збираємо дані про тренування й самопочуття під кодом тестувальника, без імені, пошти й телефону. ',
+        h('p', { class: 'help pad' }, 'Ми збираємо дані про тренування й самопочуття під кодом тестувальника й нікнеймом, без пошти й телефону. ',
           h('button', { type: 'button', class: 'link-btn', onclick: privacySheet }, 'Детальніше')),
         h('div', { class: 'pad' }, h('button', { type: 'button', class: 'btn btn-quiet btn-danger-text', onclick: startOver }, 'Почати спочатку'))),
       !isStandalone() && h('p', { class: 'help pad' }, h('a', { href: '#/install' }, 'Як встановити на головний екран')),
@@ -953,6 +982,7 @@ const ROUTES = [
 let lastHash = null;
 function route() {
   const hash = location.hash || '#/';
+  if (hash !== lastHash) document.getElementById('toast')?.classList.remove('show');
   for (const [re, fn, needsProfile] of ROUTES) {
     const m = hash.match(re);
     if (!m) continue;

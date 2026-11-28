@@ -21,3 +21,5 @@ Rules: sentence case, no all-caps eyebrows, no middle-dot meta strings, no "→"
 
 ## Log
 - 01:50 Library (57 ex, 57 verified Shorts ≤60s) + backend/dashboard (metrics tests 10/10) done by agents. App core built by orchestrator; walkthrough screenshots light/dark pass with no JS errors. WebKit installed manually (playwright downloader hangs on node 26 — curl from cdn.playwright.dev works). Commit 1.
+- 02:05 Security review done (docs/security-review.md): H1 backup secret length, H2 secret in sheet, rate limits, lockout, dashboard CSP — fixed by agent. Orchestrator added consent step + privacy sheet, restore sanitize, thumbnail no-referrer, SW v2. Commit 2. Waiting: QA (19 ACs), critique panel.
+  Team TODO: deletion date + contact person for privacy notice; host Pages from dedicated account; commit email noreply before push.

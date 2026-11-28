@@ -61,7 +61,8 @@ const texts = loc => loc.allInnerTexts().then(a => a.map(s => s.trim()));
 
 async function quiz(page, { goal = 'Набрати м’язову масу', level = 'Новачок', location = 'У залі', days = '3 дні', split = 'Усе тіло, 3 рази' } = {}) {
   await page.goto(BASE);
-  await page.getByRole('link', { name: 'Почати' }).click();
+  // Start / consent button on the welcome screen (text has changed over time: "Почати" → "Погоджуюсь і починаю").
+  await page.locator('.hero-actions a.btn-primary').click();
   if (/install/.test(await page.evaluate(() => location.hash))) await page.getByRole('link', { name: 'Продовжити в браузері' }).click();
   await hashIs(page, /#\/quiz\/1$/);
   if (goal) { await page.getByRole('radio', { name: new RegExp('^' + goal) }).click(); await footerBtn(page).click(); }
