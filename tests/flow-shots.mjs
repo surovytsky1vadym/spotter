@@ -1,0 +1,58 @@
+// Walks the main flow on an iPhone-sized WebKit and saves screenshots. Usage: node tests/flow-shots.mjs [light|dark] [device]
+import { webkit, devices } from 'playwright';
+const scheme = process.argv[2] || 'light';
+const dev = devices[process.argv[3] || 'iPhone 15'];
+const out = new URL(`../shots/${scheme}-`, import.meta.url).pathname;
+const URL_ = 'http://127.0.0.1:8765/';
+const b = await webkit.launch();
+const ctx = await b.newContext({ ...dev, colorScheme: scheme, deviceScaleFactor: 2 });
+const p = await ctx.newPage();
+const errors = [];
+p.on('pageerror', e => errors.push('pageerror: ' + e.message));
+p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+let n = 0;
+const shot = async (name, full = false) => { await p.waitForTimeout(400); await p.screenshot({ path: `${out}${String(++n).padStart(2, '0')}-${name}.png`, fullPage: full, caret: 'initial' }); };
+const tap = async text => { await p.locator('button', { hasText: text }).first().click(); };
+const link = async text => { await p.getByRole('link', { name: text }).first().click(); };
+
+await p.goto(URL_);
+await shot('welcome');
+await link('Почати'); await shot('install');
+await link('Продовжити в браузері');
+await tap('Далі'); await shot('quiz1-error');
+await tap('Набрати'); await shot('quiz1'); await tap('Далі');
+await tap('Новачок'); await tap('Далі');
+await tap('У залі'); await shot('quiz3'); await tap('Далі');
+await p.getByRole('radio', { name: '3 дні' }).click(); await shot('quiz4'); await tap('Далі');
+await tap('Коліна'); await shot('quiz5'); await p.getByRole('checkbox', { name: 'Коліна' }).click(); await tap('Нічого не турбує'); await tap('Далі');
+await p.fill('#nick', 'Джеймс'); await shot('quiz6'); await tap('Далі');
+await shot('splits');
+await tap('Жим / тяга / ноги'); await shot('splits-picked');
+await tap('Створити план'); await shot('today-empty');
+await link('Почати тренування'); await shot('checkin');
+await tap('Почати тренування'); await shot('checkin-error');
+await p.getByRole('radio', { name: '8 год' }).click();
+await p.getByRole('radio', { name: /^2 з 5/ }).click();
+await shot('checkin-filled');
+await tap('Почати тренування'); await shot('workout');
+await p.locator('.ex-row').first().click(); await shot('exercise');
+for (let j = 0; j < 3; j++) { await p.fill(`#w-${j}`, '40'); await p.locator('.set-check').nth(j).click(); }
+await shot('exercise-logged');
+await tap('Швидка заміна'); await shot('swap-sheet'); await tap('Тренажер зайнятий'); await shot('swapped');
+for (let j = 0; j < 3; j++) { await p.fill(`#w-${j}`, '22,5'); await p.locator('.set-check').nth(j).click(); }
+await p.evaluate(() => window.scrollTo(0, 400)); await shot('exercise-scrolled');
+await p.goto(URL_ + '#/ex/1');
+await p.fill('#w-0', '-10'); await p.locator('.set-check').nth(0).click(); await shot('weight-error');
+await p.fill('#w-0', '30'); await p.locator('.set-check').nth(0).click();
+await p.goto(URL_ + '#/workout'); await shot('workout-progress');
+await tap('Зберегти тренування'); await shot('save-confirm');
+await p.locator('.sheet .btn-primary').click(); await shot('done');
+await p.getByRole('radio', { name: '4 з 5' }).click(); await shot('done-rated');
+await link('Готово'); await shot('today-memory');
+await link('Історія'); await shot('history');
+await p.locator('.hist-row').first().click(); await shot('history-detail');
+await p.goto(URL_ + '#/profile'); await shot('profile');
+await link('Спліт'); await shot('splits-settings');
+await p.goto(URL_ + '#/profile'); await shot('profile-full', true);
+console.log(errors.length ? errors.join('\n') : 'no errors');
+await b.close();

@@ -1,0 +1,22 @@
+# PROGRESS — Spotter overnight build (started 2026-11-29)
+Read this first every loop round.
+
+## Status
+- [x] Skill repos cloned to vendor/ (read: frontend-design, web-interface-guidelines, taste-skill house rules, writing-guidelines)
+- [x] CONTRACT.md written
+- [ ] Exercise library + verified Shorts (agent: library)
+- [ ] Apps Script backend + setup guide + dashboard (agent: backend)
+- [ ] App core (orchestrator builds): quiz, split chooser, settings, check-in, workout, swap, log, history, profile, install guide
+- [ ] Playwright tests for 19 ACs (WebKit, iPhone sizes, light/dark)
+- [ ] Screenshot critique rounds (design, UX/copy, anti-slop, personas #1–#8)
+- [ ] Security review
+- [ ] Docs: 1-page spec UA, tester guide UA, MORNING.md
+
+## Design plan (v1)
+Concept: "plate colours". Olympic bumper plate colour code grounds the palette in the gym: red/blue/yellow/green encode push/pull/legs/full-body day types. One bold moment: the set tracker — finished sets load plates onto a bar.
+Type: Onest (Ukrainian-made, great Cyrillic) for UI; Unbounded for big numbers (weights, reps). Self-hosted woff2.
+Light: bg #F4F6F8, surface #FFFFFF, ink #172033, muted #5B6577, primary #2350D8 (plate blue). Dark: bg #0E131B, surface #171E29, ink #E9EDF3.
+Day colours: push #D7263D, pull #2350D8, legs #E8B21B, full #1F9D55, (arms/other #7A4FD6).
+Rules: sentence case, no all-caps eyebrows, no middle-dot meta strings, no "→" in buttons, one accent per screen, ≥44px targets, 16px inputs, safe areas, reduced motion.
+
+## Log

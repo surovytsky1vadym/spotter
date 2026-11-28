@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Spotter: метрики команди</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #F4F6F8;
+    --surface: #FFFFFF;
+    --surface-2: #EDF0F4;
+    --ink: #172033;
+    --muted: #5B6577;
+    --line: #DCE1E8;
+    --primary: #2350D8;
+    --primary-soft: #DDE5FB;
+    --good: #17703F;
+    --good-bg: #E3F4EA;
+    --bad: #A6261C;
+    --bad-bg: #FBE7E5;
+    --neutral-bg: #ECEFF3;
+    --warn-bg: #FFF4D6;
+    --warn-ink: #6B4A00;
+    --radius: 14px;
+    --font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #0E131B;
+      --surface: #171E29;
+      --surface-2: #1F2835;
+      --ink: #E9EDF3;
+      --muted: #9AA4B5;
+      --line: #2A3442;
+      --primary: #7D9BFF;
+      --primary-soft: #23315A;
+      --good: #6FD39A;
+      --good-bg: #173326;
+      --bad: #FF9389;
+      --bad-bg: #3A1C1A;
+      --neutral-bg: #232C39;
+      --warn-bg: #3A3016;
+      --warn-ink: #F3D58A;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 var(--font); font-variant-numeric: tabular-nums;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  h1 { font-size: 26px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 40px 0 4px; }
+  h3 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 0; }
+  .lead { color: var(--muted); max-width: 70ch; }
+  .section-note { color: var(--muted); margin-bottom: 16px; max-width: 75ch; }
+  a { color: var(--primary); }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .source { margin-top: 20px; display: grid; gap: 16px; }
+  .fields { display: grid; gap: 12px; grid-template-columns: 2fr 1.2fr 0.8fr; }
+  @media (max-width: 760px) { .fields { grid-template-columns: 1fr; } }
+  label.field { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  input[type="url"], input[type="password"], input[type="text"], input[type="number"] {
+    font: inherit; font-size: 16px; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; width: 100%;
+  }
+  input:focus-visible, button:focus-visible, summary:focus-visible, .toggle input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, .filebtn {
+    font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.primary { color: #0E131B; } }
+  button:disabled { opacity: .55; cursor: default; }
+  .filebtn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .filebtn { position: relative; }
+  .remember { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; min-height: 44px; }
+  .remember input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+  .toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; min-height: 44px; font-weight: 600; }
+  .toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .toggle span.track { width: 42px; height: 24px; border-radius: 12px; background: var(--neutral-bg); border: 1px solid var(--line); position: relative; flex: none; transition: background .15s; }
+  .toggle span.track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: transform .15s; }
+  .toggle input:checked + span.track { background: var(--primary); border-color: var(--primary); }
+  .toggle input:checked + span.track::after { transform: translateX(18px); background: #fff; }
+  @media (prefers-reduced-motion: reduce) { .toggle span.track, .toggle span.track::after { transition: none; } }
+
+  .status { font-size: 14px; color: var(--muted); }
+  .status.error { color: var(--bad); }
+  .demo-banner {
+    position: sticky; top: 0; z-index: 5; margin: 16px 0 0; padding: 12px 16px; border-radius: 10px;
+    background: var(--warn-bg); color: var(--warn-ink); font-weight: 600; border: 1px solid currentColor;
+  }
+
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 8px; align-content: start; }
+  .card .name { font-weight: 700; }
+  .card .title { color: var(--muted); font-size: 14px; min-height: 2.6em; }
+  .card .value { font-size: 34px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+  .card .value.empty { font-size: 20px; color: var(--muted); font-weight: 600; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; width: fit-content; }
+  .pill.pass { background: var(--good-bg); color: var(--good); }
+  .pill.fail { background: var(--bad-bg); color: var(--bad); }
+  .pill.none { background: var(--neutral-bg); color: var(--muted); }
+  .extra { font-size: 14px; color: var(--muted); }
+  details.formula summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; color: var(--primary); font-size: 14px; font-weight: 600; min-height: 32px; }
+  details.formula summary::-webkit-details-marker { display: none; }
+  details.formula summary .q { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid currentColor; display: inline-grid; place-items: center; font-size: 13px; }
+  details.formula p { font-size: 14px; color: var(--muted); padding-top: 4px; }
+
+  .ns { display: grid; gap: 16px; grid-template-columns: minmax(240px, 1fr) 2fr; }
+  @media (max-width: 760px) { .ns { grid-template-columns: 1fr; } }
+  .ns .card .value { font-size: 48px; }
+  .chart { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart .axis { stroke: var(--line); }
+  .chart .bar { fill: var(--primary); }
+  .chart .bar:hover { opacity: .8; }
+  .chart .target { stroke: var(--ink); stroke-dasharray: 4 4; stroke-width: 1.5; }
+  .chart text { fill: var(--muted); font: 12px var(--font); font-variant-numeric: tabular-nums; }
+  .chart text.val { fill: var(--ink); font-weight: 600; }
+  .chart .empty { color: var(--muted); }
+
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; background: var(--surface-2); }
+  td.num, th.num { text-align: right; }
+  tr:last-child td { border-bottom: 0; }
+
+  .dist { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .bars { display: grid; gap: 6px; }
+  .barrow { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; gap: 8px; align-items: center; font-size: 14px; }
+  .barrow .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barrow .track { height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; }
+  .barrow .fill { height: 100%; background: var(--primary); border-radius: 5px; }
+  .barrow .cnt { min-width: 3ch; text-align: right; }
+  .muted { color: var(--muted); }
+  .footer-actions { margin-top: 40px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Spotter: метрики команди</h1>
+    <p class="lead">Метрики з A3 (North Star, AARRR, HEART), пораховані з сирих подій застосунку. Сторінка лише для команди: ключ і дані залишаються в цьому браузері.</p>
+  </header>
+
+  <section class="panel source" aria-labelledby="src-h">
+    <h3 id="src-h">Джерело даних</h3>
+    <form id="src-form" class="fields" autocomplete="off">
+      <label class="field">Адреса Apps Script (endpoint)
+        <input id="endpoint" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false">
+      </label>
+      <label class="field">Ключ команди (TEAM_KEY)
+        <input id="teamkey" type="password" spellcheck="false" autocomplete="off">
+      </label>
+      <label class="field">Скільки людей запросили
+        <input id="invitees" type="number" min="0" step="1" inputmode="numeric" placeholder="Напр., 10">
+      </label>
+    </form>
+    <div class="actions">
+      <button id="load" class="primary" type="button">Завантажити події</button>
+      <label class="filebtn">Імпорт JSON<input id="import" type="file" accept="application/json,.json"></label>
+      <label class="remember"><input id="remember" type="checkbox" checked> Запам’ятати в цьому браузері</label>
+      <button id="forget" type="button">Забути ключ</button>
+    </div>
+    <div class="actions">
+      <label class="toggle"><input id="demo" type="checkbox"><span class="track" aria-hidden="true"></span>Демо-дані (не реальні)</label>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite">Даних ще немає. Введіть адресу й ключ або імпортуйте JSON.</p>
+  </section>
+
+  <div id="demo-banner" class="demo-banner" role="note" hidden>Увімкнено демо-дані. Усі числа нижче синтетичні й не стосуються реальних тестувальників.</div>
+
+  <main id="out" hidden>
+    <h2>North Star</h2>
+    <p class="section-note">Тренування з чек-іном і збереженою пам’яттю на активного користувача за тиждень. Активний користувач має хоча б одне таке тренування за тиждень.</p>
+    <div class="ns">
+      <div id="ns-card"></div>
+      <figure class="chart" style="margin:0">
+        <figcaption><h3>По тижнях (тиждень з понеділка)</h3></figcaption>
+        <div id="ns-chart"></div>
+      </figure>
+    </div>
+
+    <h2>Inputs</h2>
+    <p class="section-note">Три драйвери North Star.</p>
+    <div id="inputs" class="grid"></div>
+
+    <h2>AARRR</h2>
+    <p class="section-note">Когорти, вікно яких ще не закрилося, не входять у знаменник, поки користувач не досягне події.</p>
+    <div id="aarrr" class="grid"></div>
+
+    <h2>HEART: чек-ін і Quick Swap</h2>
+    <p class="section-note">R (Retention) збігається з карткою Retention у AARRR.</p>
+    <div id="heart" class="grid"></div>
+
+    <h2>Тижнева динаміка</h2>
+    <div class="table-wrap"><table id="weekly"></table></div>
+
+    <h2>Дослідження</h2>
+    <p class="section-note">Розподіли відповідей. Профіль користувача береться з квізу з урахуванням пізніших змін у налаштуваннях.</p>
+    <div id="research" class="dist"></div>
+
+    <h2>Користувачі</h2>
+    <p class="section-note">Лише ідентифікатор, нікнейм (якщо є) і активність. Інших персональних даних тут немає.</p>
+    <div class="table-wrap"><table id="users"></table></div>
+
+    <div class="actions footer-actions">
+      <button id="csv" type="button">Експорт CSV із метриками</button>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { computeAll, formatValue, statusText, summaryToCSV } from './js/metrics.js';
+import { generateDemoEvents } from './js/demo-events.js';
+
+const STORE_KEY = 'spotter.dashboard.v1';
+const $ = (id) => document.getElementById(id);
+const store = {
+  read() { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch { return {}; } },
+  write(v) { try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch { /* storage blocked */ } },
+  clear() { try { localStorage.removeItem(STORE_KEY); } catch { /* storage blocked */ } },
+};
+
+let realEvents = null;
+let realSource = '';
+
+// ---------- tiny DOM helper (textContent only; event props are user input) ----------
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else node.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of children.flat()) if (c !== null && c !== undefined) node.append(c instanceof Node ? c : String(c));
+  return node;
+}
+const svgEl = (tag, attrs = {}) => {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  return n;
+};
+
+const LABELS = {
+  full_body: 'Фулбоді', upper_lower: 'Верх / низ', ppl: 'Push / Pull / Legs', bro_split: 'Спліт по м’язах',
+  muscle: 'М’язова маса', strength: 'Сила', fat_loss: 'Схуднення', health: 'Здоров’я', endurance: 'Витривалість',
+  beginner: 'Початківець', intermediate: 'Середній', advanced: 'Досвідчений',
+  gym: 'Зал', home: 'Дім', outdoor: 'Вулиця',
+  knee: 'Коліно', lower_back: 'Поперек', shoulder: 'Плече', elbow: 'Лікоть', wrist: 'Зап’ястя', neck: 'Шия', hip: 'Кульшовий суглоб',
+  low: 'Низька', mid: 'Середня', high: 'Висока', bad: 'Погано', ok: 'Нормально', good: 'Добре',
+  pain: 'Біль', busy: 'Тренажер зайнятий', no_equipment: 'Немає обладнання', dislike: 'Не подобається', energy: 'Енергія', sleep: 'Сон',
+};
+const label = (v) => LABELS[v] || String(v);
+
+const fmtDate = (iso) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+const fmtWeek = (w) => new Date(w + 'T00:00:00Z').toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+const num = (v, d = 2) => (v === null || v === undefined ? '' : v.toFixed(d).replace('.', ','));
+const pct = (v) => (v === null || v === undefined ? '' : `${Math.round(v * 100)}%`);
+
+function setStatus(text, isError = false) {
+  const s = $('status');
+  s.textContent = text;
+  s.classList.toggle('error', isError);
+}
+
+// ---------- rendering ----------
+function metricCard(c) {
+  const state = c.notMeasured || c.pass === null ? 'none' : (c.pass ? 'pass' : 'fail');
+  const icon = state === 'pass' ? '✓' : state === 'fail' ? '✕' : '–';
+  const hasValue = !c.notMeasured && c.value !== null && c.value !== undefined;
+  const frac = c.unit === 'ratio' && hasValue ? `${c.numerator} з ${c.denominator}` : null;
+  return el('article', { class: 'card', 'aria-label': c.name },
+    el('div', { class: 'name', text: c.name }),
+    el('p', { class: 'title', text: c.title }),
+    el('div', { class: hasValue ? 'value' : 'value empty', text: formatValue(c) }),
+    el('span', { class: `pill ${state}` }, el('span', { 'aria-hidden': 'true', text: icon }), statusText(c)),
+    el('div', { class: 'meta' },
+      el('span', { text: `Ціль: ${c.targetText}` }),
+      el('span', { text: `n = ${c.n ?? 0}` }),
+      frac ? el('span', { text: frac }) : null),
+    c.extra ? el('p', { class: 'extra', text: c.extra }) : null,
+    el('details', { class: 'formula' },
+      el('summary', {}, el('span', { class: 'q', 'aria-hidden': 'true', text: '?' }), 'Як рахується'),
+      el('p', { text: c.formula })),
+  );
+}
+
+function nsChart(series) {
+  const box = $('ns-chart');
+  box.replaceChildren();
+  if (!series.length) { box.append(el('p', { class: 'empty', text: 'Поки немає тижнів з активними користувачами.' })); return; }
+  const W = Math.max(300, Math.min(760, box.clientWidth || 640)), H = 240, padL = 28, padR = 60, padB = 28, padT = 20;
+  const max = Math.max(2.4, ...series.map((s) => s.value)) * 1.1;
+  const y = (v) => padT + (H - padT - padB) * (1 - v / max);
+  const slot = (W - padL - padR) / series.length;
+  const bw = Math.min(56, slot * 0.6);
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'North Star по тижнях; ціль 1,6' });
+  for (const t of [0, 1, 2]) {
+    svg.append(svgEl('line', { x1: padL, x2: W - padR, y1: y(t), y2: y(t), class: 'axis' }));
+    const tx = svgEl('text', { x: padL - 8, y: y(t) + 4, 'text-anchor': 'end' }); tx.textContent = String(t); svg.append(tx);
+  }
+  series.forEach((s, i) => {
+    const x = padL + slot * i + (slot - bw) / 2;
+    const top = y(s.value);
+    const h = Math.max(1, y(0) - top);
+    // bar with rounded top only
+    const r = Math.min(4, h, bw / 2);
+    const d = `M${x},${y(0)} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${y(0)} Z`;
+    const bar = svgEl('path', { d, class: 'bar' });
+    const tip = svgEl('title'); tip.textContent = `Тиждень з ${fmtWeek(s.week)}: ${num(s.value)} (${s.workouts} тренувань, ${s.activeUsers} активних)`;
+    bar.append(tip); svg.append(bar);
+    const v = svgEl('text', { x: x + bw / 2, y: top - 6, 'text-anchor': 'middle', class: 'val' }); v.textContent = num(s.value); svg.append(v);
+    const lx = svgEl('text', { x: x + bw / 2, y: H - 8, 'text-anchor': 'middle' }); lx.textContent = fmtWeek(s.week); svg.append(lx);
+  });
+  svg.append(svgEl('line', { x1: padL, x2: W - padR + 4, y1: y(1.6), y2: y(1.6), class: 'target' }));
+  const tl = svgEl('text', { x: W - padR + 8, y: y(1.6) + 4, 'text-anchor': 'start' }); tl.textContent = 'ціль 1,6'; svg.append(tl);
+  box.append(svg);
+}
+
+function weeklyTable(weekly) {
+  const weeks = new Set([...weekly.northStar, ...weekly.checkinRate, ...weekly.engagement].map((w) => w.week));
+  const find = (arr, w) => arr.find((x) => x.week === w);
+  const t = $('weekly');
+  t.replaceChildren(el('thead', {}, el('tr', {},
+    el('th', { scope: 'col', text: 'Тиждень з' }),
+    el('th', { scope: 'col', class: 'num', text: 'North Star' }),
+    el('th', { scope: 'col', class: 'num', text: 'Активні' }),
+    el('th', { scope: 'col', class: 'num', text: 'Check-in rate' }),
+    el('th', { scope: 'col', class: 'num', text: 'Чек-іни на активного' }))));
+  const body = el('tbody');
+  for (const w of [...weeks].sort()) {
+    const ns = find(weekly.northStar, w), ci = find(weekly.checkinRate, w), e = find(weekly.engagement, w);
+    body.append(el('tr', {},
+      el('td', { text: fmtWeek(w) }),
+      el('td', { class: 'num', text: ns ? num(ns.value) : '' }),
+      el('td', { class: 'num', text: ns ? ns.activeUsers : '0' }),
+      el('td', { class: 'num', text: ci ? `${pct(ci.value)} (${ci.num} з ${ci.den})` : '' }),
+      el('td', { class: 'num', text: e ? num(e.value) : '' })));
+  }
+  if (!weeks.size) body.append(el('tr', {}, el('td', { colspan: 5, class: 'muted', text: 'Немає подій.' })));
+  t.append(body);
+}
+
+function distPanel(title, items, note) {
+  const total = items.reduce((s, x) => s + x.count, 0);
+  const max = Math.max(1, ...items.map((x) => x.count));
+  return el('section', { class: 'panel' },
+    el('h3', { text: title }),
+    note ? el('p', { class: 'extra', text: note, style: 'margin-bottom:8px' }) : null,
+    items.length
+      ? el('div', { class: 'bars' }, items.slice(0, 10).map((x) => el('div', { class: 'barrow', title: `${label(x.label)}: ${x.count} (${pct(x.count / total)})` },
+          el('span', { class: 'lbl', text: label(x.label) }),
+          el('span', { class: 'track', 'aria-hidden': 'true' }, el('span', { class: 'fill', style: `width:${(x.count / max) * 100}%;display:block` })),
+          el('span', { class: 'cnt', text: x.count }))))
+      : el('p', { class: 'muted', text: 'Немає даних.' }));
+}
+
+function renderResearch(r) {
+  $('research').replaceChildren(
+    distPanel('Вибір спліту', r.splitChosen, `Спліт не збігся з кількістю днів: ${r.splitNotFitting}`),
+    distPanel('Зміна спліту в налаштуваннях', r.splitChanged),
+    distPanel('Днів на тиждень', r.days, `Профілів: ${r.profiles}`),
+    distPanel('Цілі', r.goals),
+    distPanel('Рівень', r.levels),
+    distPanel('Де тренуються', r.locations),
+    distPanel('Травми й обмеження', r.injuries),
+    distPanel('Енергія на чек-іні', r.energy),
+    distPanel('Сон на чек-іні', r.sleep),
+    distPanel('Чому скорочено підходи', r.reducedReasons, `Скорочено підходи: ${r.reduced.count} з ${r.reduced.total} чек-інів${r.reduced.value === null ? '' : ` (${pct(r.reduced.value)})`}`),
+    distPanel('Біль у вправах (чек-ін)', r.pains),
+    distPanel('Причини заміни (Quick Swap)', r.swapReasons, `Без альтернативи: ${r.swapNone}`),
+  );
+}
+
+function renderUsers(users) {
+  const t = $('users');
+  t.replaceChildren(el('thead', {}, el('tr', {},
+    el('th', { scope: 'col', text: 'UID' }),
+    el('th', { scope: 'col', text: 'Нікнейм' }),
+    el('th', { scope: 'col', text: 'Вперше' }),
+    el('th', { scope: 'col', class: 'num', text: 'Збережено тренувань' }),
+    el('th', { scope: 'col', text: 'Остання активність' }))));
+  const body = el('tbody');
+  for (const u of users) {
+    body.append(el('tr', {},
+      el('td', { text: u.uid }), el('td', { text: u.nickname || '' }), el('td', { text: fmtDate(u.firstSeen) }),
+      el('td', { class: 'num', text: u.workoutsSaved }), el('td', { text: fmtDate(u.lastActive) })));
+  }
+  if (!users.length) body.append(el('tr', {}, el('td', { colspan: 5, class: 'muted', text: 'Немає користувачів.' })));
+  t.append(body);
+}
+
+let lastCards = [];
+function render() {
+  const demo = $('demo').checked;
+  $('demo-banner').hidden = !demo;
+  const now = Date.now();
+  const events = demo ? generateDemoEvents({ now }) : realEvents;
+  if (!events) { $('out').hidden = true; return; }
+  const inv = parseInt($('invitees').value, 10);
+  const all = computeAll(events, { invitees: Number.isFinite(inv) ? inv : (demo ? 14 : null), now });
+  lastCards = all.cards;
+  const by = Object.fromEntries(all.cards.map((c) => [c.id, c]));
+  $('out').hidden = false; // visible first, so the chart can measure its width
+  $('ns-card').replaceChildren(metricCard(by.north_star));
+  nsChart(all.weekly.northStar);
+  $('inputs').replaceChildren(...['checkin_rate', 'memory_logging', 'second_workout'].map((id) => metricCard(by[id])));
+  $('aarrr').replaceChildren(...['acquisition', 'activation', 'retention_w4', 'referral', 'revenue'].map((id) => metricCard(by[id])));
+  $('heart').replaceChildren(...['happiness', 'engagement', 'adoption', 'task_success'].map((id) => metricCard(by[id])));
+  weeklyTable(all.weekly);
+  renderResearch(all.research);
+  renderUsers(all.users);
+  const src = demo ? 'демо-дані' : realSource;
+  setStatus(`Подій: ${all.events.length}. Користувачів: ${all.users.length}. Джерело: ${src}. Пораховано ${fmtDate(new Date(now).toISOString())}.`);
+}
+
+// ---------- data loading ----------
+function extractEvents(data) {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === 'object') {
+    if (Array.isArray(data.events)) return data.events;
+    for (const v of Object.values(data)) {
+      if (Array.isArray(v) && v.length && v.every((x) => x && typeof x === 'object' && 'uid' in x && 'type' in x)) return v;
+    }
+  }
+  return null;
+}
+
+function saveSettings() {
+  if (!$('remember').checked) return;
+  store.write({ endpoint: $('endpoint').value.trim(), key: $('teamkey').value, invitees: $('invitees').value });
+}
+
+async function loadFromEndpoint() {
+  const endpoint = $('endpoint').value.trim();
+  const key = $('teamkey').value;
+  let url;
+  try { url = new URL(endpoint); } catch { setStatus('Перевірте адресу: це має бути посилання на веб-застосунок Apps Script.', true); return; }
+  if (url.protocol !== 'https:') { setStatus('Адреса має починатися з https://', true); return; }
+  if (!key) { setStatus('Введіть ключ команди.', true); return; }
+  url.searchParams.set('action', 'events');
+  url.searchParams.set('key', key);
+  $('load').disabled = true;
+  setStatus('Завантажую події…');
+  try {
+    const res = await fetch(url.toString(), { method: 'GET', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+    const data = await res.json();
+    if (data && data.ok === false) {
+      const msg = { unauthorized: 'Ключ не підходить.', team_key_not_set: 'У скрипті не задано TEAM_KEY. Див. SETUP.md.' }[data.error] || `Сервер відповів помилкою: ${data.error}`;
+      setStatus(msg, true);
+      return;
+    }
+    const events = extractEvents(data);
+    if (!events) { setStatus('Відповідь не схожа на список подій.', true); return; }
+    realEvents = events;
+    realSource = 'Google Sheet';
+    saveSettings();
+    $('demo').checked = false;
+    render();
+  } catch (err) {
+    setStatus('Не вдалося завантажити. Перевірте адресу, доступ «Anyone» у розгортанні та інтернет.', true);
+  } finally {
+    $('load').disabled = false;
+  }
+}
+
+$('load').addEventListener('click', loadFromEndpoint);
+$('src-form').addEventListener('submit', (e) => { e.preventDefault(); loadFromEndpoint(); });
+
+$('import').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) { setStatus('Файл завеликий (більше 20 МБ).', true); return; }
+  try {
+    const events = extractEvents(JSON.parse(await file.text()));
+    if (!events) { setStatus('У файлі не знайдено подій.', true); return; }
+    realEvents = events;
+    realSource = `файл ${file.name}`;
+    $('demo').checked = false;
+    render();
+  } catch {
+    setStatus('Не вдалося прочитати JSON.', true);
+  } finally {
+    e.target.value = '';
+  }
+});
+
+$('forget').addEventListener('click', () => {
+  store.clear();
+  $('teamkey').value = '';
+  $('endpoint').value = '';
+  setStatus('Адресу й ключ видалено з цього браузера.');
+});
+
+$('remember').addEventListener('change', () => { if (!$('remember').checked) store.clear(); else saveSettings(); });
+$('invitees').addEventListener('change', () => { saveSettings(); render(); });
+$('demo').addEventListener('change', () => {
+  if (!$('demo').checked && !realEvents) { $('out').hidden = true; $('demo-banner').hidden = true; setStatus('Демо вимкнено. Реальних даних ще немає.'); return; }
+  render();
+});
+
+$('csv').addEventListener('click', () => {
+  if (!lastCards.length) return;
+  const demo = $('demo').checked;
+  const csv = (demo ? '# SYNTHETIC DEMO DATA, NOT REAL\n' : '') + summaryToCSV(lastCards);
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const a = el('a', { href: URL.createObjectURL(blob), download: `spotter-metrics-${new Date().toISOString().slice(0, 10)}${demo ? '-demo' : ''}.csv` });
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+});
+
+// restore remembered settings
+const saved = store.read();
+if (saved.endpoint) $('endpoint').value = saved.endpoint;
+if (saved.key) $('teamkey').value = saved.key;
+if (saved.invitees) $('invitees').value = saved.invitees;
+</script>
+</body>
+</html>
