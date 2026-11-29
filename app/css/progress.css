@@ -234,7 +234,7 @@
 .b-stat-value { display: flex; align-items: baseline; gap: 3px; font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
 .b-stat-unit { font-style: normal; font-family: var(--font-ui); font-size: var(--fs-13); font-weight: 600; color: var(--text-3); }
 .b-act-map { flex: none; margin: -4px -4px -4px 0; }
-.b-act-tags { flex: none; display: flex; gap: 6px; margin-left: auto; align-self: flex-end; padding-bottom: 2px; }
+.b-act-tags { flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; align-self: flex-end; padding-bottom: 2px; }
 
 /* ---------- workout detail ---------- */
 .view.b-view-hero { padding-top: 0; }
