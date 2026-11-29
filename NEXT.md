@@ -15,3 +15,12 @@ Next steps (in order): critique-v2 items 1, 12, 4, 2, 5, 6, 7, 9/19 (A) and 22, 
 - Screenshots: only changed screens, iPhone 15 dark, deviceScaleFactor 1; light mode once at the end. Prefer automated overflow/console checks.
 - One acceptance run per batch. At ~80% of the usage limit: commit, update this file, stop.
 - Sessions: 1) items 1, 2, 4  2) items 5, 6, 7, 12, 9/19  3) items 3, 8, 11, 10 + acceptance + MORNING.md refresh.
+
+## Work queue (tick items as they land; one session = one batch)
+- [ ] Batch 1: critique-v2 #1 live workout around the set table, #2 weight suggestions + progression, #4 unified components
+- [ ] Batch 2: #5 done-today Home + weekly summary, #6 show adaptations, #7 finish redesign, #12 sheets close on navigation, #9/#19 colour + light-mode contrast
+- [ ] Batch 3: #3 muscle-map tiles instead of YouTube stills, #8 Library list + body-map filter, #11 edit saved workout + notes, #10 A/B days
+- [ ] Batch 4: #13 swap memory, #14 copy pass, #15 injury body map, #16 plan-building moment, #20 equipment grid, #21 split picker, #22 progress honesty, #24 plate calculator + warm-ups, #25 plan safety
+- [ ] Batch 5: acceptance 22/22 + SE layout, MORNING.md refresh, push (Pages deploys automatically)
+Done already: #17 activity covers, #18 achievements, #23 profile header.
+Live: https://surovytsky1vadym.github.io/spotter/ · Repo: https://github.com/surovytsky1vadym/spotter
