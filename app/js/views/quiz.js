@@ -49,26 +49,30 @@ function shell(n, { title, sub, content, footer, err }) {
 }
 
 const next = n => go(`#/quiz/${n + 1}`, { dir: 'push' });
-const nextBtn = (n, ok, msg, label = 'Далі') => button(label, { size: 'lg', cls: 'q-next', onClick: () => {
-  if (ok()) next(n); else { quizError = msg; keep(); refresh(); }
-} });
+// «Продовжити» looks disabled (.is-off) until the step has an answer; a tap then still explains what is missing.
+let nextSync = () => {};
+const nextBtn = (n, ok, msg, label = 'Продовжити') => {
+  const b = button(label, { size: 'lg', cls: 'q-next', onClick: () => {
+    if (ok()) next(n); else { quizError = msg; keep(); refresh(); }
+  } });
+  nextSync = () => b.classList.toggle('is-off', !ok());
+  nextSync();
+  return b;
+};
 
-// Single choice with 250 ms confirm animation, then auto-advance.
+// Single choice: select, then the user taps «Продовжити».
 function choiceCards(n, key, options, { photos = false } = {}) {
   const wrap = h('div', { class: 'choices' + (photos ? ' choices-photo' : ''), role: 'radiogroup', 'aria-labelledby': `q${n}-label` });
-  let locked = false;
   const cards = options.map(o => {
     const on = quiz[key] === o.id;
     const el = h('button', { class: 'choice' + (photos ? ' choice-photo' : ''), type: 'button', role: 'radio', 'aria-checked': String(on),
       onclick: () => {
-        if (locked) return;
         quiz[key] = o.id; quizError = null;
         if (key === 'location' && !quiz._eqTouched) quiz.equipment = defaultEquipment(o.id);
         keep(); haptic(8);
         cards.forEach(c => c.setAttribute('aria-checked', String(c === el)));
         document.getElementById('quiz-error')?.remove();
-        locked = true;
-        setTimeout(() => { locked = false; next(n); }, reduced() ? 60 : 260);
+        nextSync();
       } },
       photos && cover({ key: o.photo.replace('_', ':').replace('goal:', 'goal:').replace('loc:', 'loc:'), scrim: 'left', family: 'full' }),
       h('span', { class: 'choice-text' }, h('span', { class: 'choice-label' }, o.label), o.hint && h('span', { class: 'choice-hint' }, o.hint)),
@@ -131,7 +135,7 @@ function daysStep(err) {
         quiz.days = d; quizError = null; keep(); haptic(8);
         cells.forEach(c => c.setAttribute('aria-checked', String(c === b)));
         week(d);
-        setTimeout(() => next(5), reduced() ? 60 : 420);
+        nextSync();
       } },
     h('span', { class: 'display day-num num' }, String(d)), h('span', { class: 'day-unit' }, plural(d, ['день', 'дні', 'днів'])));
     return b;

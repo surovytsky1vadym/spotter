@@ -120,7 +120,7 @@ function weekCard(s) {
   const streakN = st ? (typeof st === 'number' ? st : st.weeks ?? st.current ?? st.days ?? 0) : 0;
   const legend = ringsData.map(r => h('li', { class: 'wk-row' },
     h('span', { class: 'wk-dot' }), h('span', { class: 'wk-label' }, r.label),
-    h('span', { class: 'wk-val num' }, h('b', {}, String(r.value)), `/${r.max}`)));
+    h('span', { class: 'wk-val num' }, h('b', {}, String(r.value)), h('span', { class: 'wk-of' }, `/${r.max}`))));
   legend.forEach((li, i) => li.querySelector('.wk-dot').style.background = ringsData[i].color);
   return section('Цей тиждень', h('div', { class: 'card week-card' },
     h('div', { class: 'wk-rings' }, ring),

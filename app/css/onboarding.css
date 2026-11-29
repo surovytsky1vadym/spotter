@@ -54,7 +54,7 @@
 .q-seg.done::after { transform: scaleX(1); }
 .q-seg.now::after { transform: scaleX(1); animation: seg-in .7s var(--ease-out) both; }
 @keyframes seg-in { from { transform: scaleX(0); } }
-.q-count { font-size: var(--fs-13); font-weight: 700; color: var(--text-3); text-align: right; padding-right: 4px; }
+.q-count { font-variant-numeric: tabular-nums; min-width: 4ch; font-size: var(--fs-13); font-weight: 700; color: var(--text-3); text-align: right; padding-right: 4px; }
 .q-body { padding: var(--s3) var(--gutter) var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
 .q-title { font-size: 32px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.08; }
 .q-sub { font-size: var(--fs-15); color: var(--text-2); line-height: 1.5; margin-bottom: var(--s3); }

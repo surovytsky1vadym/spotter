@@ -159,7 +159,7 @@
 .sets-card { background: var(--surface); border-radius: var(--r-hero); box-shadow: var(--shadow-1); padding: var(--s5) var(--s4) var(--s3); display: flex; flex-direction: column; gap: var(--s3); }
 .sets-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 0 4px; }
 .sets-title { font-size: var(--fs-17); font-weight: 750; letter-spacing: -0.02em; }
-.sets-count { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 26px; color: var(--text-2); }
+.sets-count { font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 26px; color: var(--text-2); }
 .memory-chip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-13); font-weight: 700; white-space: nowrap; }
 .ex-bar { padding: 0 var(--s4); }
 .ex-bar .barbell { max-height: 44px; }

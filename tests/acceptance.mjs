@@ -72,13 +72,13 @@ async function quiz(page, { goal = 'Набрати м’язову масу', le
   await page.locator('.onb-start').click();
   if (/install/.test(await page.evaluate(() => location.hash))) await page.getByRole('button', { name: 'Продовжити в браузері' }).click();
   await hashIs(page, /#\/quiz\/1$/);
-  // Single-choice steps auto-advance after the tap (goal, level, location, days).
-  if (goal) { await page.locator(V).getByRole('radio', { name: new RegExp('^' + goal) }).click(); }
+  // Single-choice steps: pick, then tap «Продовжити» (goal, level, location, days).
+  if (goal) { await page.locator(V).getByRole('radio', { name: new RegExp('^' + goal) }).click(); await footerBtn(page).click(); }
   else return; // caller handles the no-goal path
-  await hashIs(page, /quiz\/2$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + level) }).click();
-  await hashIs(page, /quiz\/3$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + location) }).click();
+  await hashIs(page, /quiz\/2$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + level) }).click(); await footerBtn(page).click();
+  await hashIs(page, /quiz\/3$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + location) }).click(); await footerBtn(page).click();
   await hashIs(page, /quiz\/4$/); await footerBtn(page).click(); // equipment: keep the defaults for the location
-  await hashIs(page, /quiz\/5$/); await page.locator(V).getByRole('radio', { name: days, exact: true }).click();
+  await hashIs(page, /quiz\/5$/); await page.locator(V).getByRole('radio', { name: days, exact: true }).click(); await footerBtn(page).click();
   await hashIs(page, /quiz\/6$/); await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
   await hashIs(page, /quiz\/7$/); await footerBtn(page).click(); // "Пропустити" nickname
   await hashIs(page, /quiz\/8$/); await page.locator(V + '.split').filter({ has: page.getByText(split, { exact: true }) }).click();
@@ -250,16 +250,16 @@ const TESTS = [
     await hashIs(page, /#\/quiz\/1$/);
     assert.equal((await page.locator(V + '#quiz-error').innerText()).trim(), MSG.goal, 'goal error after redirect');
     // Reload mid-quiz must neither lose the chosen goal nor create a goal-less plan.
-    // Single-choice steps auto-advance.
-    await page.locator(V).getByRole('radio', { name: /^Набрати/ }).click(); await hashIs(page, /quiz\/2$/);
-    await page.locator(V).getByRole('radio', { name: /^Тільки починаю/ }).click(); await hashIs(page, /quiz\/3$/);
-    await page.locator(V).getByRole('radio', { name: /^У залі/ }).click();
+    // Single-choice steps: pick, then tap «Продовжити».
+    await page.locator(V).getByRole('radio', { name: /^Набрати/ }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/2$/);
+    await page.locator(V).getByRole('radio', { name: /^Тільки починаю/ }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/3$/);
+    await page.locator(V).getByRole('radio', { name: /^У залі/ }).click(); await footerBtn(page).click();
     await hashIs(page, /quiz\/4$/);
     await page.reload();
     await page.waitForTimeout(200);
     if (/quiz\/4$/.test(await page.evaluate(() => location.hash))) {
       await footerBtn(page).click(); await hashIs(page, /quiz\/5$/); // equipment defaults
-      await page.locator(V).getByRole('radio', { name: '3 дні', exact: true }).click(); await hashIs(page, /quiz\/6$/);
+      await page.locator(V).getByRole('radio', { name: '3 дні', exact: true }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/6$/);
       await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
       await hashIs(page, /quiz\/7$/);
       await footerBtn(page).click();

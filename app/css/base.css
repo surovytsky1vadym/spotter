@@ -30,7 +30,7 @@ input { min-width: 0; }
 @media (display-mode: standalone) {
   html, body { height: 100lvh; }
   #app { bottom: auto; height: 100lvh; }
-  .tabbar { bottom: auto; top: calc(100lvh - var(--tabbar-h) - max(12px, calc(var(--safe-b) - 6px))); }
+  .tabbar { bottom: auto; top: calc(100lvh - var(--tabbar-h) - var(--safe-b)); }
 }
 #stage { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
 .view {
@@ -83,3 +83,7 @@ input { min-width: 0; }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-fade-in { from { opacity: 0; } }
 .tabbar { view-transition-name: tabbar; }
+
+/* no visible scrollbars; scrolling still works */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }

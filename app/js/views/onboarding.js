@@ -46,7 +46,8 @@ export function welcomeView() {
     slides.forEach((el, k) => { el.classList.toggle('active', k === i); el.setAttribute('aria-hidden', String(k !== i)); });
     texts.forEach((el, k) => { el.classList.toggle('active', k === i); el.setAttribute('aria-hidden', String(k !== i)); });
     bars.forEach((b, k) => { b.classList.toggle('done', k < i); b.classList.toggle('now', k === i); });
-    const fill = bars[i].firstChild; fill.getAnimations().forEach(a => a.cancel());
+    bars.forEach(b => b.firstChild.getAnimations().forEach(a => a.cancel()));
+    const fill = bars[i].firstChild;
     if (!reduced()) animate(fill, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 5000, easing: 'linear', fill: 'forwards', force: true });
     clearTimeout(timer);
     timer = setTimeout(() => show(i + 1), 5000);
