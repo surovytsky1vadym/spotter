@@ -9,9 +9,9 @@ import { MUSCLE, MUSCLE_FAMILY, FAMILY_COLOR } from '../data/labels.js';
 import { exById, timedSec } from '../domain/plan.js';
 import { exerciseSeries, prs } from '../domain/progress.js';
 import { lineChart, fmtNum } from '../ui/charts.js';
-import { bodyMap, heatLegend } from '../ui/bodymap.js';
+import { bodyMap, heatLegend, viewFor } from '../ui/bodymap.js';
 import { exImages } from '../data/ex-images.js';
-import { openSheet, equipLine, availableSet, ytImg } from './library.js';
+import { openSheet, equipLine, availableSet } from './library.js';
 
 import { toast, sheetHead, segmented } from '../ui/components.js';
 import { heroBar, wireHero } from './history.js';
@@ -42,12 +42,9 @@ function videoHero(e) {
       box.replaceChildren(h('div', { class: 'b-video-none' }, icon('dumbbell', 32), h('p', {}, 'Відео для цієї вправи поки немає. Орієнтуйся на підказки нижче.')));
       return;
     }
-    if (!navigator.onLine) return fail();
-    const img = ytImg(e.video, { chain: ['oar', 'max', 'hq'], lazy: false, onFail: fail });
-    const blur = ytImg(e.video, { chain: ['hq'], lazy: false });
-    box.replaceChildren(h('button', { type: 'button', class: 'b-video-poster', 'aria-label': `Дивитися відео: ${e.nameEn || e.name}`, onclick: () => videoPlayer(e) },
-      h('span', { class: 'b-video-blur', 'aria-hidden': 'true' }, blur),
-      img,
+    const heat = { [e.muscle]: 0.8, ...Object.fromEntries((e.secondary || []).filter(m => m !== e.muscle).map(m => [m, 0.35])) };
+    box.replaceChildren(h('button', { type: 'button', class: `b-video-poster c-${MUSCLE_FAMILY[e.muscle] || 'full'}`, 'aria-label': `Дивитися відео: ${e.nameEn || e.name}`, onclick: () => videoPlayer(e) },
+      h('span', { class: 'b-video-fig', 'aria-hidden': 'true' }, bodyMap({ heat, view: viewFor(e.muscle), size: 300, label: '' })),
       h('span', { class: 'b-video-scrim', 'aria-hidden': 'true' }),
       h('span', { class: 'b-video-play', 'aria-hidden': 'true' }, icon('play', 26)),
       h('span', { class: 'b-video-tag', 'aria-hidden': 'true' }, 'Техніка, 60 с')));

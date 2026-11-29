@@ -87,3 +87,9 @@ Brief: DESIGN.md. Team: photo editor, body-map illustrator, library editor (EN n
 - sw.js: VERSION spotter-v5, `js/data/ex-images.js` added to SHELL; images are not precached (lazy via the existing stale-while-revalidate handler).
 - Gym implies pull-up bar: `hasEquipment(e, equipment, location)` in domain/plan.js adds `pullup_bar` when location is gym. Test: tests/plan-gym.test.mjs.
 - New check: `node tests/exercise-detail-check.mjs` (iPhone 15, dark, 3 exercises; screenshot shots/b3-exercise-detail.png).
+
+### Batch 3b (builder, 2026-11-29)
+- #3: new `muscleTile(exercise, size, {cls})` in ui/components.js (SVG markup cached per exercise id + size, gradient ids re-minted per instance); replaces YouTube stills in Preview, Home plan list, Reveal (quiz), Check-in pain list; Library, Picker and Progress/Settings lists use it via `exTile`. Exercise detail hero is now a muscle-map hero on the family gradient (play button opens the player; Ukrainian name line kept). YouTube images remain only in the player, the detail video poster flow and the in-workout «Техніка» card. `ytThumb`, `ytImg`, `data/photos.js` kept (still imported elsewhere).
+- #8: Library chips «Доступні мені» / «Мʼязи ▾» / «Обладнання ▾» (selected = unified `.chip.on`); muscle sheet with body map + «Скинути»; sticky muscle section headers (offset from measured sticky bar height, `--lsticky-h`); placeholder «Пошук серед N вправ».
+- sw.js VERSION spotter-v6. New check `node tests/b3-tiles-check.mjs` (ip15 dark: library + muscle sheet, home, check-in, preview, detail; overflow, console, no ytimg img outside the video card, sheet closes on navigation); shots/b3-library.png, b3-library-filter.png, b3-preview.png.
+- Verified: acceptance --only S1-HAPPY S2-HAPPY S3-HAPPY S3-NEG S4-HAPPY S4-EDGE S4-NEG (ip15) PASS; node --test 33/33; library-check passes.

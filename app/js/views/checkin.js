@@ -1,7 +1,7 @@
 // Check-in (A4 S2): sleep, energy (required), where (if both), pain per exercise.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { button, segmented, fieldError, ytThumb, cover } from '../ui/components.js';
+import { button, segmented, fieldError, muscleTile, cover } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load } from '../core/state.js';
 import { track } from '../core/events.js';
@@ -86,7 +86,7 @@ export function checkinView() {
           ci.pains = on ? ci.pains.filter(p => p !== x.id) : [...ci.pains, x.id];
           btn.setAttribute('aria-checked', String(!on)); haptic(6);
         } },
-      ytThumb(e.video, { cls: 'pain-thumb' }),
+      muscleTile(e, 40, { cls: 'pain-thumb' }),
       h('span', { class: 'min0 grow pain-name' }, exName(e)),
       h('span', { class: 'pain-tag' }, icon('pain', 14), 'Болить'));
       return h('li', {}, btn);

@@ -1,7 +1,7 @@
 // Workout preview / overview (#/workout): cover, adapted notes, exercise rows with Change, Go / Save.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { cover, button, ytThumb, tag } from '../ui/components.js';
+import { cover, button, muscleTile, tag } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { fmtKg, plural, pl, clock } from '../core/format.js';
@@ -27,7 +27,7 @@ export function previewView() {
     const pct = x.skipped ? 0 : d / x.sets;
     const row = h('button', { type: 'button', class: 'ex-row' + (x.skipped ? ' skipped' : d === x.sets ? ' complete' : ''),
       onclick: () => { if (!w.began) { w.began = new Date().toISOString(); save(); } go(`#/ex/${i}`, { dir: 'push' }); } },
-      h('span', { class: 'ex-row-thumb' }, ytThumb(e.video, { cls: 'row-thumb' }), h('span', { class: 'ex-row-ring', 'aria-hidden': 'true' }),
+      h('span', { class: 'ex-row-thumb' }, muscleTile(e, 56, { cls: 'row-thumb' }), h('span', { class: 'ex-row-ring', 'aria-hidden': 'true' }),
         d === x.sets && !x.skipped ? h('span', { class: 'ex-row-done' }, icon('check', 16, { stroke: 3 })) : null),
       h('span', { class: 'ex-row-main min0' },
         h('span', { class: 'ex-row-name' }, exName(e)),

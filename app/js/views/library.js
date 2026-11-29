@@ -8,9 +8,9 @@ import { plural } from '../core/format.js';
 import { MUSCLE, MUSCLES, MUSCLE_FAMILY } from '../data/labels.js';
 import { EXERCISES, candidates, needsOf, exById } from '../domain/plan.js';
 import { largeTitle } from './history.js';
-import { muscleTile, musclePickerMap } from '../ui/bodymap.js';
+import { musclePickerMap } from '../ui/bodymap.js';
 
-import { sheet, sheetHead, button } from '../ui/components.js';
+import { sheet, sheetHead, button, muscleTile } from '../ui/components.js';
 
 export const EQUIP_FILTERS = [
   { id: 'barbell', label: 'Barbell' }, { id: 'dumbbells', label: 'Dumbbells' }, { id: 'machines', label: 'Machines' },
@@ -81,7 +81,7 @@ const norm = t => String(t || '').toLowerCase().replace(/[’'ʼ`]/g, '').replac
 export const matches = (e, q) => !q || [e.nameEn, e.name, MUSCLE[e.muscle], e.id.replace(/_/g, ' ')].some(x => norm(x).includes(q));
 
 // Rendered tile for an exercise (muscle map crop), used everywhere except the video card.
-export const exTile = (e, size = 48) => muscleTile(e.muscle, { secondary: e.secondary || [], size, family: MUSCLE_FAMILY[e.muscle] || 'full' });
+export const exTile = (e, size = 48) => muscleTile(e, size);
 export const exMeta = e => `${MUSCLE[e.muscle]} · ${equipLine(e)}`;
 
 function row(e, { avail, pref }) {
@@ -107,13 +107,14 @@ function muscleSheet(onPick) {
   let close;
   const pick = m => { close(); onPick(m); };
   const content = h('div', { class: 'sheet-body b-msheet' },
-    sheetHead('М’яз', { sub: 'Торкнися м’яза на фігурі або обери зі списку', close: () => close() }),
+    sheetHead('Мʼязи', { sub: 'Торкнися мʼяза на фігурі або обери зі списку', close: () => close() }),
     musclePickerMap({ selected: libState.muscle, size: 230, onPick: pick }),
+    button('Скинути', { variant: 'quiet', size: 'sm', onClick: () => pick(null), attrs: { disabled: !libState.muscle } }),
     h('div', { class: 'b-mgrid' },
       h('button', { type: 'button', class: 'chip' + (!libState.muscle ? ' on' : ''), onclick: () => pick(null) }, 'Усі'),
       MUSCLES.map(m => h('button', { type: 'button', class: 'chip' + (libState.muscle === m ? ' on' : ''), onclick: () => pick(m) },
         h('i', { class: `b-dot c-${MUSCLE_FAMILY[m] || 'full'}` }), MUSCLE[m]))));
-  close = openSheet(content, { label: 'М’яз', tall: true });
+  close = openSheet(content, { label: 'Мʼязи', tall: true });
 }
 
 function equipSheet(onPick) {
@@ -135,11 +136,11 @@ export function libraryView() {
   const listBox = h('div', { class: 'b-llist' });
   const filters = h('div', { class: 'b-chips b-filterrow', role: 'group', 'aria-label': 'Фільтри' });
   const renderChips = () => filters.replaceChildren(
-    filterChip(h('span', { class: 'chip-ico' }, libState.mine && icon('check', 14, { stroke: 2.6 }), 'Мені доступні'), libState.mine, () => { libState.mine = !libState.mine; update(); }),
-    filterChip(libState.muscle ? MUSCLE[libState.muscle] : 'М’яз', !!libState.muscle,
-      () => (libState.muscle ? (libState.muscle = null, update()) : muscleSheet(m => { libState.muscle = m; update(); })), { caret: true, clearable: true }),
+    filterChip(h('span', { class: 'chip-ico' }, libState.mine && icon('check', 14, { stroke: 2.6 }), 'Доступні мені'), libState.mine, () => { libState.mine = !libState.mine; update(); }),
+    filterChip(libState.muscle ? MUSCLE[libState.muscle] : 'Мʼязи', !!libState.muscle,
+      () => muscleSheet(m => { libState.muscle = m; update(); }), { caret: true }),
     filterChip(libState.equip ? EQUIP_LABEL_F(libState.equip) : 'Обладнання', !!libState.equip,
-      () => (libState.equip ? (libState.equip = null, update()) : equipSheet(id => { libState.equip = id; update(); })), { caret: true, clearable: true }));
+      () => equipSheet(id => { libState.equip = id; update(); }), { caret: true }));
   const filtered = () => {
     const q = norm(libState.q);
     return EXERCISES.filter(e => matches(e, q))
@@ -176,7 +177,8 @@ export function libraryView() {
     t.node,
     h('div', { class: 'b-lsticky' }, h('div', { class: 'b-search' }, icon('search', 18), input, clear), filters),
     listBox);
-  return { title: 'Вправи', node, tab: 'library', chrome: 'tabs', className: 'b-view tab-root', onMount: t.onMount };
+  const sizeSticky = () => { const st = node.querySelector('.b-lsticky'); if (st) node.style.setProperty('--lsticky-h', `${st.offsetHeight}px`); };
+  return { title: 'Вправи', node, tab: 'library', chrome: 'tabs', className: 'b-view tab-root', onMount: v => { t.onMount?.(v); sizeSticky(); requestAnimationFrame(sizeSticky); } };
 }
 
 export const openSheet = (content, { label = '', tall = false, onClose } = {}) =>

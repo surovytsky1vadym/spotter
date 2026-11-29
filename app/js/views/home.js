@@ -1,7 +1,7 @@
 // Home: date + avatar, next-workout hero, today's plan, this-week rings, recovery map, recent activity.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { cover, button, chip, section, ringsFallback, ytThumb, avatar, emptyState, tabHeader } from '../ui/components.js';
+import { cover, button, chip, section, ringsFallback, muscleTile, avatar, emptyState, tabHeader } from '../ui/components.js';
 import { go } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
@@ -97,7 +97,7 @@ function planList(s, done = false) {
     const e = exById(x.id); const mem = s.lastWeights[x.id];
     return h('li', { class: 'plan-row' },
       h('span', { class: 'plan-idx num', 'aria-hidden': 'true' }, String(i + 1)),
-      ytThumb(e.video, { cls: 'plan-thumb' }),
+      muscleTile(e, 44, { cls: 'plan-thumb' }),
       h('span', { class: 'min0 grow' }, h('span', { class: 'ex-preview-name' }, exName(e)), h('span', { class: 'plan-muscle' }, MUSCLE[x.muscle])),
       h('span', { class: 'ex-preview-meta num' + (mem && !e.bw ? ' has-mem' : '') }, mem && !e.bw ? `${fmtKg(mem.w)} кг` : `${x.sets}×${x.reps}`));
   });
