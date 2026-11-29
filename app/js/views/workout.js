@@ -226,7 +226,12 @@ export function exerciseView(i) {
   })();
   syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null));
   const warmIns = [];
-  const paintWarm = () => { syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null)); (x.warm || []).forEach((l, m) => { if (warmIns[m] && warmIns[m].value !== l.w) warmIns[m].value = l.w; }); };
+  // The ramp can appear, grow or shrink while set 1 is typed (first run has no prefill): rebuild the rows then.
+  const paintWarm = () => {
+    syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null));
+    if ((x.warm || []).length !== warmIns.length) return fillWarm();
+    (x.warm || []).forEach((l, m) => { if (warmIns[m] && warmIns[m].value !== l.w) warmIns[m].value = l.w; });
+  };
   const setW = (j, val) => {
     const l = x.log[j], prev = l.w; l.w = val; inputs[j] && (inputs[j].value = val); inputs[j]?.classList.remove('invalid');
     // Carry the new weight to later sets that still hold the old value.
@@ -239,7 +244,7 @@ export function exerciseView(i) {
   // F12: tap the plate button on a barbell weight -> plates per side.
   const plateBtn = getKg => usesPlates(e) ? h('button', { type: 'button', class: 'plate-btn', 'aria-label': 'Диски на штанзі', onclick: ev => { ev.preventDefault(); ev.stopPropagation(); openPlates(getKg(), exName(e)); } }, icon('barbell', 16, { stroke: 1.8 })) : null;
   // F13: warm-up ramp rows (first compound only), visibly apart and outside the working-set count.
-  const warmRows = (x.warm || []).map((l, m) => {
+  const warmRows = () => (x.warm || []).map((l, m) => {
     const wIn = h('input', { class: 'set-input num', name: `warm-w-${m}`, inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', value: l.w, 'aria-label': `Вага, розминка ${m + 1}, кг`,
       oninput: ev => { l.w = ev.target.value; l.auto = false; save(); } });
     warmIns[m] = wIn;
@@ -254,7 +259,13 @@ export function exerciseView(i) {
       check);
     return h('div', { class: 'set-wrap warm-wrap' }, row);
   });
-  const warmBlock = warmRows.length ? h('div', { class: 'warm-block' }, h('p', { class: 'warm-cap' }, h('span', { class: 'tag-warm' }, 'Розминка'), 'не рахується в обсязі'), warmRows) : null;
+  const warmHost = h('div', { class: 'warm-host' });
+  function fillWarm() {
+    warmIns.length = 0;
+    const rs = warmRows();
+    warmHost.replaceChildren(...(rs.length ? [h('div', { class: 'warm-block' }, h('p', { class: 'warm-cap' }, h('span', { class: 'tag-warm' }, 'Розминка'), 'не рахується в обсязі'), rs), h('p', { class: 'warm-cap work' }, 'Робочі підходи')] : []));
+  }
+  fillWarm();
   const rows = x.log.map((l, j) => {
     const invalid = errorAt && errorAt[1] === j;
     const err = h('p', { class: 'field-error set-error', id: `err-${j}`, role: 'alert' }, invalid ? WEIGHT_ERR : '');
@@ -396,7 +407,7 @@ export function exerciseView(i) {
             h('h2', { class: 'sets-title', id: 'sets-title' }, `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
             x.prefill != null && !e.bw ? h('span', { class: 'memory-chip' }, icon('rotate', 14), `Минулого разу ${fmtKg(x.prefill)} кг`) : count),
           h('div', { class: 'set-cols', 'aria-hidden': 'true' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : 'Повт'), h('span', {}, '')),
-          h('div', { class: 'sets' }, warmBlock, warmBlock && h('p', { class: 'warm-cap work' }, 'Робочі підходи'), rows),
+          h('div', { class: 'sets' }, warmHost, rows),
           fb,
           barWrap,
           painBtn),

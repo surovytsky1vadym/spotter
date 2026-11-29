@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { weekOverWeek } from '../app/js/domain/progress.js';
+import { platesPerSide } from '../app/js/domain/barbell.js';
 
 const rec = (date, w, r = 10, sets = 3) => ({ wid: date, date, exercises: [{ id: 'bench_press', muscle: 'chest', sets: Array.from({ length: sets }, () => ({ w, r })) }] });
 
@@ -53,24 +54,24 @@ test('no plan for an elbow-flagged user contains the dropped exercises', () => {
   }
 });
 
-test('beginners open with a guided lift in slot 1, intermediates keep the barbell', () => {
+test('beginners open B days with a guided lift in slot 1 (A day stays the A4 plan), intermediates keep the barbell', () => {
   const beg = gym({ level: 'beginner' });
-  assert.equal(buildDay('full', beg, 'gain')[0].id, 'leg_press');
-  assert.equal(buildDay('upper', beg, 'gain')[0].id, 'chest_press_machine');
-  assert.equal(buildDay('push', beg, 'gain')[0].id, 'chest_press_machine');
+  assert.equal(buildDay('full', beg, 'gain', 1)[0].id, 'leg_press');
+  assert.equal(buildDay('upper', beg, 'gain', 1)[0].id, 'chest_press_machine');
+  assert.equal(buildDay('push', beg, 'gain', 1)[0].id, 'chest_press_machine');
   assert.equal(buildDay('full', gym({ level: 'returning' }), 'gain')[0].id, 'leg_press');
   assert.equal(buildDay('full', gym(), 'gain')[0].id, 'squat');
   assert.equal(buildDay('upper', gym(), 'gain')[0].id, 'bench_press');
 });
 
-test('beginner slot 1 falls back where equipment does not allow', () => {
+test('beginner B-day slot 1 falls back where equipment does not allow', () => {
   const noMachines = gym({ level: 'beginner', equipment: new Set(['barbell', 'dumbbells', 'bench']) });
-  assert.equal(buildDay('full', noMachines, 'gain')[0].id, 'goblet_squat');
-  assert.equal(buildDay('push', noMachines, 'gain')[0].id, 'bench_press');
+  assert.equal(buildDay('full', noMachines, 'gain', 1)[0].id, 'goblet_squat');
+  assert.equal(buildDay('push', noMachines, 'gain', 1)[0].id, 'bench_press');
   const home = { location: 'home', level: 'beginner', injuries: [], equipment: new Set(['dumbbells']) };
-  assert.equal(buildDay('full', home, 'gain')[0].id, 'goblet_squat');
+  assert.equal(buildDay('full', home, 'gain', 1)[0].id, 'goblet_squat');
   // a chosen priority exercise still wins
-  assert.equal(buildDay('full', gym({ level: 'beginner', prefs: { quads: 'squat' } }), 'gain')[0].id, 'squat');
+  assert.equal(buildDay('full', gym({ level: 'beginner', prefs: { quads: 'squat' } }), 'gain', 1)[0].id, 'squat');
 });
 
 test('S6 guard: beginner Full Body week keeps Bench Press in every workout (A, B, C)', () => {
@@ -81,8 +82,14 @@ test('S6 guard: beginner Full Body week keeps Bench Press in every workout (A, B
   }
 });
 
-test('beginner slot-1 opener rotates between leg press and goblet squat across A/B', () => {
-  const a = buildDay('full', gym({ level: 'beginner' }), 'gain', 0)[0].id;
-  const b = buildDay('full', gym({ level: 'beginner' }), 'gain', 1)[0].id;
-  assert.deepEqual([a, b], ['leg_press', 'goblet_squat']);
+test('beginner A day keeps the A4 plan (Squat first); B/C days open with a guided lift; returners always do', () => {
+  const day = (lvl, v) => buildDay('full', gym({ level: lvl }), 'gain', v)[0].id;
+  assert.equal(day('beginner', 0), 'squat');
+  assert.ok(['leg_press', 'goblet_squat'].includes(day('beginner', 1)), day('beginner', 1));
+  assert.ok(['leg_press', 'goblet_squat'].includes(day('returning', 0)), day('returning', 0));
+});
+
+test('plate maths refuses absurd weights instead of allocating huge tables', () => {
+  assert.equal(platesPerSide(99999999).ok, false);
+  assert.equal(platesPerSide(500.5).ok, false);
 });

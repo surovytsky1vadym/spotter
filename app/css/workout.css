@@ -318,3 +318,4 @@
 .plate-x { font-size: var(--fs-17); font-weight: 800; color: var(--accent-text); }
 .plate-empty, .plate-note { font-size: var(--fs-15); color: var(--text-2); line-height: 1.45; padding: var(--s2) 0 var(--s4); }
 .plate-note { padding: var(--s1) 2px 0; font-size: var(--fs-13); color: var(--text-3); }
+.warm-host { display: contents; }

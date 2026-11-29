@@ -84,8 +84,10 @@ export function candidates(muscle, ctx) {
 function pick(muscle, ctx, used, dayMuscles, avoid, first = false) {
   const free = m => candidates(m, ctx).filter(e => !used.has(e.id));
   let list = free(muscle);
-  // B20: slot 1 for beginners and returners. A/B variants rotate between the openers that are available.
-  if (first && (ctx.level === 'beginner' || ctx.level === 'returning') && BEGINNER_OPENER[muscle] && !(ctx.prefs && ctx.prefs[muscle])) {
+  // B20: slot 1 for returners always; for beginners only on B/C days (variant >= 1, avoid is non-empty),
+  // because the A day must stay the A4 plan (S4 starts on Squat for a Gain + Beginner + Gym user).
+  const opener = ctx.level === 'returning' || (ctx.level === 'beginner' && avoid && avoid.size > 0);
+  if (first && opener && BEGINNER_OPENER[muscle] && !(ctx.prefs && ctx.prefs[muscle])) {
     const open = BEGINNER_OPENER[muscle].map(id => list.find(e => e.id === id)).filter(Boolean);
     const lead = open.find(e => !(avoid && avoid.has(e.id))) || open[0];
     if (lead && !(ctx.subs && ctx.subs[lead.id])) return lead;

@@ -13,7 +13,7 @@ const UNIT = 1.25; // every plate is a multiple of it
 //   ok: total >= bar; remainder: kg that no plate combination can make (total not a multiple of 2.5).
 export function platesPerSide(total, { bar = BAR_KG, plates = PLATES } = {}) {
   const t = Number(total);
-  if (!Number.isFinite(t) || t < bar) return { ok: false, perSide: [], sideKg: 0, remainder: 0 };
+  if (!Number.isFinite(t) || t < bar || t > 500) return { ok: false, perSide: [], sideKg: 0, remainder: 0 };
   const side = Math.floor(((t - bar) / 2) / UNIT + 1e-9);       // whole 1,25 kg units per side
   const remainder = Math.round((t - bar - side * UNIT * 2) * 100) / 100;
   const cost = new Array(side + 1).fill(Infinity), via = new Array(side + 1).fill(0);

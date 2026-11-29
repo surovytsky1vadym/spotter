@@ -137,6 +137,7 @@ export function quickSwap(i, reason) {
   if (reason === 'dislike') s.disliked[from] = now;
   // slotFor starts with note '' on purpose: a note belongs to the exercise it was written for, so a swap clears it.
   Object.assign(x, slotFor(alt.id, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: reason });
+  delete x.warm; // warm-up rows belong to the replaced exercise's ramp; syncWarmups rebuilds them if needed
   save();
   track('swap', { wid: w.wid, slot: i, from, to: alt.id, reason, attempt: history.length });
   return { ok: true, to: alt.id, offer: swapOffer(w, x, reason) };
@@ -149,6 +150,7 @@ export function pickExercise(i, toId, source) {
   const from = x.id;
   const history = [...x.history, from];
   Object.assign(x, slotFor(toId, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: 'manual' });
+  delete x.warm;
   save();
   track('swap', { wid: w.wid, slot: i, from, to: toId, reason: 'manual', attempt: history.length });
   track('exercise_picked', { wid: w.wid, slot: i, from, to: toId, source });
