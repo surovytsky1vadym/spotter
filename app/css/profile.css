@@ -162,3 +162,25 @@
 .cal-ics { display: flex; flex-direction: column; gap: var(--s3); }
 .cal-time-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); font-size: var(--fs-15); font-weight: 600; color: var(--text-2); }
 .cal-time { min-height: 44px; padding: 0 var(--s3); border-radius: var(--r-row); background: var(--input-bg); color: var(--text); font: inherit; font-weight: 650; border: 0; }
+
+/* ---------- plan editor ---------- */
+.cal-edit { flex: none; width: 44px; height: 44px; margin: -6px -8px -6px 0; display: grid; place-items: center; border-radius: var(--r-pill); color: var(--text-3); }
+.cal-edit:active { background: var(--surface-2); transform: scale(.94); }
+.pe-list { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.pe-card { padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.pe-head { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.pe-main { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.pe-name { font-size: var(--fs-17); font-weight: 650; letter-spacing: -0.015em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pe-sub { font-size: var(--fs-13); color: var(--text-3); }
+.pe-x { flex: none; width: 44px; height: 44px; margin-right: -8px; display: grid; place-items: center; border-radius: var(--r-pill); color: var(--text-3); }
+.pe-x:active { background: var(--surface-2); transform: scale(.94); color: var(--danger); }
+.pe-steps { display: flex; flex-direction: column; gap: var(--s2); }
+.pe-step { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 44px; font-size: var(--fs-15); font-weight: 600; color: var(--text-2); }
+.pe-step-c { display: flex; align-items: center; gap: var(--s2); }
+.pe-step-b { width: 44px; height: 44px; border-radius: var(--r-row); background: var(--surface-2); color: var(--text); display: grid; place-items: center; }
+.pe-step-b:active:not(:disabled) { transform: scale(.94); background: var(--surface-3); }
+.pe-step-b:disabled { opacity: .35; }
+.pe-step-v { min-width: 44px; text-align: center; font-size: var(--fs-17); font-weight: 750; color: var(--text); }
+.pe-empty { padding: var(--s4); }
+.pe-foot { display: flex; flex-direction: column; gap: var(--s2); }
+.pv-edit { margin-top: var(--s2); }

@@ -5,6 +5,7 @@ import { load } from '../core/state.js';
 import { go } from '../core/router.js';
 import { plural } from '../core/format.js';
 import { DAY_TYPES } from '../data/splits.js';
+import { planEditHref } from './plan-edit.js';
 import { navHeader, wireHeader, button, toast } from '../ui/components.js';
 import { planDates, effectiveWeekdays, buildIcs, downloadIcs } from '../domain/calendar.js';
 
@@ -21,7 +22,8 @@ function row(d) {
     dt ? h('span', { class: 'cal-bar', 'aria-hidden': 'true' }) : null,
     h('span', { class: 'cal-name' }, dt ? dt.short : 'Відпочинок'),
     d.done ? h('span', { class: 'cal-state ok' }, icon('check', 14, { stroke: 2.6 }), 'Зроблено')
-      : d.today ? h('span', { class: 'cal-state' }, 'Сьогодні') : null);
+      : d.today ? h('span', { class: 'cal-state' }, 'Сьогодні') : null,
+    dt && !d.done ? h('button', { type: 'button', class: 'cal-edit', 'aria-label': `Редагувати план: ${dt.short}`, onclick: () => go(planEditHref(d.dayType), { dir: 'push' }) }, icon('edit', 18)) : null);
 }
 
 export function calendarView() {

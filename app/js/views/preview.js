@@ -11,6 +11,7 @@ import { splitById, splitLabel } from '../data/splits.js';
 import { exById, exName, dayTitle, dayColor, estMinutes } from '../domain/plan.js';
 import { routineCard } from './routine.js';
 import { generalWarmup } from '../domain/warmup.js';
+import { planEditHref } from './plan-edit.js';
 import { saveFlow, cancelFlow, openPicker, totals, doneSets } from './workout.js';
 
 export function previewView() {
@@ -87,7 +88,8 @@ export function previewView() {
       warmCard || null,
       h('section', { class: 'sect' },
         h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Вправи'), h('span', { class: 'sect-note num' }, `${w.sets} × ${w.exercises[0]?.reps || 10}`)),
-        h('ol', { class: 'ex-list' }, rows)),
+        h('ol', { class: 'ex-list' }, rows),
+        !began && h('div', { class: 'pv-edit' }, button('Редагувати план', { variant: 'quiet', icon: 'edit', cls: 'b-full', onClick: () => go(planEditHref(w.dayType, true), { dir: 'push' }) }))),
       h('div', { class: 'pv-danger' }, button('Скасувати тренування', { variant: 'quiet', cls: 'btn-danger-text', onClick: cancelFlow }))));
 
   const firstOpen = () => { const i = w.exercises.findIndex(x => !x.skipped && x.log.some(l => !l.done)); return i < 0 ? 0 : i; };
