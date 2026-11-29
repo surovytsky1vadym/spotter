@@ -93,7 +93,7 @@ export function profileView() {
       row({ ico: 'lock', tint: 'n', title: 'Дані й приватність', value: s.uid, href: '#/settings/data' }),
     ]),
     h('p', { class: 'b-fine' }, `Spotter ${CONFIG.appVersion}. Команда 6, KSE`));
-  return { title: 'Профіль', node, tab: 'profile', chrome: 'tabs', className: 'b-view', onMount: lt.onMount };
+  return { title: 'Профіль', node, tab: 'profile', chrome: 'tabs', className: 'b-view tab-root', onMount: lt.onMount };
 }
 
 export { invite };

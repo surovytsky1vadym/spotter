@@ -10,6 +10,7 @@ import { fmtKg, plural, clock } from '../core/format.js';
 import { haptic, animate, EASE, reduced } from '../core/motion.js';
 import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT } from '../data/labels.js';
 import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
+import { suggestWeight, startWeight, adjustAfterFeedback, lastSession, stepFor } from '../domain/suggest.js';
 import { ctxFor, quickSwap, pickExercise, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
 
 const lib = await import('./library.js').catch(() => null);
@@ -180,7 +181,7 @@ export function exerciseView(i) {
   const top = h('header', { class: 'wk-top' },
     h('div', { class: 'wk-bar' },
       h('button', { class: 'icon-btn icon-btn-soft wk-x', type: 'button', 'aria-label': 'Закрити тренування', onclick: closeMenu }, icon('close', 18)),
-      h('div', { class: 'wk-clock' }, elapsed, h('span', { class: 'wk-of' }, `Вправа ${i + 1} з ${n}`)),
+      h('div', { class: 'wk-clock' }, h('span', { class: 'wk-of' }, `Вправа ${i + 1} з ${n}`), elapsed),
       h('button', { class: 'icon-btn icon-btn-soft', type: 'button', 'aria-label': 'Назад', title: 'Огляд тренування', onclick: () => go('#/workout', { dir: 'pop', replace: true }) }, icon('list', 18))),
     h('div', { class: 'wk-segs' }, segs));
 
@@ -189,21 +190,31 @@ export function exerciseView(i) {
   const barWrap = h('div', { class: 'ex-bar' }, bar);
   const refreshBar = () => { const nb = barbell({ planned: x.sets, done: doneSets(x), color }); barWrap.replaceChildren(nb); bar = nb; };
   const inputs = [];
+  const kgOk = v => { const t = String(v).trim().replace(',', '.'); return t !== '' && Number.isFinite(Number(t)) ? Number(t) : null; };
+  // F1/F2: today's suggested weight (history → progression, none → conservative start).
+  const sug = e.bw || timed ? null : (() => {
+    const r = suggestWeight({ ex: e, last: lastSession(s.history, x.id), plannedReps: x.reps, energy: w.checkin?.energy });
+    return r && r.kind !== 'hold' ? r : (r ? null : startWeight(e));
+  })();
+  const setW = (j, val) => {
+    const l = x.log[j], prev = l.w; l.w = val; inputs[j] && (inputs[j].value = val); inputs[j]?.classList.remove('invalid');
+    // Carry the new weight to later sets that still hold the old value.
+    x.log.forEach((k, m) => { if (m > j && !k.done && (k.w === '' || k.w === prev)) { k.w = val; if (inputs[m]) inputs[m].value = val; } });
+    save();
+  };
+  const repIns = [];
+  const stepper = (label, aria, fn) => h('button', { type: 'button', class: 'step-btn num', 'aria-label': aria, onclick: () => { fn(); haptic(6); } }, label);
   const rows = x.log.map((l, j) => {
     const invalid = errorAt && errorAt[1] === j;
     const err = h('p', { class: 'field-error set-error', id: `err-${j}`, role: 'alert' }, invalid ? WEIGHT_ERR : '');
     const setErr = on => { wIn?.classList.toggle('invalid', on); wIn?.setAttribute('aria-invalid', String(on)); err.textContent = on ? WEIGHT_ERR : ''; };
     const wIn = e.bw ? null : h('input', { class: 'set-input num' + (invalid ? ' invalid' : ''), id: `w-${j}`, name: `weight-${j}`, inputmode: 'decimal', autocomplete: 'off',
-      enterkeyhint: 'done', value: l.w, placeholder: j > 0 && x.log[j - 1].w ? x.log[j - 1].w : '0', 'aria-label': `Вага, підхід ${j + 1}, кг`, 'aria-invalid': invalid ? 'true' : null, 'aria-describedby': `err-${j}`,
-      oninput: ev => {
-        const prev = l.w; l.w = ev.target.value; setErr(false);
-        // Carry the new weight to later sets that still hold the old value.
-        x.log.forEach((k, m) => { if (m > j && !k.done && (k.w === '' || k.w === prev)) { k.w = l.w; if (inputs[m]) inputs[m].value = l.w; } });
-        save();
-      } });
+      enterkeyhint: 'done', value: l.w, placeholder: j > 0 && x.log[j - 1].w ? x.log[j - 1].w : sug ? String(sug.kg).replace('.', ',') : '0', 'aria-label': `Вага, підхід ${j + 1}, кг`, 'aria-invalid': invalid ? 'true' : null, 'aria-describedby': `err-${j}`,
+      oninput: ev => { setW(j, ev.target.value); setErr(false); } });
     inputs[j] = wIn;
     const rIn = h('input', { class: 'set-input num', id: `r-${j}`, name: `reps-${j}`, inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', value: l.r,
       'aria-label': timed ? `Секунди, підхід ${j + 1}` : `Повторення, підхід ${j + 1}`, oninput: ev => { l.r = ev.target.value; save(); } });
+    repIns[j] = rIn;
     const check = h('button', { type: 'button', class: 'set-check' + (l.done ? ' on' : ''), 'aria-pressed': String(l.done), 'aria-label': `Підхід ${j + 1} виконано`,
       onclick: () => {
         if (!l.done && !e.bw) {
@@ -213,7 +224,7 @@ export function exerciseView(i) {
         }
         if (e.bw) l.w = '0';
         l.done = !l.done; check.classList.toggle('on', l.done); check.setAttribute('aria-pressed', String(l.done));
-        row.classList.toggle('done', l.done); save(); refreshBar(); paintSegs(); paintCount();
+        row.classList.toggle('done', l.done); save(); refreshBar(); paintSegs(); paintCount(); paintCurrent();
         if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
         if (l.done) {
           haptic(14);
@@ -229,11 +240,39 @@ export function exerciseView(i) {
       e.bw ? h('span', { class: 'set-bw' }, 'Власна вага') : h('label', { class: 'set-field' }, wIn, h('span', { class: 'set-unit' }, 'кг')),
       h('label', { class: 'set-field' }, rIn, h('span', { class: 'set-unit' }, timed ? 'с' : 'повт')),
       check);
-    return h('div', { class: 'set-wrap' }, row, err, mem ? null : null);
+    const rdelta = timed ? 5 : 1;
+    const bumpW = d => { const cur = kgOk(l.w) ?? kgOk(x.prefill) ?? 0; const nv = Math.max(0, Math.round((cur + d) * 10) / 10); setW(j, String(nv).replace('.', ',')); };
+    const bumpR = d => { const cur = kgOk(l.r) ?? 0; l.r = String(Math.max(0, cur + d)); rIn.value = l.r; save(); };
+    const steps = h('div', { class: 'set-steps' }, h('span', {}),
+      e.bw ? h('span', {}) : h('div', { class: 'step-pair' }, stepper('−2,5', 'Мінус 2,5 кг', () => bumpW(-2.5)), stepper('+2,5', 'Плюс 2,5 кг', () => bumpW(2.5))),
+      h('div', { class: 'step-pair' }, stepper(`−${rdelta}`, `Мінус ${rdelta}`, () => bumpR(-rdelta)), stepper(`+${rdelta}`, `Плюс ${rdelta}`, () => bumpR(rdelta))), h('span', {}));
+    const chipSlot = j === 0 && sug ? h('button', { type: 'button', class: 'sug-chip', onclick: () => {
+      setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
+    } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
+    return h('div', { class: 'set-wrap' }, row, chipSlot, steps, err);
   });
+  const wraps = rows;
+  const paintCurrent = () => {
+    const cur = x.log.findIndex(l => !l.done);
+    wraps.forEach((wr, j) => wr.classList.toggle('current', j === cur));
+    paintFb();
+  };
+  // F2: after set 1 with no history: «Легко / Якраз / Важко» adjusts the remaining sets.
+  const fb = h('div', { class: 'fb', role: 'group', 'aria-label': 'Як був перший підхід?', hidden: true });
+  const paintFb = () => {
+    const show = x.prefill == null && !e.bw && !timed && !x.fb && x.log[0].done && x.log.some(l => !l.done) && kgOk(x.log[0].w) != null;
+    fb.hidden = !show;
+  };
+  [['easy', 'Легко'], ['ok', 'Якраз'], ['hard', 'Важко']].forEach(([id, label]) => fb.append(h('button', { type: 'button', class: 'fb-btn', onclick: () => {
+    x.fb = id;
+    const nw = adjustAfterFeedback(x.log[0].w, id, e);
+    if (nw != null) x.log.forEach((l, m) => { if (m > 0 && !l.done) setW(m, String(nw).replace('.', ',')); });
+    save(); paintFb(); haptic(8); track('set_feedback', { ex: x.id, fb: id });
+  } }, label)));
+  fb.prepend(h('span', { class: 'fb-q' }, 'Як був перший підхід?'));
   const count = h('span', { class: 'sets-count num' }, '');
   const paintCount = () => { count.textContent = `${doneSets(x)}/${x.sets}`; };
-  paintCount();
+  paintCount(); paintCurrent();
 
   const doQuickSwap = () => {
     let close;
@@ -282,33 +321,34 @@ export function exerciseView(i) {
         button('Скасувати тренування', { variant: 'quiet', size: 'lg', cls: 'btn-danger-text', onClick: () => { close(); cancelFlow(); } }))), { label: 'Пауза' });
   }
 
-  const swappedLine = x.swappedFrom && h('p', { class: 'ex-swapped' }, icon('swap', 14), `Замість ${exName(x.swappedFrom)}${x.swapReason ? ', ' + REASON_TEXT[x.swapReason] : ''}`);
+  const swappedLine = x.swappedFrom && h('p', { class: 'ex-swapped' }, `Замість ${exName(x.swappedFrom)}${x.swapReason ? ', ' + REASON_TEXT[x.swapReason] : ''}`);
   const node = h('div', { class: `live c-${fam}` },
     top,
     h('div', { class: 'live-page' },
       h('div', { class: 'ex-head' },
-        h('p', { class: 'ex-muscle' }, h('span', { class: `chip chip-dot chip-${fam}` }, MUSCLE[x.muscle]), h('span', { class: 'ex-equip' }, equipText(e))),
-        h('h1', { class: 'ex-title display' }, exName(e)),
-        swappedLine,
-        !x.skipped && h('div', { class: 'ex-actions-top' },
-          button('Швидка заміна', { variant: 'secondary', size: 'sm', icon: 'swap', onClick: doQuickSwap }),
-          button('Обрати вправу', { variant: 'secondary', size: 'sm', icon: 'list', onClick: () => openPicker(i, 'workout') }))),
-      videoBlock(e),
-      h('section', { class: 'cues-wrap', 'aria-labelledby': 'cues-title' },
-        h('h2', { class: 'kicker', id: 'cues-title' }, 'Техніка'),
-        h('ol', { class: 'cues' }, e.cues.map(c => h('li', {}, c)))),
+        h('div', { class: 'ex-line' },
+          h('h1', { class: 'ex-title display' }, exName(e)),
+          h('p', { class: 'ex-muscle' }, h('span', { class: `chip chip-dot chip-${fam}` }, MUSCLE[x.muscle]), h('span', { class: 'ex-equip' }, equipText(e)))),
+        swappedLine),
       x.skipped
         ? h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('skip', 18)), h('p', {}, 'Вправу пропущено. Вона збережеться в історії з позначкою «Пропущено».'))
         : h('section', { class: 'sets-card', 'aria-labelledby': 'sets-title' },
           h('div', { class: 'sets-head' },
             h('h2', { class: 'sets-title', id: 'sets-title' }, `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
             x.prefill != null && !e.bw ? h('span', { class: 'memory-chip' }, icon('rotate', 14), `Минулого разу ${fmtKg(x.prefill)} кг`) : count),
-          barWrap,
           h('div', { class: 'set-cols', 'aria-hidden': 'true' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : 'Повт'), h('span', {}, '')),
           h('div', { class: 'sets' }, rows),
+          fb,
+          barWrap,
           painBtn),
-      h('div', { class: 'ex-actions' },
-        button(x.skipped ? 'Повернути вправу' : 'Пропустити вправу', { variant: 'quiet', icon: x.skipped ? 'rotate' : 'skip', onClick: skip }))));
+      h('div', { class: 'ex-chips' },
+        h('button', { type: 'button', class: 'act-chip', onclick: () => document.getElementById('tech-sec')?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }) }, icon('play', 14), 'Техніка'),
+        !x.skipped && h('button', { type: 'button', class: 'act-chip', 'aria-label': 'Швидка заміна', onclick: doQuickSwap }, icon('swap', 14), 'Замінити'),
+        h('button', { type: 'button', class: 'act-chip', 'aria-label': x.skipped ? 'Повернути вправу' : 'Пропустити вправу', onclick: skip }, x.skipped ? 'Повернути' : 'Пропустити')),
+      h('section', { class: 'cues-wrap', id: 'tech-sec', 'aria-labelledby': 'cues-title' },
+        h('h2', { class: 'kicker', id: 'cues-title' }, 'Техніка'),
+        videoBlock(e),
+        h('ol', { class: 'cues' }, e.cues.map(c => h('li', {}, c))))));
 
   const footer = h('div', { class: 'footer-row' },
     i > 0 && h('button', { class: 'btn btn-secondary btn-lg btn-square', type: 'button', 'aria-label': 'Попередня вправа', onclick: () => go(`#/ex/${i - 1}`, { dir: 'pop', replace: true }) }, icon('back', 22)),

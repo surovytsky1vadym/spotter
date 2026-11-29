@@ -25,6 +25,13 @@ input { min-width: 0; }
 
 /* ---------- stage & views (each view is its own scroller) ---------- */
 #app { position: fixed; inset: 0; }
+/* iOS home-screen app: fixed/inset:0 can come out a status bar short, leaving the tab bar
+   floating and a dead band under the content. Size to the full screen instead. */
+@media (display-mode: standalone) {
+  html, body { height: 100lvh; }
+  #app { bottom: auto; height: 100lvh; }
+  .tabbar { bottom: auto; top: calc(100lvh - var(--tabbar-h) - max(12px, calc(var(--safe-b) - 6px))); }
+}
 #stage { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
 .view {
   position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain;

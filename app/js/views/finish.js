@@ -5,7 +5,7 @@ import { button, barbell, toast, photoFor } from '../ui/components.js';
 import { go } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
-import { fmtKg, fmtDate, plural, fmtInt } from '../core/format.js';
+import { fmtKg, fmtDate, plural, fmtInt, volParts } from '../core/format.js';
 import { countUp, confetti, stagger, haptic } from '../core/motion.js';
 import { FAMILY_COLOR } from '../data/labels.js';
 import { splitById } from '../data/splits.js';
@@ -35,7 +35,7 @@ export function finishView(wid) {
   };
   const stats = [
     stat('Час', rec.durationMin, n => fmtInt(n), 'хв'),
-    stat('Обсяг', volume, n => fmtInt(n), 'кг'),
+    stat('Обсяг', volume, n => volParts(n)[0], volParts(volume)[1]),
     stat('Підходи', sets, n => fmtInt(n), `/ ${planned}`),
     stat('Рекорди', prs.length, n => fmtInt(n), prs.length ? 'PR' : ''),
   ];
@@ -117,7 +117,7 @@ async function renderCard(rec, { volume, sets, planned, prs }) {
   g.fillText(fmtDate(rec.date, { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase(), 72, 760);
   g.fillStyle = '#F5F5F4'; g.font = 'italic 900 190px "Sofia Sans Extra Condensed", sans-serif';
   g.fillText(dayTitle(rec.dayType).toUpperCase(), 64, 930);
-  const cells = [['ЧАС', `${rec.durationMin}`, 'хв'], ['ОБСЯГ', fmtInt(volume), 'кг'], ['ПІДХОДИ', `${sets}/${planned}`, ''], ['РЕКОРДИ', `${prs}`, 'PR']];
+  const cells = [['Час', `${rec.durationMin}`, 'хв'], ['Обсяг', volParts(volume)[0], volParts(volume)[1]], ['Підходи', `${sets}/${planned}`, ''], ['Рекорди', `${prs}`, 'PR']];
   cells.forEach(([l, v, u], k) => {
     const x = 72 + (k % 2) * 480, y = 1050 + Math.floor(k / 2) * 150;
     g.fillStyle = '#A1A1AA'; g.font = '700 28px -apple-system, Manrope, sans-serif'; g.fillText(l, x, y);

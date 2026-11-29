@@ -1,7 +1,7 @@
 // Quiz → split picker → "Building your plan" → plan reveal.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { cover, button, fieldError, chip } from '../ui/components.js';
+import { cover, button, fieldError, chip, weekStrip, avatar, WEEKDAYS, WEEK_PATTERN } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track, flush } from '../core/events.js';
@@ -28,9 +28,8 @@ const NEEDS = [['goal', 1, 'Спершу обери мету'], ['level', 2, 'О
 const firstMissing = () => NEEDS.find(([k]) => !quiz[k]) || null;
 let quizError = null;
 
-const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 // Where N training days fall in a week (rest days between when possible).
-export const WEEK_PATTERN = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+export { WEEK_PATTERN };
 
 function shell(n, { title, sub, content, footer, err }) {
   const segs = h('div', { class: 'q-progress', role: 'progressbar', 'aria-valuemin': 1, 'aria-valuemax': STEPS, 'aria-valuenow': n, 'aria-label': `Крок ${n} з ${STEPS}` },
@@ -173,22 +172,13 @@ function nickStep() {
       btn.querySelector('.btn-label').textContent = quiz.nick.trim() ? 'Далі' : 'Пропустити';
       av.textContent = (quiz.nick.trim()[0] || 'S').toUpperCase();
     } });
-  const av = h('span', { class: 'avatar avatar-lg q-avatar', 'aria-hidden': 'true' }, (quiz.nick.trim()[0] || 'S').toUpperCase());
+  const av = avatar(quiz.nick, { size: 'lg', cls: 'q-avatar' });
   return shell(7, { title: 'Як до тебе звертатися?', sub: 'Ім’я або нікнейм. Команда бачить його лише поруч з анонімним кодом.',
     content: h('form', { class: 'nick-form', onsubmit: e => { e.preventDefault(); next(7); } }, av, input), footer: btn });
 }
 
 // Week strip for a split: training days coloured by day type.
-export function splitWeek(sp, userDays) {
-  const n = Math.min(Math.max(userDays || sp.days.length, 1), 6);
-  const pattern = WEEK_PATTERN[n];
-  return h('div', { class: 'week-strip', 'aria-hidden': 'true' }, WEEKDAYS.map((w, k) => {
-    const slot = pattern.indexOf(k);
-    if (slot < 0) return h('span', { class: 'ws-day rest' }, h('span', { class: 'ws-bar' }), w);
-    const dt = sp.days[slot % sp.days.length];
-    return h('span', { class: `ws-day on c-${dayColor(dt)}` }, h('span', { class: 'ws-bar' }, DAY_TYPES[dt].short), w);
-  }));
-}
+export const splitWeek = weekStrip;
 
 export function splitCard(sp, { selected, userDays, onPick }) {
   const on = selected === sp.id;

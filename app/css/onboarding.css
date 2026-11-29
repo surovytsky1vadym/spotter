@@ -34,7 +34,7 @@
 /* ---------- install / callout ---------- */
 .install-list { display: flex; flex-direction: column; gap: var(--s3); }
 .install-step { display: flex; gap: var(--s4); align-items: flex-start; padding: var(--s4); background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-1); }
-.install-num { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); flex: none; }
+.install-num { width: 44px; height: 44px; border-radius: var(--r-row); display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); flex: none; }
 .install-title { font-weight: 700; display: flex; gap: 8px; align-items: baseline; }
 .install-n { color: var(--text-3); font-size: var(--fs-13); }
 .install-text { font-size: var(--fs-15); color: var(--text-2); margin-top: 2px; line-height: 1.45; }
@@ -72,10 +72,10 @@
 .choice-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; position: relative; }
 .choice-label { font-size: var(--fs-17); font-weight: 700; letter-spacing: -0.02em; }
 .choice-hint { font-size: var(--fs-13); color: var(--text-2); }
-.choice-mark { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; position: relative;
+.choice-mark { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; position: relative;
   box-shadow: inset 0 0 0 1.5px var(--line-2); color: transparent; transition: background-color .2s, box-shadow .2s, transform .45s var(--spring); }
 [aria-checked="true"] > .choice-mark { background: var(--accent); box-shadow: none; color: var(--accent-ink); transform: scale(1.06); }
-.choice-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--c-full); flex: none; }
+.choice-ic { width: 40px; height: 40px; border-radius: var(--r-row); display: grid; place-items: center; background: var(--surface-2); color: var(--c-full); flex: none; }
 
 .choice-photo { min-height: 112px; overflow: hidden; color: #fff; background: #111; isolation: isolate; }
 .choice-photo .cover { z-index: -1; transition: transform .8s var(--ease-out); }
@@ -93,7 +93,7 @@
 .equip-ic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--surface-2); color: var(--text-2); margin-bottom: auto; transition: background-color .2s, color .2s; }
 .equip-label { font-size: var(--fs-17); font-weight: 700; letter-spacing: -0.02em; margin-top: var(--s3); }
 .equip-hint { font-size: var(--fs-13); color: var(--text-3); }
-.equip .choice-mark { position: absolute; top: 14px; right: 14px; width: 24px; height: 24px; }
+.equip .choice-mark { position: absolute; top: 14px; right: 14px; }
 .equip[aria-checked="true"] { box-shadow: var(--shadow-1), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
 .equip[aria-checked="false"] { opacity: .72; }
 .equip[aria-checked="false"] .equip-label { color: var(--text-2); }
@@ -109,11 +109,11 @@
 .day-pick[aria-checked="true"] .day-unit { color: inherit; opacity: .75; }
 .q-week { margin-top: var(--s3); }
 
-.week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.ws-day { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--text-3); }
+.week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.ws-day { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; font-size: var(--fs-12); font-weight: 600; color: var(--text-3); }
 .ws-dot { width: 100%; height: 6px; border-radius: 3px; background: var(--surface-3); transition: background-color .3s; }
 .ws-day.on .ws-dot { background: var(--accent); }
-.ws-bar { display: grid; place-items: center; width: 100%; height: 30px; border-radius: 8px; background: var(--surface-2); font-family: var(--font-display); font-style: italic; font-size: 14px; font-weight: 900; letter-spacing: 0; color: var(--text-3); overflow: hidden; white-space: nowrap; }
+.ws-bar { display: grid; place-items: center; width: 100%; height: 40px; border-radius: var(--r-row); background: var(--surface-2); font-size: var(--fs-12); font-weight: 700; letter-spacing: 0; color: var(--text-3); overflow: hidden; white-space: nowrap; }
 .ws-day.on .ws-bar { background: color-mix(in srgb, var(--fam) 22%, transparent); color: var(--fam); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fam) 40%, transparent); }
 .ws-day.on { color: var(--text-2); }
 .ws-day.rest .ws-bar { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }

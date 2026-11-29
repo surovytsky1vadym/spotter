@@ -34,10 +34,12 @@
 
 /* ---------- chips & tags ---------- */
 .chip {
-  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: var(--r-pill);
-  font-size: var(--fs-13); font-weight: 600; letter-spacing: -0.005em; white-space: nowrap;
-  background: var(--surface-2); color: var(--text-2);
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: var(--r-pill);
+  font-size: var(--fs-15); font-weight: 600; white-space: nowrap;
+  background: var(--surface-2); color: var(--text-2); transition: background-color .2s, color .2s, transform .35s var(--spring);
 }
+button.chip:active { transform: scale(.95); }
+.chip.on, .chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
 .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--fam, var(--text-3)); display: none; }
 .chip-dot::before { display: block; }
 .chip-push { --fam: var(--c-push); } .chip-pull { --fam: var(--c-pull); } .chip-legs { --fam: var(--c-legs); }
@@ -120,7 +122,7 @@
 /* ---------- segmented ---------- */
 .seg {
   position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px;
-  border-radius: 12px; background: var(--surface-2); isolation: isolate;
+  border-radius: var(--r-row); background: var(--surface-2); isolation: isolate;
 }
 .seg-thumb {
   position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 0; border-radius: 9px;
@@ -162,7 +164,7 @@
 
 /* ---------- tab bar: floating glass pill ---------- */
 .tabbar {
-  position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(var(--safe-b) + 16px);
+  position: fixed; z-index: 40; left: 12px; right: 12px; bottom: max(12px, calc(var(--safe-b) - 6px));
   display: flex; justify-content: center; pointer-events: none;
   transition: transform .5s var(--ease-ios), opacity .3s;
 }
@@ -180,7 +182,7 @@
 }
 .tab-ic { transition: transform .45s var(--spring); }
 .tab:active .tab-ic { transform: scale(.88); }
-.tab-label { font-size: 10px; font-weight: 700; letter-spacing: .01em; height: 12px; opacity: 0; transform: translateY(-3px); transition: opacity .2s, transform .35s var(--spring); }
+.tab-label { font-size: var(--fs-12); font-weight: 700; letter-spacing: .01em; height: 12px; opacity: 0; transform: translateY(-3px); transition: opacity .2s, transform .35s var(--spring); }
 .tab.active { color: var(--text); }
 .tab.active .tab-label { opacity: 1; transform: none; }
 .tab.active .tab-ic { transform: translateY(-1px); }
@@ -235,7 +237,7 @@
 @keyframes pl-in-r { from { transform: translateX(90px); opacity: 0; } }
 
 /* ---------- avatar ---------- */
-.avatar { display: inline-grid; place-items: center; border-radius: 50%; font-weight: 800; color: #0A0A0B; background: linear-gradient(140deg, #FFD3B0, #FF8A3D 60%, #FF5A1F); flex: none; }
+.avatar { display: inline-grid; place-items: center; border-radius: 50%; font-family: var(--font-ui); font-style: normal; font-weight: 800; color: #0A0A0B; background: linear-gradient(140deg, #FFD3B0, #FF8A3D 60%, #FF5A1F); flex: none; }
 .avatar-md { width: 40px; height: 40px; font-size: 17px; }
 .avatar-lg { width: 72px; height: 72px; font-size: 30px; }
 button.avatar { transition: transform .4s var(--spring); }
@@ -258,7 +260,7 @@ button.avatar:active { transform: scale(.92); }
 
 /* ---------- toggle ---------- */
 .toggle { display: inline-flex; align-items: center; gap: var(--s3); min-height: 44px; font-size: var(--fs-15); font-weight: 600; color: var(--text-2); }
-.toggle-track { position: relative; width: 51px; height: 31px; border-radius: 16px; background: var(--surface-3); transition: background-color .25s; flex: none; }
+.toggle-track { position: relative; width: 51px; height: 31px; border-radius: var(--r-pill); background: var(--surface-3); transition: background-color .25s; flex: none; }
 .toggle-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .4s var(--spring); }
 .toggle[aria-pressed="true"] .toggle-track { background: var(--danger); }
 .toggle[aria-pressed="true"] .toggle-track::after { transform: translateX(20px); }

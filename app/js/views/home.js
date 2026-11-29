@@ -1,7 +1,7 @@
 // Home: date + avatar, next-workout hero, today's plan, this-week rings, recovery map, recent activity.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { cover, button, chip, section, ringsFallback, ytThumb, avatar, emptyState } from '../ui/components.js';
+import { cover, button, chip, section, ringsFallback, ytThumb, avatar, emptyState, tabHeader } from '../ui/components.js';
 import { go } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
@@ -128,10 +128,9 @@ const fallbackCard = r => h('a', { class: 'card hist-row', href: `#/history/${r.
 
 export function homeView() {
   const s = load();
+  const hd = tabHeader({ title: 'Сьогодні', kicker: longDate(), trailing: avatar(s.nick, { onClick: () => go('#/profile', { dir: 'fade' }) }) });
   const node = h('div', { class: 'home' },
-    h('header', { class: 'home-head' },
-      h('div', { class: 'min0' }, h('p', { class: 'home-date' }, longDate()), h('h1', { class: 'home-title' }, 'Сьогодні')),
-      avatar(s.nick, { onClick: () => go('#/profile', { dir: 'fade' }) })),
+    hd.node,
     h('div', { class: 'page home-page' },
       heroCard(s),
       restBanner(s),
@@ -140,8 +139,8 @@ export function homeView() {
       planList(s),
       activity(s)));
   return {
-    title: 'Головна', tab: 'home', chrome: 'tabs', className: 'view-home', node,
-    onMount: el => stagger(el.querySelectorAll('.home-page > *'), { step: 60, y: 16, dur: 520 }),
+    title: 'Головна', tab: 'home', chrome: 'tabs', className: 'view-home tab-root', node,
+    onMount: el => { hd.onMount(el); stagger(el.querySelectorAll('.home-page > *'), { step: 60, y: 16, dur: 520 }); },
   };
 }
 

@@ -99,7 +99,7 @@ const libState = { q: '', muscle: null, equip: null, mine: false };
 const EQUIP_LABEL_F = id => EQUIP_FILTERS.find(f => f.id === id)?.label;
 
 function filterChip(label, on, onclick, { caret = false, clearable = false } = {}) {
-  return h('button', { type: 'button', class: 'b-chip' + (on ? ' on' : ''), 'aria-pressed': String(!!on), onclick },
+  return h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(!!on), onclick },
     label, caret && icon(on && clearable ? 'close' : 'chevronDown', 14, { stroke: 2.2 }));
 }
 
@@ -110,8 +110,8 @@ function muscleSheet(onPick) {
     sheetHead('М’яз', { sub: 'Торкнися м’яза на фігурі або обери зі списку', close: () => close() }),
     musclePickerMap({ selected: libState.muscle, size: 230, onPick: pick }),
     h('div', { class: 'b-mgrid' },
-      h('button', { type: 'button', class: 'b-chip' + (!libState.muscle ? ' on' : ''), onclick: () => pick(null) }, 'Усі'),
-      MUSCLES.map(m => h('button', { type: 'button', class: 'b-chip' + (libState.muscle === m ? ' on' : ''), onclick: () => pick(m) },
+      h('button', { type: 'button', class: 'chip' + (!libState.muscle ? ' on' : ''), onclick: () => pick(null) }, 'Усі'),
+      MUSCLES.map(m => h('button', { type: 'button', class: 'chip' + (libState.muscle === m ? ' on' : ''), onclick: () => pick(m) },
         h('i', { class: `b-dot c-${MUSCLE_FAMILY[m] || 'full'}` }), MUSCLE[m]))));
   close = openSheet(content, { label: 'М’яз', tall: true });
 }
@@ -135,7 +135,7 @@ export function libraryView() {
   const listBox = h('div', { class: 'b-llist' });
   const filters = h('div', { class: 'b-chips b-filterrow', role: 'group', 'aria-label': 'Фільтри' });
   const renderChips = () => filters.replaceChildren(
-    filterChip(h('span', { class: 'b-chip-ico' }, libState.mine && icon('check', 14, { stroke: 2.6 }), 'Мені доступні'), libState.mine, () => { libState.mine = !libState.mine; update(); }),
+    filterChip(h('span', { class: 'chip-ico' }, libState.mine && icon('check', 14, { stroke: 2.6 }), 'Мені доступні'), libState.mine, () => { libState.mine = !libState.mine; update(); }),
     filterChip(libState.muscle ? MUSCLE[libState.muscle] : 'М’яз', !!libState.muscle,
       () => (libState.muscle ? (libState.muscle = null, update()) : muscleSheet(m => { libState.muscle = m; update(); })), { caret: true, clearable: true }),
     filterChip(libState.equip ? EQUIP_LABEL_F(libState.equip) : 'Обладнання', !!libState.equip,
@@ -176,7 +176,7 @@ export function libraryView() {
     t.node,
     h('div', { class: 'b-lsticky' }, h('div', { class: 'b-search' }, icon('search', 18), input, clear), filters),
     listBox);
-  return { title: 'Вправи', node, tab: 'library', chrome: 'tabs', className: 'b-view', onMount: t.onMount };
+  return { title: 'Вправи', node, tab: 'library', chrome: 'tabs', className: 'b-view tab-root', onMount: t.onMount };
 }
 
 export const openSheet = (content, { label = '', tall = false, onClose } = {}) =>
@@ -191,7 +191,7 @@ export function exercisePicker({ muscle, exclude = [], ctx, current, onPick, tit
   let all = false;
   let q = '';
   const list = h('div', { class: 'b-pick-list b-sheet-scroll' });
-  const allToggle = h('button', { type: 'button', class: 'b-chip', 'aria-pressed': 'false', onclick: () => { all = !all; allToggle.classList.toggle('on', all); allToggle.setAttribute('aria-pressed', String(all)); render(); } },
+  const allToggle = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: () => { all = !all; allToggle.classList.toggle('on', all); allToggle.setAttribute('aria-pressed', String(all)); render(); } },
     'Усі м’язи');
   let close;
   const row = (e, avail) => h('button', { type: 'button', class: 'b-pick' + (e.id === current ? ' current' : ''), disabled: !avail || e.id === current,

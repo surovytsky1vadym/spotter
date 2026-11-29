@@ -8,13 +8,13 @@ export const MUSCLE = {
 export const MUSCLES = Object.keys(MUSCLE);
 // Colour family of each muscle (rings, chips, body map).
 export const MUSCLE_FAMILY = {
-  chest: 'push', shoulders: 'push', triceps: 'push', side_delts: 'arms', rear_delts: 'pull',
+  chest: 'push', shoulders: 'push', triceps: 'push', side_delts: 'push', rear_delts: 'push',
   back: 'pull', lats: 'pull', biceps: 'arms', quads: 'legs', hamstrings: 'legs', glutes: 'legs', calves: 'legs', core: 'core',
 };
 export const FAMILY_COLOR = { push: '#FF5A5F', pull: '#A78BFA', legs: '#FFB020', full: '#34D399', arms: '#2DD4BF', core: '#F472B6' };
 
 // v1 `equip` values (one per exercise) → English label.
-export const EQUIP = { barbell: 'Barbell', dumbbell: 'Dumbbells', machine: 'Machine', cable: 'Cable', bodyweight: 'Bodyweight' };
+export const EQUIP = { barbell: 'Barbell', dumbbell: 'Dumbbells', machine: 'Machines', cable: 'Cables', bodyweight: 'Власна вага' };
 
 // Equipment the user can have (quiz step + settings). `needs` on exercises uses these ids.
 export const EQUIPMENT = [

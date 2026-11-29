@@ -3,7 +3,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { load } from '../core/state.js';
 import { go } from '../core/router.js';
-import { fmtDate, fmtKg, fmtInt, plural, relDay } from '../core/format.js';
+import { fmtDate, fmtKg, fmtInt, plural, relDay, fmtVolume, volParts } from '../core/format.js';
 import { DAY_TYPES } from '../data/splits.js';
 import { MUSCLE, ENERGY } from '../data/labels.js';
 import { dayPhoto, focusOf } from '../data/photos.js';
@@ -12,25 +12,14 @@ import { recordStats, newPRs } from '../domain/progress.js';
 import { secondaryOf } from '../domain/recovery.js';
 import { bodyMap } from '../ui/bodymap.js';
 import { countUp } from '../ui/charts.js';
-import { navHeader, wireHeader, sheet, sheetHead, button, toast } from '../ui/components.js';
+import { navHeader, tabHeader, wireHeader, sheet, sheetHead, button, toast } from '../ui/components.js';
 import { load as loadState, save } from '../core/state.js';
 import { refresh } from '../core/router.js';
 import { track } from '../core/events.js';
 import { validateDraft, updateRecord, NOTE_MAX } from '../domain/history.js';
 
-// Tab-root header, same rhythm as Home: optional kicker + 34/800 title right under the status bar.
-// A compact glass bar (title only) fades in once the large title scrolls away.
-export function largeTitle(title, { kicker, trailing } = {}) {
-  const bar = navHeader({ title, large: false, cls: 'b-tabcompact' });
-  const head = h('header', { class: 'b-tabhead' },
-    h('div', { class: 'b-tabhead-text' }, kicker && h('p', { class: 'b-tabhead-kicker' }, kicker), h('h1', { class: 'lt-text' }, title)),
-    trailing || null);
-  const onMount = el => {
-    const on = () => bar.classList.toggle('solid', el.scrollTop > head.offsetTop + head.offsetHeight - 40);
-    el.addEventListener('scroll', on, { passive: true }); on();
-  };
-  return { node: h('div', { class: 'b-tabwrap' }, bar, head), onMount };
-}
+// Tab-root header: shared component (ui/components.js tabHeader).
+export const largeTitle = (title, opts) => tabHeader({ title, ...opts });
 // Floating glass back bar for hero screens.
 export const goBack = fallback => { if ((history.state?.i || 0) > 0) history.back(); else go(fallback, { dir: 'pop', replace: true }); };
 export const heroBar = (title, back, trailing) => navHeader({ title, onBack: () => goBack(back), trailing, large: false, cls: 'b-herobar' });
@@ -43,9 +32,8 @@ export const wireHero = (el, at = 200) => {
 };
 
 export const exLabel = x => exById(x.id)?.nameEn || x.nameEn || x.name || x.id;
-// One volume format (critique §2.0): under 10 t in kg («6 800 кг»), from 10 t in tonnes («12,8 т»).
-export const volParts = kg => (kg >= 10000 ? [fmtKg(Math.round(kg / 100) / 10), 'т'] : [fmtInt(Math.round(kg)), 'кг']);
-export const fmtVolume = kg => volParts(kg).join('\u00a0');
+// One volume format lives in core/format.js; re-exported so existing imports keep working.
+export { fmtVolume, volParts };
 export const fmtTime = d => new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit' }).format(new Date(d));
 export const dayTitle = t => (DAY_TYPES[t]?.title || DAY_TYPES[t]?.name || 'Workout');
 

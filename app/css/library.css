@@ -16,7 +16,7 @@
 .b-thumb-play .icon { margin-left: 2px; fill: currentColor; }
 
 /* search + filters */
-.b-library { gap: var(--s4); }
+.b-library { --pg: var(--s4); }
 .b-search { display: flex; align-items: center; gap: var(--s2); height: 44px; padding: 0 6px 0 12px; border-radius: var(--r-row); background: var(--input-bg); color: var(--text-3); }
 .b-library > .nav-wrap > .large-title { margin-bottom: 0; }
 .b-search.sm { margin-top: 0; height: 40px; flex: 1; min-width: 0; }
@@ -28,11 +28,6 @@
 .b-filters { display: flex; flex-direction: column; gap: var(--s2); margin: 0 calc(-1 * var(--gutter)); }
 .b-chips { display: flex; gap: var(--s2); overflow-x: auto; padding: 2px var(--gutter); scrollbar-width: none; scroll-padding: 0 var(--gutter); }
 .b-chips::-webkit-scrollbar { display: none; }
-.b-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2);
-  font-size: var(--fs-15); font-weight: 600; white-space: nowrap; transition: background-color .2s, color .2s, transform .35s var(--spring); }
-.b-chip:active { transform: scale(.95); }
-.b-chip.on { background: var(--accent-soft); color: var(--accent-text); }
-.b-chip .icon { flex: none; }
 .b-count { font-size: var(--fs-13); color: var(--text-3); padding: 0 2px; }
 
 .b-lgrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5) var(--s3); }
@@ -51,7 +46,6 @@
 /* picker sheet */
 .b-pick-wrap { overflow-x: hidden; display: flex; flex-direction: column; gap: var(--s3); padding: var(--s1) var(--gutter) var(--s6); min-height: 100%; }
 .b-pick-tools { display: flex; align-items: center; gap: var(--s2); position: sticky; top: 0; z-index: 1; padding: var(--s2) 0; background: transparent; }
-.b-pick-tools .b-chip { height: 40px; }
 .b-pick-list { display: flex; flex-direction: column; gap: var(--s4); }
 .b-pick-group { display: flex; flex-direction: column; gap: 2px; }
 .b-pick-h { font-size: var(--fs-13); font-weight: 650; color: var(--text-3); padding: var(--s2) 4px 4px; }
@@ -114,7 +108,7 @@
 .b-lastsets .b-sets { padding: 0; }
 .b-ehist-empty { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s4); color: var(--text-3); }
 .b-ehist-empty .b-row-title { white-space: normal; }
-.b-switch { flex: none; position: relative; width: 51px; height: 31px; border-radius: 16px; background: var(--surface-3); transition: background-color .25s; }
+.b-switch { flex: none; position: relative; width: 51px; height: 31px; border-radius: var(--r-pill); background: var(--surface-3); transition: background-color .25s; }
 .b-switch i { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .4s var(--spring); }
 .b-switch.on { background: var(--success); }
 .b-row.danger .b-switch.on { background: var(--danger); }
@@ -128,7 +122,7 @@
 .b-player-frame { width: min(100%, calc((100dvh - 180px) * 9 / 16)); aspect-ratio: 9 / 16; border: 0; border-radius: var(--r-card); background: #000; }
 
 @media (prefers-reduced-motion: reduce) {
-  .b-lcard, .b-chip, .b-pick, .b-video-play { transition: none; }
+  .b-lcard, .b-pick, .b-video-play { transition: none; }
 }
 .sheet.b-sheetx { background: var(--bg-elev); }
 .sheet.b-sheetx:focus, .sheet.b-sheetx:focus-visible { outline: none; }
@@ -156,7 +150,7 @@
 .b-lrow.dim .bm-tile { opacity: .6; }
 .b-lrow-badge { flex: none; height: 22px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 700; background: var(--accent-soft); color: var(--accent-text); }
 .b-lrow-badge.muted { background: var(--surface-2); color: var(--text-3); }
-.b-chip-ico { display: inline-flex; align-items: center; gap: 4px; }
+.chip-ico { display: inline-flex; align-items: center; gap: 4px; }
 .b-msheet { align-items: center; }
 .b-msheet .sheet-head { align-self: stretch; }
 .b-mgrid { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); }
@@ -164,6 +158,4 @@
 .bm-pick .bm-m { cursor: pointer; }
 .bm-pick .bm-base:hover { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
 .b-optrow { min-height: 52px; }
-.b-optrow .choice-mark { width: 24px; height: 24px; }
-.b-library > .b-tabwrap > .b-tabhead { margin-bottom: 0; }
 .b-library > .b-lsticky { margin-top: 0; padding-top: var(--s2); }

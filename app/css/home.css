@@ -1,7 +1,4 @@
 /* ---------- home ---------- */
-.home-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--gutter) var(--s4); }
-.home-date { font-size: var(--fs-13); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
-.home-title { font-size: 34px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
 .home-page { gap: var(--section); }
 .pad-x { padding: 0 2px; }
 .sect-note { font-size: var(--fs-13); font-weight: 600; color: var(--text-3); }
@@ -20,7 +17,7 @@
 @keyframes live { 70% { box-shadow: 0 0 0 8px rgba(255,90,31,0); } 100% { box-shadow: 0 0 0 0 rgba(255,90,31,0); } }
 
 .rest-banner { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s4); border-radius: var(--r-card); background: linear-gradient(135deg, rgba(167,139,250,.18), rgba(167,139,250,.06)); box-shadow: inset 0 0 0 1px rgba(167,139,250,.25); }
-.rest-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(167,139,250,.2); color: var(--c-pull); flex: none; }
+.rest-ic { width: 40px; height: 40px; border-radius: var(--r-row); display: grid; place-items: center; background: rgba(167,139,250,.2); color: var(--c-pull); flex: none; }
 .rest-title { font-weight: 700; }
 .rest-text { font-size: var(--fs-15); color: var(--text-2); line-height: 1.45; }
 
@@ -28,7 +25,7 @@
 .plan-row { display: flex; align-items: center; gap: var(--s3); min-height: 64px; padding: 8px var(--s4); }
 .plan-row + .plan-row { box-shadow: inset 52px .5px 0 -52px var(--line), inset 0 .5px 0 var(--line); }
 .plan-idx { width: 14px; font-size: var(--fs-13); font-weight: 700; color: var(--text-3); text-align: center; flex: none; }
-.plan-thumb { width: 44px; height: 44px; border-radius: 12px; }
+.plan-thumb { width: 44px; height: 44px; border-radius: var(--r-row); }
 .ex-preview-name { display: block; font-size: var(--fs-15); font-weight: 650; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plan-muscle { display: block; font-size: var(--fs-13); color: var(--text-3); }
 .ex-preview-meta { font-size: var(--fs-15); font-weight: 700; color: var(--text-2); flex: none; }

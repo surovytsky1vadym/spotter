@@ -4,7 +4,7 @@ import { icon } from '../ui/icons.js';
 import { load } from '../core/state.js';
 import { go } from '../core/router.js';
 import { track } from '../core/events.js';
-import { fmtKg, plural, fmtDate } from '../core/format.js';
+import { fmtKg, plural, fmtDate, fmtVolume, volParts } from '../core/format.js';
 import { MUSCLE, MUSCLE_FAMILY } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
@@ -13,7 +13,7 @@ import { secondaryOf } from '../domain/recovery.js';
 import { barChart, heatmap, sparkline, countUp, fmtNum } from '../ui/charts.js';
 import { bodyMap, heatLegend } from '../ui/bodymap.js';
 import { segmented } from '../ui/components.js';
-import { activityCard, largeTitle, fmtVolume, volParts } from './history.js';
+import { activityCard, largeTitle } from './history.js';
 import { button } from '../ui/components.js';
 import { exTile } from './library.js';
 
@@ -185,5 +185,5 @@ export function progressView(params = {}) {
   const seg = segmented({ options: [{ id: 'overview', label: 'Огляд' }, { id: 'activity', label: 'Активність' }], value: tab, label: 'Розділ прогресу', cls: 'b-tabseg',
     onChange: v => { if (v !== lastTab) setTimeout(() => go(v === 'activity' ? '#/progress/activity' : '#/progress', { replace: true, dir: 'fade' }), 160); } });
   const node = h('div', { class: 'b-page b-progress' }, t.node, seg, body);
-  return { title: 'Прогрес', node, tab: 'progress', chrome: 'tabs', className: 'b-view', onMount: t.onMount };
+  return { title: 'Прогрес', node, tab: 'progress', chrome: 'tabs', className: 'b-view tab-root', onMount: t.onMount };
 }

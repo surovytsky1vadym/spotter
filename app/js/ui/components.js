@@ -4,6 +4,7 @@ import { icon } from './icons.js';
 import { animate, EASE, reduced, haptic } from '../core/motion.js';
 import { FAMILY_COLOR } from '../data/labels.js';
 import { PHOTOS, dayPhoto, focusOf } from '../data/photos.js';
+import { DAY_TYPES } from '../data/splits.js';
 
 // ---------- buttons ----------
 // variant: primary | secondary | quiet | danger | glass ; size: lg | md | sm
@@ -188,6 +189,21 @@ export function wireHeader(viewEl) {
   on();
 }
 
+// One large-title header for all four tab roots (Home / Progress / Library / Profile).
+// 34/800 title right under the status bar, optional kicker, optional trailing node (avatar).
+// A compact glass bar (title only) fades in once the large title scrolls away; it takes no space before that.
+export function tabHeader({ title, kicker, trailing } = {}) {
+  const bar = navHeader({ title, large: false, cls: 'tab-compact b-tabcompact' });
+  const head = h('header', { class: 'tab-head' },
+    h('div', { class: 'tab-head-text' }, kicker && h('p', { class: 'tab-kicker' }, kicker), h('h1', { class: 'lt-text' }, title)),
+    trailing || null);
+  const onMount = el => {
+    const on = () => bar.classList.toggle('solid', el.scrollTop > head.offsetTop + head.offsetHeight - 40);
+    el.addEventListener('scroll', on, { passive: true }); on();
+  };
+  return { node: h('div', { class: 'tab-wrap' }, bar, head), onMount };
+}
+
 // ---------- tab bar (floating glass pill + Ember Train button) ----------
 const TABS = [
   ['home', 'Головна', 'home'], ['progress', 'Прогрес', 'progress'], null, ['library', 'Вправи', 'library'], ['profile', 'Профіль', 'profile'],
@@ -319,6 +335,21 @@ export function plateLoader() {
   return svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plate-loader', 'aria-hidden': 'true' }, kids);
 }
 
+// ---------- week strip ----------
+// One component for the quiz split card, Settings and Profile: 7 equal columns, 40px cells, 12/700 upright labels.
+export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+export const WEEK_PATTERN = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+export function weekStrip(sp, userDays) {
+  const n = Math.min(Math.max(userDays || sp.days.length, 1), 6);
+  const pattern = WEEK_PATTERN[n];
+  return h('div', { class: 'week-strip', 'aria-hidden': 'true' }, WEEKDAYS.map((w, k) => {
+    const slot = pattern.indexOf(k);
+    if (slot < 0) return h('span', { class: 'ws-day rest' }, h('span', { class: 'ws-bar' }), w);
+    const dt = sp.days[slot % sp.days.length];
+    return h('span', { class: `ws-day on c-${DAY_TYPES[dt]?.color || 'full'}` }, h('span', { class: 'ws-bar' }, DAY_TYPES[dt].short), w);
+  }));
+}
+
 // ---------- misc ----------
 export const section = (title, kids, { action, cls = '', id } = {}) => h('section', { class: `sect ${cls}`.trim(), 'aria-labelledby': id || null },
   title && h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title', id: id || null }, title), action || null), kids);
@@ -327,9 +358,9 @@ export const emptyState = ({ title, text, action, photo = 'empty', cls = '' }) =
   cover({ key: photo, family: 'full', cls: 'empty-cover' }),
   h('div', { class: 'empty-body' }, h('h3', { class: 'empty-title card-title' }, title), text && h('p', { class: 'empty-text' }, text), action || null));
 
-export function avatar(nick, { size = 'md', onClick } = {}) {
+export function avatar(nick, { size = 'md', onClick, cls = '' } = {}) {
   const ch = (nick || '').trim().slice(0, 1).toUpperCase() || 'S';
-  const attrs = { class: `avatar avatar-${size}`, 'aria-label': onClick ? 'Профіль' : null };
+  const attrs = { class: `avatar avatar-${size} ${cls}`.trim(), 'aria-label': onClick ? 'Профіль' : null };
   return onClick ? h('button', { ...attrs, type: 'button', onclick: onClick }, ch) : h('span', { ...attrs, 'aria-hidden': 'true' }, ch);
 }
 

@@ -5,6 +5,10 @@ export const fmtDate = (iso, opts = { day: 'numeric', month: 'long' }) =>
 export const fmtKg = n => new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 1 }).format(n);
 export const fmtInt = n => new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 }).format(n);
 
+// Workout volume, one format app-wide: under 10 t in kg with a no-break space («6 000 кг»), from 10 t in tonnes («12,8 т»).
+export const volParts = kg => (kg >= 10000 ? [fmtKg(Math.round(kg / 100) / 10), 'т'] : [fmtInt(Math.round(kg)).replace(/[\s\u00a0\u202f]/g, '\u00a0'), 'кг']);
+export const fmtVolume = kg => volParts(kg).join('\u00a0');
+
 // Ukrainian plural: plural(5, ['вправа','вправи','вправ'])
 export function plural(n, [one, few, many]) {
   const m10 = n % 10, m100 = n % 100;

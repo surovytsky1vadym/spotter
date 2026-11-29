@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { minWeight, suggestWeight, startWeight, adjustAfterFeedback, lastSession, targetReps, isCompound } from '../app/js/domain/suggest.js';
+
+const bench = { id: 'bench_press', equip: 'barbell', secondary: ['triceps', 'shoulders'] };
+const curl = { id: 'curl', equip: 'dumbbell', secondary: [] };
+const pushup = { id: 'pushup', equip: 'none', bw: true, secondary: [] };
+const sess = (w, rs) => ({ w, sets: rs.map(r => ({ w, r })) });
+
+test('F1: all reps hit → +2.5 kg compound, +1 kg isolation', () => {
+  assert.deepEqual(suggestWeight({ ex: bench, last: sess(40, [10, 10, 10, 10]), plannedReps: 10 }), { kg: 42.5, kind: 'up', from: 40 });
+  assert.equal(suggestWeight({ ex: curl, last: sess(10, [12, 12, 12]), plannedReps: 12 }).kg, 11);
+});
+test('F1: missed reps → hold', () => {
+  assert.deepEqual(suggestWeight({ ex: bench, last: sess(40, [10, 10, 8, 7]), plannedReps: 10 }), { kg: 40, kind: 'hold', from: 40 });
+});
+test('F1: energy ≤ 2 → −10 % (rounded to 2.5), beats progression', () => {
+  assert.deepEqual(suggestWeight({ ex: bench, last: sess(40, [10, 10, 10]), plannedReps: 10, energy: 2 }), { kg: 35, kind: 'down', from: 40 });
+  assert.equal(suggestWeight({ ex: bench, last: sess(40, [10, 10, 10]), plannedReps: 10, energy: 3 }).kind, 'up');
+});
+test('F1: rep ranges use the upper bound; no history or bodyweight → null', () => {
+  assert.equal(targetReps('8–10'), 10);
+  assert.equal(suggestWeight({ ex: bench, last: sess(40, [9, 9]), plannedReps: '8-10' }).kind, 'hold');
+  assert.equal(suggestWeight({ ex: bench, last: null, plannedReps: 10 }), null);
+  assert.equal(suggestWeight({ ex: pushup, last: sess(0, [10]), plannedReps: 10 }), null);
+});
+test('F2: starting weights', () => {
+  assert.deepEqual(startWeight(bench), { kg: 20, kind: 'start' });
+  assert.equal(startWeight(curl).kg, 6);
+  assert.equal(startWeight(pushup), null);
+});
+test('F2: Легко / Якраз / Важко adjust remaining sets', () => {
+  assert.equal(adjustAfterFeedback(20, 'easy', bench), 22.5);
+  assert.equal(adjustAfterFeedback(20, 'ok', bench), 20);
+  assert.equal(adjustAfterFeedback(30, 'hard', bench), 27.5);
+  assert.equal(adjustAfterFeedback(6, 'hard', curl), 5);
+  assert.equal(adjustAfterFeedback(1, 'hard', bench), 20);
+  assert.equal(adjustAfterFeedback('', 'easy', bench), null);
+});
+test('lastSession picks the latest non-skipped session', () => {
+  const history = [
+    { date: '2026-01-01', exercises: [{ id: 'a', sets: [{ w: 30, r: 10 }] }] },
+    { date: '2026-02-01', exercises: [{ id: 'a', skipped: true, sets: [] }] },
+    { date: '2026-01-15', exercises: [{ id: 'a', sets: [{ w: 35, r: 10 }, { w: 40, r: 8 }] }] },
+  ];
+  assert.equal(lastSession(history, 'a').w, 40);
+  assert.equal(lastSession(history, 'zzz'), null);
+  assert.ok(isCompound(bench) && !isCompound(curl));
+});
+test('floors: never 0 kg for loaded equipment (bar 20, others 2,5)', () => {
+  const machine = { equip: 'machine', secondary: ['triceps', 'shoulders'] };
+  assert.equal(minWeight(bench), 20);
+  assert.equal(adjustAfterFeedback(20, 'hard', bench), 20);
+  assert.equal(adjustAfterFeedback(2.5, 'hard', machine), 2.5);
+  assert.equal(adjustAfterFeedback(1, 'hard', curl), 2.5);
+  assert.equal(suggestWeight({ ex: machine, last: sess(5, [10]), plannedReps: 10, energy: 1 }).kg, 5 * 0.9 < 2.5 ? 2.5 : 5);
+  assert.equal(suggestWeight({ ex: machine, last: sess(2.5, [10]), plannedReps: 10, energy: 1 }).kg, 2.5);
+  assert.equal(suggestWeight({ ex: bench, last: sess(20, [10]), plannedReps: 10, energy: 1 }).kg, 20);
+});

@@ -11,9 +11,9 @@ import { SPLITS, DAY_TYPES, splitById, splitFits } from '../data/splits.js';
 import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
-import { navHeader, wireHeader, toast, confirmSheet, button, sheet, sheetHead } from '../ui/components.js';
+import { weekStrip, navHeader, wireHeader, toast, confirmSheet, button, sheet, sheetHead } from '../ui/components.js';
 import { exTile } from './library.js';
-import { splitWeek, splitCard } from './quiz.js';
+import { splitCard } from './quiz.js';
 
 const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
@@ -30,8 +30,7 @@ function screen(section, body, { footer, sub } = {}) {
 
 const changed = (field, from, to) => { if (from !== to) track('settings_changed', { field, from, to }); };
 
-// One week strip for the app: A's splitWeek (quiz.js).
-export const weekStrip = (split, days) => splitWeek(split, days);
+export { weekStrip };
 
 // ---------- days ----------
 function daysSection(s) {
