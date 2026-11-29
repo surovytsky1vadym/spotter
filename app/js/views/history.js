@@ -83,6 +83,22 @@ export function recordTags(st) {
 }
 
 // Strava-like activity card. Reused by Home "Recent activity".
+const hash = str => { let x = 2166136261; for (const c of String(str)) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return x >>> 0; };
+
+// Generative cover, unique per workout: this session's muscle heat on the day-family gradient ("route map").
+export function actCover(rec) {
+  const fam = DAY_TYPES[rec.dayType]?.color || 'full';
+  const hv = hash(rec.wid);
+  const el = h('div', { class: `b-act-cover gen c-${fam}`, 'aria-hidden': 'true' },
+    h('span', { class: 'b-act-glow' }),
+    h('span', { class: 'b-act-fig' }, bodyMap({ heat: recordHeat(rec), view: 'both', size: 220 })),
+    h('span', { class: 'b-act-scrim' }));
+  el.style.setProperty('--gx', `${20 + (hv % 50)}%`);
+  el.style.setProperty('--gy', `${(hv >> 8) % 70}%`);
+  el.style.setProperty('--fx', `${-(hv >> 4) % 28}px`);
+  return el;
+}
+
 export function activityCard(rec, { state = load(), compact = false } = {}) {
   const st = recordStats(rec);
   const prs = newPRs(state, rec);
@@ -94,18 +110,17 @@ export function activityCard(rec, { state = load(), compact = false } = {}) {
     (prs.length ? `, ${prs.length} ${plural(prs.length, ['рекорд', 'рекорди', 'рекордів'])}` : '') + '.';
   return h('a', { class: `b-act${compact ? ' compact' : ''}`, href: `#/history/${rec.wid}`, 'aria-label': label,
     onclick: e => { e.preventDefault(); go(`#/history/${rec.wid}`); } },
-    h('div', { class: 'b-act-cover', 'aria-hidden': 'true' },
-      photo(dayPhoto(rec.dayType)),
-      h('span', { class: 'b-act-scrim' }),
-      h('span', { class: 'b-act-when' }, when),
+    actCover(rec),
+    h('div', { class: 'b-act-cover-text', 'aria-hidden': 'true' },
       prs.length > 0 && h('span', { class: 'b-pr-pill' }, icon('trophy', 14), `${prs.length} PR`),
-      h('span', { class: 'b-act-title' }, h('i', { class: `b-dot c-${DAY_TYPES[rec.dayType]?.color || 'full'}` }), dayTitle(rec.dayType))),
+      h('span', { class: 'b-act-tl' },
+        h('span', { class: 'b-act-when' }, when),
+        h('span', { class: 'b-act-title' }, h('i', { class: `b-dot c-${DAY_TYPES[rec.dayType]?.color || 'full'}` }), dayTitle(rec.dayType)))),
     h('div', { class: 'b-act-body', 'aria-hidden': 'true' },
       h('div', { class: 'b-act-stats' },
         stat('Час', String(st.minutes), 'хв'),
         stat('Обсяг', ...volParts(vol)),
-        stat('Підходи', String(st.sets), st.planned ? `/${st.planned}` : '')),
-      h('div', { class: 'b-act-map' }, bodyMap({ heat: recordHeat(rec), view: 'both', size: 76, mini: true }))),
+        stat('Підходи', String(st.sets), st.planned ? `/${st.planned}` : ''))),
     tags.length > 0 && h('div', { class: 'b-act-tags', 'aria-hidden': 'true' }, tags));
 }
 
