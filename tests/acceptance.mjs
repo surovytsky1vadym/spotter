@@ -58,8 +58,10 @@ const btn = (page, name) => page.getByRole('button', { name, exact: true });
 const footerBtn = page => page.locator('.footer-bar .btn');
 const openSheet = page => page.locator('.scrim:not(.leaving) .sheet');
 const texts = loc => loc.allInnerTexts().then(a => a.map(s => s.trim()));
+// Check-in notes on the workout screen ("Підходи зменшено: …"), without the sub-line and info notes.
+const noteTexts = page => texts(page.locator('main .note:not(.note-info) p:not(.note-sub)'));
 
-async function quiz(page, { goal = 'Набрати м’язову масу', level = 'Новачок', location = 'У залі', days = '3 дні', split = 'Усе тіло, 3 рази' } = {}) {
+async function quiz(page, { goal = 'Набрати м’язову масу', level = 'Тільки починаю', location = 'У залі', days = '3 дні', split = 'Усе тіло, 3 рази' } = {}) {
   await page.goto(BASE);
   // Start / consent button on the welcome screen (text has changed over time: "Почати" → "Погоджуюсь і починаю").
   await page.locator('.hero-actions a.btn-primary').click();
@@ -120,7 +122,7 @@ async function logAllSets(page, i, weight) {
   await openEx(page, i);
   const n = await page.locator('main .set-check').count();
   for (let j = 0; j < n; j++) {
-    if (weight != null) await page.fill(`#w-${j}`, String(weight));
+    if (weight != null && await page.locator(`#w-${j}`).count()) await page.fill(`#w-${j}`, String(weight)); // bodyweight: no input
     await page.locator('main .set-check').nth(j).click();
     await page.locator('main .set-check').nth(j).and(page.locator('.on')).waitFor({ timeout: T });
   }
@@ -216,7 +218,7 @@ const TESTS = [
     // Second path to "Create plan" without a goal: the in-memory quiz answers are lost on reload
     // (iOS kills backgrounded PWAs), but the URL keeps the user on a later step.
     await page.getByRole('radio', { name: /^Набрати/ }).click(); await footerBtn(page).click();
-    await page.getByRole('radio', { name: /^Новачок/ }).click(); await footerBtn(page).click();
+    await page.getByRole('radio', { name: /^Тільки починаю/ }).click(); await footerBtn(page).click();
     await page.getByRole('radio', { name: /^У залі/ }).click(); await footerBtn(page).click();
     await hashIs(page, /quiz\/4$/);
     await page.reload();
@@ -242,7 +244,7 @@ const TESTS = [
     const rows = await workoutRows(page);
     assert.deepEqual(rows.map(r => r.name), before, 'same 5 exercises as the plan');
     assert.deepEqual(rows.map(r => r.state), Array(5).fill('4×10'), 'each still 4 sets');
-    assert.equal(await page.locator('main .note').count(), 0, 'no "sets reduced" note');
+    assert.deepEqual(await noteTexts(page), [], 'no "sets reduced" note');
     assert.match(await page.locator('.workout-count').innerText(), /з 20 підходів/);
   }],
 
@@ -253,7 +255,7 @@ const TESTS = [
       const rows = await workoutRows(page);
       assert.equal(rows.length, 5);
       assert.deepEqual(rows.map(r => r.state), Array(5).fill('3×10'), `energy ${energy}: every exercise should show 3 sets`);
-      const notes = await texts(page.locator('main .note'));
+      const notes = await noteTexts(page);
       assert.deepEqual(notes, [MSG.lowEnergy], `energy ${energy}: notes ${JSON.stringify(notes)}`);
       await openEx(page, 0);
       assert.equal(await page.locator('main .set-row').count(), 3, 'exercise screen should have 3 set rows');
@@ -271,7 +273,7 @@ const TESTS = [
     const rows = await workoutRows(page);
     assert.equal(rows.length, 5);
     assert.deepEqual(rows.map(r => r.state), Array(5).fill('3×10'));
-    assert.deepEqual(await texts(page.locator('main .note')), [MSG.lowSleep]);
+    assert.deepEqual(await noteTexts(page), [MSG.lowSleep]);
     note('Sleep picker offers "≤4" as its lowest option (covers 4 h).');
   }],
 
@@ -614,12 +616,12 @@ const TESTS = [
     const rows = await workoutRows(p2);
     assert.deepEqual(rows.map(r => r.name), planned);
     assert.ok(!rows.some(r => /Минулого разу/.test(r.sub)), 'no "last time" weights');
-    assert.equal((await p2.locator('.callout-title').innerText()).trim(), MSG.noResults);
+    assert.ok((await p2.locator('main .callout').innerText()).includes(MSG.noResults), `workout shows "${MSG.noResults}"`);
     for (let i = 0; i < rows.length; i++) {
       const e = exNamed(rows[i].name);
       await openEx(p2, i);
       const vals = await p2.locator('main .set-row input[id^="w-"]').evaluateAll(els => els.map(x => x.value));
-      assert.deepEqual(vals, Array(4).fill(e.bw ? '0' : ''), `${e.name}: weights should be empty, got ${vals}`);
+      assert.deepEqual(vals, e.bw ? [] : Array(4).fill(''), `${e.name}: weights should be empty, got ${vals}`);
       await backToWorkout(p2);
     }
   }],
@@ -723,15 +725,15 @@ md.push('## Screens visited per test', '', ...ids.map(id => `- **${id}**: ${(res
 // Bug write-ups for known failures; only printed when that AC actually failed in this run.
 const BUGS = {
   'S1-NEG': `### BUG-1 (S1-NEG): a plan is created without a goal after the app reloads mid-quiz
-- **Steps:** fresh install → Почати → choose goal, level, location (quiz steps 1–3) → on step 4 reload the page (or iOS kills the backgrounded PWA and reopens it on the same URL) → finish steps 4–6 → pick any split → tap **Створити план**.
+- **Steps:** fresh install → «Погоджуюсь і починаю» → choose goal, level, location (quiz steps 1–3) → on step 4 reload the page (or iOS kills the backgrounded PWA and reopens it on the same URL) → finish steps 4–6 → pick any split → tap **Створити план**.
 - **Expected (S1-NEG):** no plan is created; "${MSG.goal}" is shown under the goal field.
-- **Actual:** a profile is saved with \`goal: null, level: null, location: null\` and the user lands on Today with a plan (gym exercises, 10 reps, "0 з null цього тижня"). The split step also reads "Твоїм null дням на тиждень". Opening the **Профіль** tab then throws \`TypeError: undefined is not an object (evaluating 'GOALS.find(g => g.id === s.profile.goal).label')\` and the tab does not render. The same happens when opening \`#/quiz/7\` directly.
-- **Suspect:** \`app/js/app.js:170\` — quiz answers live only in the in-memory \`quiz\` object, while the step lives in the URL; \`app/js/app.js:261-266\` (\`splitPicker\` → \`finish\`) writes \`s.profile\` without checking \`quiz.goal/level/location/days\`. Fix: in \`finish()\` (or in \`quizStep(n)\` for n > 1) redirect to the first unanswered step and show its error, e.g. no goal → \`#/quiz/1\` with "${MSG.goal}"; optionally persist the quiz draft.`,
+- **Actual:** a profile is saved with \`goal: null, level: null, location: null\` and the user lands on Today with a plan (gym exercises, 10 reps, "0 з null цього тижня"). The split step also reads "Твоїм null дням на тиждень". Opening the **Профіль** tab then throws \`TypeError: undefined is not an object (evaluating 'GOALS.find(g => g.id === s.profile.goal).label')\` (\`app/js/app.js:880\`) and the tab does not render. The same happens when opening \`#/quiz/7\` directly.
+- **Suspect:** \`app/js/app.js:197\` — quiz answers live only in the in-memory \`quiz\` object, while the step lives in the URL; \`app/js/app.js:288-293\` (\`splitPicker\` → \`finish\`) writes \`s.profile\` without checking \`quiz.goal/level/location/days\`. Fix: in \`finish()\` (or in \`quizStep(n)\` for n > 1) redirect to the first unanswered step and show its error, e.g. no goal → \`#/quiz/1\` with "${MSG.goal}"; optionally persist the quiz draft.`,
   'S5-NEG': `### BUG-2 (S5-NEG): an invalid weight is silently dropped on Save instead of blocking it
 - **Steps:** gym plan → check-in → log all sets of all 5 exercises with 30 kg → open exercise 3 → set 4: un-tick ✓, type \`-10\` (or letters), tap ✓ (inline error shows, set stays un-ticked) → back → tap **Зберегти тренування**.
 - **Expected (S5-NEG):** nothing is saved; "${MSG.weight}" is shown.
 - **Actual:** the workout is saved and the Done screen opens; set 4 with "-10" is simply left out of History, no message on Save. (Validation on Save works only for sets that are already ticked ✓ — editing a ticked set's weight to -10/letters is correctly blocked.)
-- **Suspect:** \`app/js/app.js:523-524\` in \`saveWorkout()\` — \`if (!l.done) continue;\` skips every un-ticked set, so a non-empty invalid weight in an un-ticked set never reaches \`parseWeight\`. Fix: validate any set whose weight field is non-empty (\`String(l.w).trim() !== ''\`), ticked or not, and on error route to it with the inline message (as the ticked case already does at lines 525-530).`,
+- **Suspect:** \`saveWorkout()\` (round-1 build, \`app/js/app.js:523-524\`) — \`if (!l.done) continue;\` skips every un-ticked set, so a non-empty invalid weight in an un-ticked set never reaches \`parseWeight\`. Fix: validate any set whose weight field is non-empty (\`String(l.w).trim() !== ''\`), ticked or not, and on error route to it with the inline message (as the ticked case already does at lines 525-530).`,
 };
 const failed = ids.filter(id => results[id].runs.ip15 && !results[id].runs.ip15.ok);
 md.push('## Bugs found', '');
@@ -739,6 +741,7 @@ if (!failed.length) md.push('None in this run.', '');
 for (const id of failed) md.push(BUGS[id] || `### ${id}: unexpected failure\n- ${results[id].runs.ip15.err}`, '');
 md.push(`## Spec notes: where the app meets an AC differently from the literal wording
 
+- **Fixed during this test cycle.** Round 1 found that in S5-NEG an invalid weight typed into an un-ticked set was silently dropped on Save (\`saveWorkout\` skipped un-ticked sets). The round-2 build validates every non-empty weight, and S5-NEG case (b) now passes. BUG-2 is written up again only if this regresses.
 - **AC count.** The task brief says 19 criteria; Step 3 of Team6_A4.pdf actually has **22** rows (S1: 3, S2: 5, S3: 3, S4: 3, S5: 4, S6: 4). All 22 are tested.
 - **S1-NEG.** "Створити план" is on quiz step 7; the goal is asked on step 1, so the block happens on step 1's "Далі" (message under the goal options). Literal path covered by BUG-1.
 - **S2-EDGE-SLEEP.** The sleep picker's lowest option is "≤4", used for "4 h".
@@ -746,7 +749,7 @@ md.push(`## Spec notes: where the app meets an AC differently from the literal w
 - **S4-HAPPY / S4-EDGE.** "Another legs exercise": the app swaps within the same muscle (quads → quads), which is stricter. Swapping with reason "Болить" also adds Squat to the profile's "painful" list, so it is left out of later plans.
 - **S4-NEG.** The app asks for a reason first ("Чому замінюємо?"), so the message appears after 2 taps, not on the "Quick Swap" tap. "Removed" means the exercise is marked "Пропущено" and its sets no longer count; it stays in the list. If the user taps "Залишити вправу", it is kept.
 - **S5-EDGE.** History shows all 5 rows: 4 with sets and 1 tagged "Пропущено" with no sets. The list row says "4 вправи · Пропущено 1".
-- **S6-HAPPY.** Pre-fill is the weight of the **last logged set** of that exercise in the most recent saved workout (\`app.js:557\`).
+- **S6-HAPPY.** Pre-fill is the weight of the **last logged set** of that exercise in the most recent saved workout (\`app.js:598\`).
 - **S6-NEG (can't be met as designed).** An unsaved Workout 1 is not discarded when the app closes. On reopen, Today offers to resume it ("Тренування триває") and hides "Почати тренування", so Workout 2 can only open after "Скасувати тренування". After that, every THEN condition holds: no pre-filled weights, "${MSG.noResults}" shown, and the plan matches the goal/level/location plan.
 `);
 if (!only) {

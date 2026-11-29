@@ -1,0 +1,10 @@
+import { webkit, devices } from 'playwright';
+const b = await webkit.launch(); const c = await b.newContext(devices['iPhone 15']); const p = await c.newPage();
+await p.goto('http://127.0.0.1:8765/#/quiz/7'); await p.waitForTimeout(500);
+console.log('direct #/quiz/7 →', p.url().split('#')[1], '|', await p.locator('.field-error').textContent().catch(() => '-'));
+await p.locator('button', { hasText: 'Набрати' }).click(); await p.locator('button', { hasText: 'Далі' }).click();
+await p.reload(); await p.waitForTimeout(500);
+console.log('after reload →', p.url().split('#')[1], 'level step shown:', await p.locator('h2.q-title').textContent());
+await p.goto('http://127.0.0.1:8765/#/quiz/1'); await p.waitForTimeout(300);
+console.log('goal kept:', await p.locator('.choice.on').count());
+await b.close();

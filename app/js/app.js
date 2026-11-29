@@ -194,15 +194,24 @@ function sanitize(st) {
 
 // ---------- quiz ----------
 
+// Quiz answers survive a reload (sessionStorage), so a refresh mid-quiz never yields a plan without a goal.
+const QUIZ_KEY = 'spotter.quiz';
 const quiz = { goal: null, level: null, location: null, days: null, injuries: [], nick: '', split: null };
+try { Object.assign(quiz, JSON.parse(sessionStorage.getItem(QUIZ_KEY) || '{}')); } catch {}
+const keepQuiz = () => { try { sessionStorage.setItem(QUIZ_KEY, JSON.stringify(quiz)); } catch {} };
+// First step whose answer is still missing.
+const QUIZ_NEEDS = [['goal', 'Спершу обери мету'], ['level', 'Обери свій досвід'], ['location', 'Обери, де тренуєшся'], ['days', 'Обери кількість днів']];
+const firstMissing = () => QUIZ_NEEDS.findIndex(([k]) => !quiz[k]);
 const QUIZ_STEPS = 7;
 let quizError = null;
 
 function quizStep(n) {
   if (s.profile) return go('#/today');
+  const miss = firstMissing();
+  if (miss !== -1 && n > miss + 1) { quizError = QUIZ_NEEDS[miss][1]; return go(`#/quiz/${miss + 1}`); }
   const err = quizError; quizError = null;
   const next = () => go(`#/quiz/${n + 1}`);
-  const rerender = () => route();
+  const rerender = () => { keepQuiz(); route(); };
   const need = (ok, msg) => () => { if (ok()) next(); else { quizError = msg; rerender(); } };
 
   let title, sub, content, action;
@@ -245,7 +254,7 @@ function quizStep(n) {
     title = 'Як до тебе звертатися?'; sub = 'Ім’я або нікнейм. Команда бачить його лише поруч з анонімним кодом.';
     const input = h('input', { class: 'input', id: 'nick', name: 'nickname', autocomplete: 'nickname', maxlength: 24, spellcheck: 'false',
       placeholder: 'Наприклад, Джеймс…', value: quiz.nick, oninput: e => {
-        quiz.nick = e.target.value;
+        quiz.nick = e.target.value; keepQuiz();
         const btn = document.querySelector('.footer-bar .btn');
         if (btn) btn.textContent = quiz.nick.trim() ? 'Далі' : 'Пропустити';
       } });
@@ -272,7 +281,7 @@ function quizStep(n) {
 function splitPicker(mode, err) {
   const days = mode === 'quiz' ? quiz.days : s.settings.days;
   const selected = mode === 'quiz' ? quiz.split : (splitPicker.pending ?? s.settings.split);
-  const pickId = id => { if (mode === 'quiz') quiz.split = id; else splitPicker.pending = id; route(); };
+  const pickId = id => { if (mode === 'quiz') { quiz.split = id; keepQuiz(); } else splitPicker.pending = id; route(); };
   const groups = {};
   for (const sp of SPLITS) (groups[sp.days.length] ||= []).push(sp);
   const order = Object.keys(groups).map(Number).sort((a, b) => (a === days ? -1 : b === days ? 1 : a - b));
@@ -288,6 +297,7 @@ function splitPicker(mode, err) {
   const finish = () => {
     const id = mode === 'quiz' ? quiz.split : splitPicker.pending;
     if (!id) { if (mode === 'quiz') { quizError = 'Обери спліт'; route(); } return; }
+    if (mode === 'quiz' && firstMissing() !== -1) { const m = firstMissing(); quizError = QUIZ_NEEDS[m][1]; go(`#/quiz/${m + 1}`); return; }
     const sp = splitById(id);
     if (mode === 'quiz') {
       s.profile = { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries] };
@@ -295,6 +305,7 @@ function splitPicker(mode, err) {
       s.settings = { days: quiz.days, split: id };
       s.rotation = 0;
       save();
+      try { sessionStorage.removeItem(QUIZ_KEY); } catch {}
       track('quiz_completed', { ...s.profile, nick: s.nick });
       track('split_chosen', { split: id, splitDays: sp.days.length, userDays: quiz.days, fits: splitFits(sp, quiz.days), first: true });
       flush({ backup: true });
@@ -949,6 +960,7 @@ async function startOver() {
   await flush();
   s = reset();
   Object.assign(quiz, { goal: null, level: null, location: null, days: null, injuries: [], nick: '', split: null, _noneTapped: false });
+  try { sessionStorage.removeItem(QUIZ_KEY); } catch {}
   go('#/welcome');
 }
 
