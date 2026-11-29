@@ -14,6 +14,7 @@ Next steps (in order): critique-v2 items 1, 12, 4, 2, 5, 6, 7, 9/19 (A) and 22, 
 - One builder at a time (max two), short briefs pointing to exact critique-v2 items.
 - Screenshots: only changed screens, iPhone 15 dark, deviceScaleFactor 1; light mode once at the end. Prefer automated overflow/console checks.
 - Commits: NO `Co-Authored-By: Claude` (or any Claude/AI attribution) lines in commit messages or PR bodies (owner rule 2026-11-29).
+- Dev hub (private, team-only): after every commit/batch run `node tools/devhub.mjs` and republish ~/spotter-devhub/index.html to https://claude.ai/artifact/AAYC9k9dxLkWgSScqVryWM (same URL; output stays outside the public repo).
 - One acceptance run per batch. At ~80% of the usage limit: commit, update this file, stop.
 - Sessions: 1) items 1, 2, 4  2) items 5, 6, 7, 12, 9/19  3) items 3, 8, 11, 10 + acceptance + MORNING.md refresh.
 

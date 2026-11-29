@@ -42,6 +42,8 @@ export function previewView() {
   const notes = w.notes.length > 0 && h('div', { class: 'note' }, h('span', { class: 'note-ic' }, icon(w.checkin.energy <= 2 ? 'bolt' : 'moon', 18)),
     h('div', { class: 'min0' }, w.notes.map(n => h('p', { class: 'note-text' }, n)), h('p', { class: 'note-sub' }, 'Сьогодні по 3 підходи замість 4, вага та сама.')));
   const info = (w.info || []).map(n => h('p', { class: 'note note-info' }, h('span', { class: 'note-ic' }, icon('info', 18)), h('span', { class: 'note-text' }, n)));
+  const adapt = (w.adapt || []).length > 0 && h('div', { class: 'note note-info note-adapt' }, h('span', { class: 'note-ic' }, icon('sparkle', 18)),
+    h('div', { class: 'min0' }, h('p', { class: 'note-sub adapt-h' }, 'Що змінено під тебе'), w.adapt.map(n => h('p', { class: 'note-text adapt-line' }, n))));
   const swaps = w.exercises.filter(x => x.swappedFrom && x.swapReason === 'pain' && !w.began);
 
   const elapsed = h('span', { class: 'num' }, began ? clock((Date.now() - new Date(w.began || w.startedAt)) / 1000) : `~${estMinutes(live, s.settings.restSec)}`);
@@ -60,8 +62,8 @@ export function previewView() {
           h('span', { class: 'pv-stat workout-count' }, h('span', { class: 'pv-stat-v display num' }, String(done)), h('span', { class: 'pv-stat-l' }, ` з ${total} підходів`)),
           h('span', { class: 'pv-stat' }, h('span', { class: 'pv-stat-v display num pv-time' }, elapsed), h('span', { class: 'pv-stat-l' }, began ? 'минуло' : 'хвилин'))))),
     h('div', { class: 'page pv-page' },
-      (notes || info.length || !hasMemory || swaps.length) ? h('div', { class: 'stack' },
-        notes, info,
+      (notes || adapt || info.length || !hasMemory || swaps.length) ? h('div', { class: 'stack' },
+        notes, adapt, info,
         swaps.map(x => h('p', { class: 'note note-info note-swap' }, h('span', { class: 'note-ic' }, icon('swap', 18)), h('span', { class: 'note-text' }, `${exName(x.swappedFrom)} болить — замість неї ${exName(x.id)}`))),
         !hasMemory && h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('sparkle', 18)), h('p', {},
           h('strong', {}, 'Ще немає збережених результатів. '), 'План складено за твоєю метою, рівнем і обладнанням. Ваги запам’ятаються після цього тренування.'))) : null,

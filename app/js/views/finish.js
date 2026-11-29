@@ -9,9 +9,16 @@ import { fmtKg, fmtDate, plural, fmtInt, volParts } from '../core/format.js';
 import { countUp, confetti, stagger, haptic } from '../core/motion.js';
 import { FAMILY_COLOR } from '../data/labels.js';
 import { splitById } from '../data/splits.js';
-import { exName, dayTitle, dayColor } from '../domain/plan.js';
+import { exName, dayTitle, dayColor, dayLabel } from '../domain/plan.js';
 
 const progress = await import('../domain/progress.js').catch(() => null);
+
+// Three tints of one family colour (no rainbow).
+function tints(hex) {
+  const n = parseInt(hex.slice(1), 16); const c = [n >> 16 & 255, n >> 8 & 255, n & 255];
+  const mix = (t, k) => '#' + c.map(v => Math.round(v + (t - v) * k).toString(16).padStart(2, '0')).join('');
+  return [hex, mix(255, .35), mix(0, .3)];
+}
 
 const FIT = ['Зовсім ні', 'Так собі', 'Нормально', 'Добре', 'Ідеально'];
 
@@ -29,16 +36,13 @@ export function finishView(wid) {
   const fam = dayColor(rec.dayType);
   const color = FAMILY_COLOR[fam];
 
-  const stat = (label, value, fmt, unit) => {
-    const v = h('span', { class: 'fin-v display num' }, fmt(value));
-    return { el: h('div', { class: 'fin-stat' }, h('span', { class: 'fin-l' }, label), h('span', { class: 'fin-vrow' }, v, unit && h('span', { class: 'fin-u' }, unit))), v, value, fmt };
-  };
-  const stats = [
-    stat('Час', rec.durationMin, n => fmtInt(n), 'хв'),
-    stat('Обсяг', volume, n => volParts(n)[0], volParts(volume)[1]),
-    stat('Підходи', sets, n => fmtInt(n), `/ ${planned}`),
-    stat('Рекорди', prs.length, n => fmtInt(n), prs.length ? 'PR' : ''),
-  ];
+  // Previous session of the same day type (for the delta and the "first of its kind" line).
+  const prevSame = [...s.history].filter(r => r.dayType === rec.dayType && r.wid !== rec.wid && new Date(r.date) < new Date(rec.date)).pop();
+  const prevVol = prevSame ? Math.round(prevSame.exercises.filter(x => !x.skipped).reduce((a, x) => a + x.sets.reduce((b, st) => b + st.w * st.r, 0), 0)) : 0;
+  const delta = prevVol > 0 ? Math.round((volume / prevVol - 1) * 100) : null;
+  const dayName = dayLabel(rec.dayType);
+  const vv = h('span', { class: 'fin-hero-num display num' }, volParts(volume)[0]);
+  const meta = `${rec.durationMin} хв · ${sets}/${planned} підходів · ${prs.length} ${plural(prs.length, ['рекорд', 'рекорди', 'рекордів'])}`;
 
   const rate = h('div', { class: 'rate', role: 'radiogroup', 'aria-labelledby': 'rate-label' },
     [1, 2, 3, 4, 5].map(v => h('button', { type: 'button', class: 'rate-btn', role: 'radio', 'aria-checked': String(rec.fit === v), 'aria-label': `${v} з 5`,
@@ -50,17 +54,25 @@ export function finishView(wid) {
       } }, h('span', { class: 'display num' }, String(v)))));
   const rateLabel = h('p', { class: 'rate-now' }, rec.fit ? FIT[rec.fit - 1] : '');
 
+  const data = { volume, sets, planned, prs: prs.length };
+  const thumbImg = h('img', { class: 'share-thumb-img', alt: 'Картка з підсумком тренування', width: 90, height: 160 });
+  const thumb = h('button', { type: 'button', class: 'share-thumb', 'aria-label': 'Поділитися карткою', onclick: () => shareCard(rec, data) }, thumbImg);
   const canvas = h('canvas', { class: 'fin-confetti', 'aria-hidden': 'true' });
   const node = h('div', { class: `finish c-${fam}` },
     h('div', { class: 'fin-hero' },
       canvas,
       h('div', { class: 'fin-glow', 'aria-hidden': 'true' }),
-      h('div', { class: 'fin-bar' }, barbell({ planned: Math.min(planned, 4), done: Math.round((sets / Math.max(planned, 1)) * Math.min(planned, 4)), color, colors: ['#FF5A5F', '#A78BFA', '#FFB020', '#34D399'], width: 300 })),
+      h('div', { class: 'fin-bar' }, barbell({ planned: Math.min(planned, 4), done: Math.round((sets / Math.max(planned, 1)) * Math.min(planned, 4)), color, colors: tints(color), width: 300 })),
       h('p', { class: 'kicker accent-text' }, `${dayTitle(rec.dayType)} · ${fmtDate(rec.date)}`),
-      h('h1', { class: 'display fin-title' }, 'Workout', h('br'), 'saved'),
+      h('h1', { class: 'display fin-title' }, 'Збережено'),
+      h('div', { class: 'fin-hero-vol' }, vv, h('span', { class: 'fin-hero-unit' }, volParts(volume)[1])),
+      delta != null && h('p', { class: 'fin-delta' + (delta < 0 ? ' neg' : '') }, `${delta >= 0 ? '+' : '−'}${Math.abs(delta)}% до минулого ${dayName}`),
+      h('p', { class: 'fin-meta num' }, meta),
+      !prs.length && !prevSame && h('p', { class: 'fin-first' }, `Перший ${dayName} записано. Наступного разу тут будуть рекорди`),
       h('p', { class: 'done-line sr' }, `${sets} з ${planned} підходів`)),
     h('div', { class: 'page fin-page' },
-      h('div', { class: 'fin-grid' }, stats.map(x => x.el)),
+      (rec.adapt || []).length > 0 && h('div', { class: 'note note-info note-adapt' }, h('span', { class: 'note-ic' }, icon('sparkle', 18)),
+        h('div', { class: 'min0' }, h('p', { class: 'note-sub adapt-h' }, 'Що було змінено під тебе'), rec.adapt.map(n => h('p', { class: 'note-text adapt-line' }, n)))),
       prs.length > 0 && h('section', { class: 'sect' }, h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Нові рекорди')),
         h('div', { class: 'pr-list' }, prs.map(p => h('div', { class: 'pr-card' },
           h('span', { class: 'pr-ic' }, icon('trophy', 20)),
@@ -71,10 +83,11 @@ export function finishView(wid) {
           h('span', { class: 'num mem-w' }, `${fmtKg(x.sets[x.sets.length - 1].w)} кг`))))),
       h('section', { class: 'card rate-card' },
         h('h2', { class: 'card-title', id: 'rate-label' }, 'Наскільки тренування тобі підійшло?'),
-        rate, h('div', { class: 'rate-scale', 'aria-hidden': 'true' }, h('span', {}, FIT[0]), rateLabel, h('span', {}, FIT[4]))),
+        rate, rateLabel),
       h('section', { class: 'card share-card' },
-        h('div', { class: 'min0' }, h('h2', { class: 'card-title' }, 'Поділись результатом'), h('p', { class: 'help' }, 'Картка з підсумком — для сторіз або друзів.')),
-        button('Поділитися', { variant: 'secondary', icon: 'share', onClick: () => shareCard(rec, { volume, sets, planned, prs: prs.length }) }))));
+        h('div', { class: 'min0 grow' }, h('h2', { class: 'card-title' }, 'Поділись результатом'), h('p', { class: 'help' }, 'Картка з підсумком — для сторіз або друзів.'),
+          button('Поділитися', { variant: 'secondary', icon: 'share', onClick: () => shareCard(rec, data) })),
+        thumb)));
 
   const footer = h('a', { class: 'btn btn-primary btn-lg', href: '#/home', onclick: e => { e.preventDefault(); go('#/home', { dir: 'down', replace: true }); } }, h('span', { class: 'btn-label' }, 'Готово'));
   let stop = () => {};
@@ -83,7 +96,8 @@ export function finishView(wid) {
     onMount: el => {
       haptic([30, 60, 30]);
       requestAnimationFrame(() => { stop = confetti(canvas); });
-      stats.forEach((x, k) => countUp(x.v, x.value, { fmt: x.fmt, delay: 250 + k * 120, dur: 1100 }));
+      countUp(vv, volume, { fmt: n => volParts(n)[0], delay: 250, dur: 1100 });
+      renderCard(rec, data).then(b => { if (b) thumbImg.src = URL.createObjectURL(b); }).catch(() => { thumb.hidden = true; });
       stagger(el.querySelectorAll('.fin-page > *'), { step: 80, delay: 200, y: 18, dur: 560 });
     },
     onLeave: () => stop(),
@@ -92,7 +106,7 @@ export function finishView(wid) {
 
 // ---------- share card (canvas 1080×1350) ----------
 async function renderCard(rec, { volume, sets, planned, prs }) {
-  const W = 1080, H = 1350;
+  const W = 1080, H = 1920, dy = H - 1350;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
   const color = FAMILY_COLOR[dayColor(rec.dayType)];
@@ -102,7 +116,7 @@ async function renderCard(rec, { volume, sets, planned, prs }) {
     const img = new Image(); img.src = p.src;
     try {
       await img.decode();
-      const r = Math.max(W / img.width, (H * .72) / img.height);
+      const r = Math.max(W / img.width, (H * .62) / img.height);
       const iw = img.width * r, ih = img.height * r;
       g.drawImage(img, (W - iw) / 2, 0, iw, ih);
     } catch {}
@@ -114,12 +128,12 @@ async function renderCard(rec, { volume, sets, planned, prs }) {
   g.fillStyle = '#FF5A1F'; g.font = 'italic 900 64px "Sofia Sans Extra Condensed", sans-serif'; g.textBaseline = 'alphabetic';
   g.fillText('SPOTTER', 72, 120);
   g.fillStyle = color; g.font = '700 34px -apple-system, Manrope, sans-serif';
-  g.fillText(fmtDate(rec.date, { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase(), 72, 760);
+  g.fillText(fmtDate(rec.date, { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase(), 72, 760 + dy);
   g.fillStyle = '#F5F5F4'; g.font = 'italic 900 190px "Sofia Sans Extra Condensed", sans-serif';
-  g.fillText(dayTitle(rec.dayType).toUpperCase(), 64, 930);
+  g.fillText(dayTitle(rec.dayType).toUpperCase(), 64, 930 + dy);
   const cells = [['Час', `${rec.durationMin}`, 'хв'], ['Обсяг', volParts(volume)[0], volParts(volume)[1]], ['Підходи', `${sets}/${planned}`, ''], ['Рекорди', `${prs}`, 'PR']];
   cells.forEach(([l, v, u], k) => {
-    const x = 72 + (k % 2) * 480, y = 1050 + Math.floor(k / 2) * 150;
+    const x = 72 + (k % 2) * 480, y = 1050 + dy + Math.floor(k / 2) * 150;
     g.fillStyle = '#A1A1AA'; g.font = '700 28px -apple-system, Manrope, sans-serif'; g.fillText(l, x, y);
     g.fillStyle = '#F5F5F4'; g.font = 'italic 900 96px "Sofia Sans Extra Condensed", sans-serif'; g.fillText(v, x, y + 92);
     const vw = g.measureText(v).width;

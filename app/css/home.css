@@ -58,3 +58,16 @@
   .wk-rings { width: 112px; height: 112px; }
   .week-card { gap: var(--s4); }
 }
+
+/* Done today */
+.hero-done .hero-top { justify-content: space-between; align-items: flex-start; }
+.hero-done .cover { filter: grayscale(1); }
+.done-badge { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-grad, var(--accent)); color: var(--accent-ink); }
+.hero-done { min-height: 380px; }
+.hero-done-meta { font-size: var(--fs-15); font-weight: 600; color: rgba(255,255,255,.9); margin-bottom: var(--s2); }
+.done-wrap { display: flex; flex-direction: column; gap: var(--s3); }
+.next-row, .week-recap { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); font-size: var(--fs-15); font-weight: 600; }
+.next-ic { color: var(--accent-text); display: grid; flex: none; }
+.week-recap p { margin: 0; }
+.adapt-line { font-weight: 600; }
+.next-row { width: 100%; text-align: left; margin-top: 0; color: var(--text); }

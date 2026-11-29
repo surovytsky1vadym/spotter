@@ -701,13 +701,23 @@ const RUNS = [
   { key: 'seL', label: 'iPhone SE 375×667 light', dev: SE, scheme: 'light', layout: true },
   { key: 'seD', label: 'iPhone SE 375×667 dark', dev: SE, scheme: 'dark', layout: true },
 ];
-const only = process.argv[2] ? new RegExp(process.argv[2]) : null;
-const runKeys = process.env.RUNS ? process.env.RUNS.split(',') : null;
+// Filters: --only S3,S5-NEG (exact id, or id prefix before a "-": S3 matches S3-*)  --viewport ip15,seL,seD
+// (legacy: first positional arg as a regex, RUNS=ip15,seL env).
+const argv = process.argv.slice(2);
+const flag = n => { const i = argv.findIndex(a => a === n || a.startsWith(n + '=')); if (i < 0) return null; return argv[i].includes('=') ? argv[i].split('=').slice(1).join('=') : argv[i + 1]; };
+const onlyList = flag('--only')?.split(',').map(x => x.trim()).filter(Boolean) ?? null;
+const legacy = !onlyList && argv[0] && !argv[0].startsWith('--') ? new RegExp(argv[0]) : null;
+const only = onlyList ? { test: id => onlyList.some(o => id === o || id.startsWith(o + '-')) } : legacy;
+const runKeys = flag('--viewport')?.split(',').map(x => x.trim()).filter(Boolean) ?? (process.env.RUNS ? process.env.RUNS.split(',') : null);
+for (const k of runKeys || []) if (!RUNS.some(r => r.key === k)) { console.error(`unknown viewport "${k}" (use ip15|seL|seD)`); process.exit(2); }
+for (const o of onlyList || []) if (!TESTS.some(t => t[0] === o || t[0].startsWith(o + '-'))) { console.error(`no AC matches "${o}"`); process.exit(2); }
+const filtered = !!(only || runKeys);
+if (filtered) console.log(`*** FILTERED RUN (only=${onlyList ? onlyList.join(',') : legacy || 'all'}, viewport=${runKeys ? runKeys.join(',') : 'all'}) - writes docs/test-results-partial.md, not the full report ***`);
+const tAll = Date.now();
 
-const browser = await webkit.launch();
 const results = {}; // id -> { title, runs: {key: {ok, err, notes, screens, overflow}} }
 
-async function runOne(run, [id, title, fn]) {
+async function runOne(browser, run, [id, title, fn]) {
   const context = await browser.newContext({ ...run.dev, colorScheme: run.scheme, serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' });
   context.setDefaultTimeout(T);
   const layout = [];
@@ -736,19 +746,29 @@ async function runOne(run, [id, title, fn]) {
   return { ok, err, notes, screens: [...screens], overflow: [...new Set(overflow)], darkOk, ms: Date.now() - t0 };
 }
 
-for (const run of RUNS) {
-  if (runKeys && !runKeys.includes(run.key)) continue;
-  console.log(`\n=== ${run.label} ===`);
-  for (const test of TESTS) {
-    if (only && !only.test(test[0])) continue;
-    const r = await runOne(run, test);
-    (results[test[0]] ||= { title: test[1], runs: {} }).runs[run.key] = r;
-    const layoutOk = !run.layout || (r.overflow.length === 0 && r.darkOk);
-    console.log(`${r.ok ? 'PASS' : 'FAIL'}${run.layout ? (layoutOk ? ' layout-ok' : ' LAYOUT-FAIL') : ''}  ${test[0].padEnd(15)} ${(r.ms / 1000).toFixed(1)}s  ${r.ok ? '' : r.err}`);
-    if (run.layout && !layoutOk) console.log('    overflow: ' + (r.overflow.join('; ') || 'dark scheme not applied'));
-  }
-}
-await browser.close();
+// The viewport runs are independent (fresh context per test, own browser), so run them in parallel;
+// each run's log is buffered and printed in order once all are done.
+const active = RUNS.filter(r => !runKeys || runKeys.includes(r.key));
+const logs = await Promise.all(active.map(async run => {
+  const out = [`\n=== ${run.label} ===`];
+  const browser = await webkit.launch();
+  try {
+    for (const test of TESTS) {
+      if (only && !only.test(test[0])) continue;
+      const r = await runOne(browser, run, test);
+      (results[test[0]] ||= { title: test[1], runs: {} }).runs[run.key] = r;
+      const layoutOk = !run.layout || (r.overflow.length === 0 && r.darkOk);
+      out.push(`${r.ok ? 'PASS' : 'FAIL'}${run.layout ? (layoutOk ? ' layout-ok' : ' LAYOUT-FAIL') : ''}  ${test[0].padEnd(15)} ${(r.ms / 1000).toFixed(1)}s  ${r.ok ? '' : r.err}`);
+      if (run.layout && !layoutOk) out.push('    overflow: ' + (r.overflow.join('; ') || 'dark scheme not applied'));
+    }
+  } finally { await browser.close(); }
+  return out.join('\n');
+}));
+console.log(logs.join('\n'));
+// restore TESTS order for the report (parallel runs may have inserted ids in different order)
+for (const id of Object.keys(results)) { const r = results[id]; delete results[id]; results[id] = r; }
+{ const ordered = {}; for (const t of TESTS) if (results[t[0]]) ordered[t[0]] = results[t[0]]; for (const k of Object.keys(results)) delete results[k]; Object.assign(results, ordered); }
+console.log(`\nwall time ${((Date.now() - tAll) / 1000).toFixed(0)}s`);
 
 // ---------- report ----------
 const ids = Object.keys(results);
@@ -807,8 +827,8 @@ md.push(`## Spec notes: where the app meets an AC differently from the literal w
 - **S6-HAPPY.** Pre-fill is the weight of the **last logged set** of that exercise in the most recent saved workout (\`app.js:598\`).
 - **S6-NEG (can't be met as designed).** An unsaved Workout 1 is not discarded when the app closes. On reopen, Today offers to resume it ("Тренування триває") and hides "Почати тренування", so Workout 2 can only open after "Скасувати тренування". After that, every THEN condition holds: no pre-filled weights, "${MSG.noResults}" shown, and the plan matches the goal/level/location plan.
 `);
-if (!only) {
-  fs.mkdirSync(ROOT + 'docs', { recursive: true });
-  fs.writeFileSync(ROOT + 'docs/test-results.md', md.join('\n'));
-  console.log('wrote docs/test-results.md');
-}
+fs.mkdirSync(ROOT + 'docs', { recursive: true });
+const outName = filtered ? 'docs/test-results-partial.md' : 'docs/test-results.md';
+if (filtered) md.splice(1, 0, '', '> **FILTERED RUN - partial results, not the full report.**');
+fs.writeFileSync(ROOT + outName, md.join('\n'));
+console.log('wrote ' + outName + (filtered ? ' (filtered run; full report untouched)' : ''));

@@ -37,6 +37,29 @@ export function shortNote(n) {
   return `${why} ${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} замість 5.`;
 }
 
+// One line per adaptation: injuries (what left the plan and what replaced it) and check-in cuts.
+export function adaptationLines(where = defaultWhere(), dayType = nextDayType(), ci = null) {
+  const s = S(); const lines = [];
+  const inj = s.profile?.injuries || [];
+  if (inj.length && dayType) {
+    const ctx = ctxFor(where);
+    const base = buildDay(dayType, { ...ctx, injuries: [] }, s.profile.goal).map(x => x.id);
+    const act = buildDay(dayType, ctx, s.profile.goal).map(x => x.id);
+    const removed = base.filter(id => !act.includes(id));
+    const added = act.filter(id => !base.includes(id));
+    removed.forEach((id, i) => {
+      const hit = (exById(id)?.loads || []).find(a => inj.includes(a)) || inj[0];
+      const label = AREAS.find(a => a.id === hit)?.label || '';
+      lines.push(added[i] ? `${label}: ${exName(id)} → ${exName(added[i])}` : `${label}: без ${exName(id)}`);
+    });
+  }
+  if (ci) {
+    if (ci.sleep != null && ci.sleep < 5) lines.push(`Сон < 5 год: ${ci.sets} підходи`);
+    if (ci.energy != null && ci.energy <= 2) lines.push(`Мало енергії: ${ci.sets} підходи`);
+  }
+  return lines;
+}
+
 export function slotFor(id, muscle, sets, reps) {
   const s = S();
   const e = exById(id);
@@ -54,9 +77,10 @@ export function startWorkout(ci) {
   const ctx = ctxFor(where);
   const plan = buildDay(dayType, ctx, s.profile.goal);
   const { sets, notes } = checkinRules(ci);
+  const adapt = adaptationLines(where, dayType, { sleep: ci.sleep, energy: ci.energy, sets });
   const wid = 'W' + Date.now().toString(36);
   const workout = { wid, startedAt: new Date().toISOString(), split: s.settings.split, dayType, where, sets, notes,
-    checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, exercises: [], began: null };
+    checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, adapt, exercises: [], began: null };
   workout.exercises = plan.map(x => slotFor(x.id, x.muscle, sets, x.reps));
   if (plan.length < 5) (workout.info ||= []).push(shortNote(plan.length));
   // Replace exercises flagged painful at check-in with another one for the same muscle.
@@ -142,7 +166,7 @@ export function commitWorkout() {
   untouchedSlots(w).forEach(x => { x.skipped = true; });
   const now = new Date();
   const record = {
-    wid: w.wid, date: now.toISOString(), startedAt: w.startedAt, split: w.split, dayType: w.dayType, where: w.where, checkin: w.checkin, notes: w.notes,
+    wid: w.wid, date: now.toISOString(), startedAt: w.startedAt, split: w.split, dayType: w.dayType, where: w.where, checkin: w.checkin, notes: w.notes, adapt: w.adapt || [],
     durationMin: Math.max(1, Math.round((now - new Date(w.began || w.startedAt)) / 60000)),
     planned: w.exercises.reduce((a, x) => a + x.sets, 0),
     exercises: w.exercises.map(x => ({

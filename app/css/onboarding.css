@@ -171,3 +171,6 @@
 .reveal-ex-row .min0 { overflow: hidden; text-overflow: ellipsis; }
 .reveal-thumb { width: 28px; height: 28px; border-radius: 8px; }
 .reveal-meta { font-size: var(--fs-13); color: rgba(255,255,255,.65); margin-top: var(--s2); }
+
+.reveal-echo { font-size: var(--fs-15); font-weight: 700; color: var(--accent-text); }
+.reveal-adapt { list-style: none; margin: 0; padding: 0 var(--gutter); display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-13); font-weight: 600; color: var(--text-2); }

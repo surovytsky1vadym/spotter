@@ -11,7 +11,7 @@ import { plateLoader } from '../ui/components.js';
 import { GOALS, LEVELS, LOCATIONS, AREAS, EQUIPMENT, defaultEquipment } from '../data/labels.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
-import { ctxFor } from '../core/session.js';
+import { ctxFor, adaptationLines } from '../core/session.js';
 import { ytThumb } from '../ui/components.js';
 
 // Quiz answers survive a reload (sessionStorage), so a refresh mid-quiz never yields a plan without a goal.
@@ -271,13 +271,19 @@ export function revealView() {
         h('p', { class: 'reveal-meta num' }, `${ex.length} ${plural(ex.length, ['вправа', 'вправи', 'вправ'])} · ${ex.length ? ex[0].sets : 4}×${ex.length ? ex[0].reps : 10}`)));
   });
   const rail = h('div', { class: 'reveal-rail' }, cards);
+  const removed = [...new Set(sp.days.flatMap(dt => adaptationLines(where, dt)))];
+  const inj = (s.profile.injuries || []).map(id => AREAS.find(a => a.id === id)?.label.toLowerCase()).filter(Boolean);
+  const locLbl = { home: 'вдома', gym: 'у залі', both: 'вдома й у залі' }[s.settings.location] || '';
+  const echo = removed.length ? `${pl(s.settings.days, ['день', 'дні', 'днів'])} · ${locLbl} · бережемо ${inj.join(', ')} → ось що прибрали з плану` : '';
   return {
     title: 'Твій план', chrome: 'none', className: 'view-reveal',
     node: h('div', { class: 'reveal' },
       h('div', { class: 'reveal-head' },
         h('p', { class: 'kicker accent-text' }, 'План готовий'),
         h('h1', { class: 'display reveal-h1' }, sp.name),
+        echo && h('p', { class: 'reveal-echo' }, echo),
         h('p', { class: 'lead' }, `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень, по 4 підходи. Перед кожним спитаємо про сон і енергію.`)),
+      removed.length > 0 && h('ul', { class: 'reveal-adapt' }, removed.map(n => h('li', {}, n))),
       rail),
     footer: button('До першого тренування', { size: 'lg', onClick: () => go('#/home', { dir: 'fade', replace: true }) }),
     onMount: () => stagger(cards, { delay: 120, step: 90, y: 24, dur: 600 }),
