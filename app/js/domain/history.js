@@ -1,0 +1,77 @@
+// Saved-workout edits and notes (owned by Builder B). Pure state changes; callers save() + track().
+// Record shape: v1 record + `planned`; edits add `note` (workout) and `exercises[i].note`, plus `editedAt`.
+
+export const WEIGHT_MAX = 300;
+export const REPS_MAX = 100;
+export const NOTE_MAX = 280;
+
+const num = v => {
+  const t = String(v ?? '').trim().replace(',', '.');
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(t)) return NaN;
+  return Number(t);
+};
+export const parseWeight = v => { const n = num(v); return n >= 0 && n <= WEIGHT_MAX ? n : NaN; };
+export const parseReps = v => { const n = Number(String(v ?? '').trim()); return Number.isInteger(n) && n >= 0 && n <= REPS_MAX ? n : NaN; };
+const cleanNote = t => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
+
+// Validate a draft without touching state. draft: { note, exercises: [{ sets: [{w, r}], note }] } (index-aligned with the record).
+// → { ok: true } | { ok: false, at: [exIndex, setIndex], field: 'weight'|'reps' }
+export function validateDraft(draft) {
+  for (const [i, x] of (draft.exercises || []).entries()) {
+    for (const [j, st] of (x.sets || []).entries()) {
+      if (Number.isNaN(parseWeight(st.w))) return { ok: false, at: [i, j], field: 'weight' };
+      if (Number.isNaN(parseReps(st.r))) return { ok: false, at: [i, j], field: 'reps' };
+    }
+  }
+  return { ok: true };
+}
+
+// Apply a validated draft to the saved record. Returns { record, changed: string[] } or null.
+// Keeps memory honest: if this is the latest session of an exercise, lastWeights follows the edited last set.
+export function updateRecord(state, wid, draft, now = new Date()) {
+  const rec = (state.history || []).find(r => r.wid === wid);
+  if (!rec || !validateDraft(draft).ok) return null;
+  const changed = new Set();
+  const note = cleanNote(draft.note);
+  if (note !== (rec.note || '')) { if (note) rec.note = note; else delete rec.note; changed.add('note'); }
+  (draft.exercises || []).forEach((d, i) => {
+    const x = rec.exercises[i];
+    if (!x) return;
+    const exNote = cleanNote(d.note);
+    if (exNote !== (x.note || '')) { if (exNote) x.note = exNote; else delete x.note; changed.add('exercise_note'); }
+    if (x.skipped || !Array.isArray(d.sets)) return;
+    const sets = d.sets.map(st => ({ w: parseWeight(st.w), r: parseReps(st.r) }));
+    if (JSON.stringify(sets) !== JSON.stringify(x.sets || [])) { x.sets = sets; changed.add('sets'); }
+  });
+  if (!changed.size) return { record: rec, changed: [] };
+  rec.editedAt = now.toISOString();
+  if (changed.has('sets')) syncLastWeights(state);
+  return { record: rec, changed: [...changed] };
+}
+
+// lastWeights = last set of each exercise's most recent session (what the plan prefills next time).
+export function syncLastWeights(state) {
+  const recs = [...(state.history || [])].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const out = { ...(state.lastWeights || {}) };
+  const seen = new Set();
+  for (const r of recs.reverse()) {
+    for (const x of r.exercises || []) {
+      if (seen.has(x.id) || x.skipped || !(x.sets || []).length) continue;
+      seen.add(x.id);
+      const last = x.sets[x.sets.length - 1];
+      out[x.id] = { w: last.w, r: last.r, date: r.date };
+    }
+  }
+  state.lastWeights = out;
+  return out;
+}
+
+// Latest note left on an exercise ("next time" hint for the workout screen). → { text, date, wid } | null
+export function lastExerciseNote(state, exId) {
+  const recs = [...(state.history || [])].sort((a, b) => new Date(b.date) - new Date(a.date));
+  for (const r of recs) {
+    const x = (r.exercises || []).find(e => e.id === exId && e.note);
+    if (x) return { text: x.note, date: r.date, wid: r.wid };
+  }
+  return null;
+}

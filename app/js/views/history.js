@@ -12,7 +12,11 @@ import { recordStats, newPRs } from '../domain/progress.js';
 import { secondaryOf } from '../domain/recovery.js';
 import { bodyMap } from '../ui/bodymap.js';
 import { countUp } from '../ui/charts.js';
-import { navHeader, wireHeader } from '../ui/components.js';
+import { navHeader, wireHeader, sheet, sheetHead, button, toast } from '../ui/components.js';
+import { load as loadState, save } from '../core/state.js';
+import { refresh } from '../core/router.js';
+import { track } from '../core/events.js';
+import { validateDraft, updateRecord, NOTE_MAX } from '../domain/history.js';
 
 // Tab-root header, same rhythm as Home: optional kicker + 34/800 title right under the status bar.
 // A compact glass bar (title only) fades in once the large title scrolls away.
@@ -29,7 +33,7 @@ export function largeTitle(title, { kicker, trailing } = {}) {
 }
 // Floating glass back bar for hero screens.
 export const goBack = fallback => { if ((history.state?.i || 0) > 0) history.back(); else go(fallback, { dir: 'pop', replace: true }); };
-export const heroBar = (title, back) => navHeader({ title, onBack: () => goBack(back), large: false, cls: 'b-herobar' });
+export const heroBar = (title, back, trailing) => navHeader({ title, onBack: () => goBack(back), trailing, large: false, cls: 'b-herobar' });
 // Hero screens: the glass bar turns solid once the cover has scrolled away.
 export const wireHero = (el, at = 200) => {
   const bar = el.querySelector('.b-herobar');
@@ -138,7 +142,7 @@ export function historyDetailView(wid) {
   const dateLine = dl.charAt(0).toUpperCase() + dl.slice(1);
 
   const volEl = h('span', { class: 'num' });
-  const stats = h('div', { class: 'b-grid4' },
+  const stats = h('div', { class: 'b-card b-statrow' },
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Час'), h('span', { class: 'b-tile-value' }, countUp(h('span', { class: 'num' }), st.minutes, { format: n => String(Math.round(n)) }), h('small', {}, 'хв'))),
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Обсяг'), h('span', { class: 'b-tile-value' },
       countUp(volEl, st.volume, { format: n => volParts(n)[0] }), h('small', {}, volParts(st.volume)[1]))),
@@ -175,11 +179,12 @@ export function historyDetailView(wid) {
           h('span', { class: 'b-set-n' }, String(j + 1)),
           h('span', { class: 'num' }, t.w > 0 ? `${fmtKg(t.w)} кг` : 'Власна вага'),
           h('span', { class: 'b-set-x' }, '×'),
-          h('span', { class: 'num' }, String(t.r))))));
+          h('span', { class: 'num' }, String(t.r))))),
+      x.note && h('p', { class: 'b-ex-note' }, icon('note', 14), x.note));
   }));
 
   const node = h('div', { class: 'b-page b-detail' },
-    heroBar(dayTitle(rec.dayType), '#/progress/activity'),
+    heroBar(dayTitle(rec.dayType), '#/progress/activity', h('button', { type: 'button', class: 'b-editbtn', onclick: () => editSheet(rec.wid) }, 'Змінити')),
     h('header', { class: 'b-hero' },
       photo(dayPhoto(rec.dayType), { cls: 'b-hero-img' }),
       h('span', { class: 'b-hero-scrim' }),
@@ -203,6 +208,11 @@ export function historyDetailView(wid) {
       h('section', { class: 'b-sec' },
         h('h2', { class: 'b-h2' }, `${rec.exercises.length} ${plural(rec.exercises.length, ['вправа', 'вправи', 'вправ'])}`),
         exList),
+      h('section', { class: 'b-sec' },
+        h('h2', { class: 'b-h2' }, 'Нотатка'),
+        rec.note
+          ? h('button', { type: 'button', class: 'b-card b-notecard', onclick: () => editSheet(rec.wid, 'note') }, h('p', {}, rec.note), icon('chevron', 16))
+          : h('button', { type: 'button', class: 'b-card b-notecard empty', onclick: () => editSheet(rec.wid, 'note') }, icon('note', 18), h('span', {}, 'Додати нотатку до тренування'))),
       checkin,
       rec.fit && h('section', { class: 'b-sec' },
         h('h2', { class: 'b-h2' }, 'Як підійшло'),
@@ -210,4 +220,67 @@ export function historyDetailView(wid) {
           h('div', { class: 'b-fit-dots', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map(v => h('i', { class: v <= rec.fit ? 'on' : '' }))),
           h('span', {}, `Оцінка ${rec.fit} з 5`)))));
   return { title: dayTitle(rec.dayType), node, chrome: 'back', back: '#/progress/activity', className: 'b-view b-view-hero', onMount: el => wireHero(el, 220) };
+}
+
+// ---------- edit sheet: weights, reps, sets, notes ----------
+export function editSheet(wid, focus) {
+  const s = loadState();
+  const rec = (s.history || []).find(r => r.wid === wid);
+  if (!rec) return;
+  const draft = {
+    note: rec.note || '',
+    exercises: rec.exercises.map(x => ({ note: x.note || '', sets: (x.sets || []).map(t => ({ w: String(t.w).replace('.', ','), r: String(t.r) })) })),
+  };
+  const err = h('p', { class: 'field-error', role: 'alert' });
+  const body = h('div', { class: 'b-edit' });
+  let close;
+  const setRow = (i, j) => {
+    const st = draft.exercises[i].sets[j];
+    const w = h('input', { class: 'input b-edit-in num', inputmode: 'decimal', 'aria-label': `Вага, підхід ${j + 1}`, value: st.w, oninput: e => { st.w = e.target.value; } });
+    const r = h('input', { class: 'input b-edit-in num', inputmode: 'numeric', 'aria-label': `Повторення, підхід ${j + 1}`, value: st.r, oninput: e => { st.r = e.target.value; } });
+    return h('div', { class: 'b-edit-set', 'data-at': `${i}-${j}` },
+      h('span', { class: 'b-set-n' }, String(j + 1)), w, h('span', { class: 'b-edit-u' }, 'кг'), h('span', { class: 'b-set-x' }, '×'), r,
+      h('button', { type: 'button', class: 'b-edit-del', 'aria-label': `Видалити підхід ${j + 1}`, onclick: () => { draft.exercises[i].sets.splice(j, 1); render(); } }, icon('minus', 16)));
+  };
+  const render = () => {
+    body.replaceChildren(
+      ...rec.exercises.map((x, i) => h('section', { class: 'b-edit-ex' },
+        h('p', { class: 'b-edit-name' }, exLabel(x), x.skipped && h('span', { class: 'b-tag b-tag-skip' }, 'Пропущено')),
+        !x.skipped && h('div', { class: 'b-edit-sets' }, draft.exercises[i].sets.map((_, j) => setRow(i, j)),
+          h('button', { type: 'button', class: 'b-edit-add', onclick: () => {
+            const l = draft.exercises[i].sets; const prev = l[l.length - 1] || { w: '', r: '10' };
+            l.push({ ...prev }); render();
+          } }, icon('plus', 16), 'Додати підхід')),
+        h('textarea', { class: 'input b-edit-note', rows: 1, maxlength: NOTE_MAX, placeholder: 'Нотатка до вправи: побачиш її наступного разу', 'aria-label': `Нотатка: ${exLabel(x)}`,
+          oninput: e => { draft.exercises[i].note = e.target.value; } }, draft.exercises[i].note))),
+      h('section', { class: 'b-edit-ex' },
+        h('p', { class: 'b-edit-name' }, 'Нотатка до тренування'),
+        h('textarea', { class: 'input b-edit-note', rows: 3, maxlength: NOTE_MAX, id: 'b-edit-wnote', placeholder: 'Як пройшло, що змінити наступного разу', 'aria-label': 'Нотатка до тренування',
+          oninput: e => { draft.note = e.target.value; } }, draft.note)));
+  };
+  render();
+  const commit = () => {
+    const v = validateDraft(draft);
+    if (!v.ok) {
+      err.textContent = v.field === 'weight' ? 'Вага має бути числом від 0 до 300 кг' : 'Повторення: ціле число від 0 до 100';
+      track('validation_error', { field: v.field });
+      const rowEl = body.querySelector(`[data-at="${v.at[0]}-${v.at[1]}"]`);
+      rowEl?.classList.add('bad');
+      rowEl?.querySelectorAll('input')[v.field === 'weight' ? 0 : 1]?.focus();
+      return;
+    }
+    const out = updateRecord(s, wid, draft);
+    if (out && out.changed.length) {
+      save();
+      track('workout_edited', { wid, fields: out.changed });
+      toast('Зміни збережено', { tone: 'success' });
+    }
+    close();
+    refresh();
+  };
+  close = sheet(h('div', { class: 'sheet-body b-editwrap' },
+    sheetHead('Змінити тренування', { sub: 'Ваги, повторення й нотатки', close: () => close() }),
+    body, err,
+    button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' })), { label: 'Змінити тренування', detent: 'large', cls: 'b-sheetx' });
+  if (focus === 'note') requestAnimationFrame(() => document.getElementById('b-edit-wnote')?.focus());
 }
