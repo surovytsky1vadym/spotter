@@ -29,6 +29,17 @@ export const nextVariant = () => {
   const i = S().rotation % sp.days.length;
   return sp.days.slice(0, i).filter(d => d === sp.days[i]).length;
 };
+// Variant (A/B/C index) of a given day type: its occurrence position in the rotation (once-only types → 0).
+export const variantFor = dayType => {
+  const sp = currentSplit(); if (!sp || !dayType) return 0;
+  const days = sp.days, n = days.length;
+  const i = S().rotation % n;
+  for (let k = 0; k < n; k++) {      // next occurrence of this day type, from today on
+    const j = (i + k) % n;
+    if (days[j] === dayType) return days.slice(0, j).filter(d => d === dayType).length;
+  }
+  return 0;
+};
 // Letter label only when the split repeats this day type; otherwise null.
 export const variantLetter = (sp = currentSplit(), v = nextVariant(), dt = nextDayType()) =>
   sp && sp.days.filter(d => d === dt).length > 1 ? 'ABC'[v] || null : null;
@@ -48,7 +59,7 @@ export function shortNote(n) {
 }
 
 // One line per adaptation: injuries (what left the plan and what replaced it) and check-in cuts.
-export function adaptationLines(where = defaultWhere(), dayType = nextDayType(), ci = null, variant = nextVariant()) {
+export function adaptationLines(where = defaultWhere(), dayType = nextDayType(), ci = null, variant = variantFor(dayType)) {
   const s = S(); const lines = [];
   const inj = s.profile?.injuries || [];
   if (inj.length && dayType) {
@@ -122,6 +133,7 @@ export function quickSwap(i, reason) {
   const now = new Date().toISOString();
   if (reason === 'pain') s.painful[from] = now;
   if (reason === 'dislike') s.disliked[from] = now;
+  // slotFor starts with note '' on purpose: a note belongs to the exercise it was written for, so a swap clears it.
   Object.assign(x, slotFor(alt.id, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: reason });
   save();
   track('swap', { wid: w.wid, slot: i, from, to: alt.id, reason, attempt: history.length });

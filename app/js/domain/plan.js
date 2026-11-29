@@ -98,14 +98,17 @@ export function buildDay(dayType, ctx, goal, variant = 0) {
   const day = DAY_TYPES[dayType];
   if (!day) return [];
   const avoid = new Set();
-  for (let v = 0; v < variant; v++) for (const x of buildDay(dayType, ctx, goal, v)) avoid.add(x.id);
-  const used = new Set();
-  const out = [];
-  for (const muscle of day.slots) {
-    const e = pick(muscle, ctx, used, day.slots, avoid);
-    if (!e) continue;
-    used.add(e.id);
-    out.push({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) });
+  let out = [];
+  for (let v = 0; v <= variant; v++) {
+    const used = new Set();
+    out = [];
+    for (const muscle of day.slots) {
+      const e = pick(muscle, ctx, used, day.slots, avoid);
+      if (!e) continue;
+      used.add(e.id);
+      out.push({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) });
+    }
+    if (v < variant) out.forEach(x => avoid.add(x.id));
   }
   return out;
 }
@@ -135,7 +138,7 @@ export function pickOptions(slot, workout, ctx) {
 
 export const dayType = id => DAY_TYPES[id] || null;
 export const dayLabel = id => DAY_TYPES[id]?.name || '';
-export const dayTitle = (id, variant) => (DAY_TYPES[id]?.title || '') + (variant && DAY_TYPES[id] ? ' ' + variant : '');
+export const dayTitle = (id, variant) => (DAY_TYPES[id]?.title || DAY_TYPES[id]?.name || 'Workout') + (variant && DAY_TYPES[id] ? ' ' + variant : '');
 export const dayColor = id => DAY_TYPES[id]?.color || 'full';
 // Rough duration: 4 sets × (40 s work + rest) per exercise + warm-up.
 export const estMinutes = (exercises, restSec = 90) =>

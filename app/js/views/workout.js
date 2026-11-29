@@ -324,8 +324,11 @@ export function exerciseView(i) {
 
   const prevNote = lastExerciseNote(s, x.id);
   const prevNoteEl = prevNote && h('p', { class: 'ex-prevnote' }, icon('note', 14), prevNote.text);
+  let noteTimer = 0, noteDirty = false;
+  const flushNote = () => { clearTimeout(noteTimer); if (noteDirty) { noteDirty = false; save(); } };
   const noteIn = h('input', { class: 'input ex-note-in', type: 'text', maxlength: EX_NOTE_MAX, value: x.note || '', placeholder: 'Нотатка до вправи', 'aria-label': 'Нотатка до вправи',
-    enterkeyhint: 'done', oninput: ev => { x.note = ev.target.value.slice(0, EX_NOTE_MAX); save(); } });
+    enterkeyhint: 'done', oninput: ev => { x.note = ev.target.value.slice(0, EX_NOTE_MAX); noteDirty = true; clearTimeout(noteTimer); noteTimer = setTimeout(flushNote, 400); },
+    onblur: () => flushNote(), onchange: () => flushNote() });
   const swappedLine = x.swappedFrom && h('p', { class: 'ex-swapped' }, `Замість ${exName(x.swappedFrom)}${x.swapReason ? ', ' + REASON_TEXT[x.swapReason] : ''}`);
   const node = h('div', { class: `live c-${fam}` },
     top,
@@ -371,7 +374,7 @@ export function exerciseView(i) {
       if (errorAt) { const inp = el.querySelector(`#w-${errorAt[1]}`); inp?.scrollIntoView({ block: 'center' }); }
       swipe(el, i, n);
     },
-    onLeave: () => clearInterval(tick),
+    onLeave: () => { clearInterval(tick); flushNote(); },
   };
 }
 

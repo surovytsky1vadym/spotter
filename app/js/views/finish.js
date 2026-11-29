@@ -55,6 +55,13 @@ export function finishView(wid) {
       } }, h('span', { class: 'display num' }, String(v)))));
   const rateLabel = h('p', { class: 'rate-now' }, rec.fit ? FIT[rec.fit - 1] : '');
 
+  let noteTimer = 0, pendingNote = null;
+  const flushNote = () => {
+    clearTimeout(noteTimer);
+    if (pendingNote == null) return;
+    const t = pendingNote; pendingNote = null;
+    if (setWorkoutNote(s, wid, t)) { save(); track('workout_edited', { wid, fields: ['note'] }); }
+  };
   const data = { volume, sets, planned, prs: prs.length };
   const thumbImg = h('img', { class: 'share-thumb-img', alt: 'Картка з підсумком тренування', width: 90, height: 160 });
   const thumb = h('button', { type: 'button', class: 'share-thumb', 'aria-label': 'Поділитися карткою', onclick: () => shareCard(rec, data) }, thumbImg);
@@ -85,7 +92,8 @@ export function finishView(wid) {
       h('section', { class: 'card rate-card' },
         h('h2', { class: 'card-title', id: 'wnote-label' }, 'Нотатка до тренування'),
         h('textarea', { class: 'input fin-note', rows: 2, maxlength: NOTE_MAX, 'aria-labelledby': 'wnote-label', placeholder: 'Як пройшло, що змінити наступного разу',
-          onchange: ev => { if (setWorkoutNote(s, wid, ev.target.value)) { save(); track('workout_edited', { wid, fields: ['note'] }); } } }, rec.note || '')),
+          oninput: ev => { pendingNote = ev.target.value; clearTimeout(noteTimer); noteTimer = setTimeout(flushNote, 400); },
+          onblur: () => flushNote(), onchange: () => flushNote() }, rec.note || '')),
       h('section', { class: 'card rate-card' },
         h('h2', { class: 'card-title', id: 'rate-label' }, 'Наскільки тренування тобі підійшло?'),
         rate, rateLabel),
@@ -94,7 +102,7 @@ export function finishView(wid) {
           button('Поділитися', { variant: 'secondary', icon: 'share', onClick: () => shareCard(rec, data) })),
         thumb)));
 
-  const footer = h('a', { class: 'btn btn-primary btn-lg', href: '#/home', onclick: e => { e.preventDefault(); go('#/home', { dir: 'down', replace: true }); } }, h('span', { class: 'btn-label' }, 'Готово'));
+  const footer = h('a', { class: 'btn btn-primary btn-lg', href: '#/home', onclick: e => { e.preventDefault(); flushNote(); go('#/home', { dir: 'down', replace: true }); } }, h('span', { class: 'btn-label' }, 'Готово'));
   let stop = () => {};
   return {
     title: 'Тренування збережено', chrome: 'none', className: 'full-bleed view-finish', node, footer,
@@ -105,7 +113,7 @@ export function finishView(wid) {
       renderCard(rec, data).then(b => { if (b) thumbImg.src = URL.createObjectURL(b); }).catch(() => { thumb.hidden = true; });
       stagger(el.querySelectorAll('.fin-page > *'), { step: 80, delay: 200, y: 18, dur: 560 });
     },
-    onLeave: () => stop(),
+    onLeave: () => { stop(); flushNote(); },
   };
 }
 

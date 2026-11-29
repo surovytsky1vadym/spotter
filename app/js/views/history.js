@@ -7,7 +7,7 @@ import { fmtDate, fmtKg, fmtInt, plural, relDay, fmtVolume, volParts } from '../
 import { DAY_TYPES } from '../data/splits.js';
 import { MUSCLE, ENERGY } from '../data/labels.js';
 import { dayPhoto, focusOf } from '../data/photos.js';
-import { exById } from '../domain/plan.js';
+import { exById, dayTitle } from '../domain/plan.js';
 import { recordStats, newPRs } from '../domain/progress.js';
 import { secondaryOf } from '../domain/recovery.js';
 import { bodyMap } from '../ui/bodymap.js';
@@ -35,7 +35,6 @@ export const exLabel = x => exById(x.id)?.nameEn || x.nameEn || x.name || x.id;
 // One volume format lives in core/format.js; re-exported so existing imports keep working.
 export { fmtVolume, volParts };
 export const fmtTime = d => new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit' }).format(new Date(d));
-export const dayTitle = (t, v) => (DAY_TYPES[t]?.title || DAY_TYPES[t]?.name || 'Workout') + (v ? ` ${v}` : '');
 
 export function photo(src, { cls = '', alt = '' } = {}) {
   const img = h('img', { src, alt, class: `b-photo ${cls}`, decoding: 'async', loading: 'lazy', draggable: 'false' });

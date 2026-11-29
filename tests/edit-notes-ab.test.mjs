@@ -107,3 +107,14 @@ test('same exercise in A and B shares one last weight (keyed by exercise id)', (
   const shared = buildDay('upper', ctx, 'gain', 1).map(x => x.id).filter(id => ids.includes(id));
   for (const id of shared) assert.ok(id === ids[0] ? lastSession(st.history, id).w === 55 : lastSession(st.history, id) === null);
 });
+
+test('deleting the latest record steps rotation back; older records leave it alone', () => {
+  const st = mk(); st.rotation = 5;
+  deleteRecord(st, 'W1');
+  assert.equal(st.rotation, 5);
+  deleteRecord(st, 'W2');
+  assert.equal(st.rotation, 4);
+  const z = { history: [rec('W9', '2026-11-27T10:00:00Z', [{ w: 1, r: 1 }])], lastWeights: {}, rotation: 0 };
+  deleteRecord(z, 'W9');
+  assert.equal(z.rotation, 0);
+});
