@@ -98,6 +98,8 @@
 /* ---------- charts ---------- */
 .ch { position: relative; width: 100%; }
 .ch-svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ch-heat .ch-svg { max-height: 150px; }
+.ch-bar .ch-svg { max-height: 150px; }
 .ch-grid { stroke: var(--line); stroke-width: 1; }
 .ch-tick, .ch-axis { fill: var(--text-3); font-size: var(--fs-12); font-weight: 500; font-variant-numeric: tabular-nums; }
 .ch-axis.cur { fill: var(--text); font-weight: 700; }

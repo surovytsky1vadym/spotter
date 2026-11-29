@@ -8,7 +8,7 @@ import { fmtKg, plural, fmtDate, fmtVolume, volParts } from '../core/format.js';
 import { MUSCLE, MUSCLE_FAMILY } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
-import { weekSummary, streak, prs, weeklyVolume, activityDays, muscleSets, exerciseIndex, totals, weekStart } from '../domain/progress.js';
+import { weekSummary, streak, prs, weeklyVolume, activityDays, muscleSets, exerciseIndex, totals, weekStart, weekOverWeek } from '../domain/progress.js';
 import { secondaryOf } from '../domain/recovery.js';
 import { barChart, heatmap, sparkline, countUp, fmtNum } from '../ui/charts.js';
 import { bodyMap, heatLegend } from '../ui/bodymap.js';
@@ -36,14 +36,7 @@ function emptyState() {
 
 function heroStats(s) {
   const w = weekSummary(s);
-  // Compare with the same part of last week (Mon → same weekday/time), so mid-week isn't a fake drop.
-  const now = new Date();
-  const ws = weekStart(now);
-  const lastWs = new Date(ws); lastWs.setDate(lastWs.getDate() - 7);
-  const lastCut = new Date(now); lastCut.setDate(lastCut.getDate() - 7);
-  const volOf = r => r.exercises.reduce((a, x) => a + (x.skipped ? 0 : (x.sets || []).reduce((b, t) => b + t.w * t.r, 0)), 0);
-  const prev = (s.history || []).filter(r => { const d = new Date(r.date); return d >= lastWs && d <= lastCut; }).reduce((a, r) => a + volOf(r), 0);
-  const delta = prev > 0 ? Math.round(((w.volume - prev) / prev) * 100) : null;
+  const { prev, delta } = weekOverWeek(s);
   const st = streak(s);
   const t = totals(s);
   const big = h('span', { class: 'num' });
@@ -77,7 +70,7 @@ function musclesCard(s) {
   const top = Object.entries(sets).sort((a, b) => b[1] - a[1]);
   const fresh = Object.keys(MUSCLE).filter(m => !sets[m]);
   return h('div', { class: 'b-card b-muscles' },
-    h('div', { class: 'b-muscles-map' }, bodyMap({ heat, view: 'both', size: 210 })),
+    h('div', { class: 'b-muscles-map' }, bodyMap({ heat, view: 'both', size: 168 })),
     heatLegend('Менше', 'Більше підходів'),
     top.length ? h('ul', { class: 'b-mlist' }, top.slice(0, 6).map(([m, v]) => h('li', {},
       h('span', { class: 'b-mlist-name' }, h('i', { class: `b-dot c-${MUSCLE_FAMILY[m] || 'full'}` }), MUSCLE[m] || m),
@@ -136,7 +129,7 @@ function overview(s) {
     heroStats(s),
     sec('Обсяг за тиждень', h('div', { class: 'b-card b-chart' },
       h('p', { class: 'b-chart-sub' }, mean ? `У середньому ${fmtVolume(mean)} на тиждень` : ''),
-      barChart(vol, { color: ACCENT, height: 172 }))),
+      barChart(vol, { color: ACCENT, height: 148 }))),
     sec('Календар', h('div', { class: 'b-card b-chart' },
       h('p', { class: 'b-chart-sub' }, `${active} ${plural(active, ['тренування', 'тренування', 'тренувань'])} за 12 тижнів`),
       heatmap(days))),

@@ -61,6 +61,17 @@ export function weekSummary(state, now = new Date()) {
   };
 }
 
+// Volume of this week so far vs the same point of last week (Monday 00:00 -> same weekday/time minus 7 days).
+// A partial week is never compared with a whole one. delta is null when last week had nothing by then.
+export function weekOverWeek(state, now = new Date()) {
+  const start = weekStart(now);
+  const lastStart = new Date(start); lastStart.setDate(lastStart.getDate() - 7);
+  const lastCut = new Date(now); lastCut.setDate(lastCut.getDate() - 7);
+  const cur = weekSummary(state, now).volume;
+  const prev = Math.round(history(state).filter(r => { const d = new Date(r.date); return d >= lastStart && d <= lastCut; }).reduce((a, r) => a + volume(r), 0));
+  return { cur, prev, delta: prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null };
+}
+
 // Consecutive weeks with at least one workout. The current week counts only if it has one,
 // but an empty current week does not break the streak (the week is not over yet).
 export function streak(state, now = new Date()) {
