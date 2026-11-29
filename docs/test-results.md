@@ -14,18 +14,18 @@ Spec: Team6_A4.pdf, Step 3 — 19 Given/When/Then criteria. Verdict = run on `de
 | S2-EDGE-SLEEP | **PASS** | OK (1 screens) | OK (1 screens) | Sleep picker offers "≤4" as its lowest option (covers 4 h). |
 | S2-EDGE-PAIN | **PASS** | OK (1 screens) | OK (1 screens) | Flag Bench Press as painful → replaced by another chest exercise; still 5 exercises |
 | S2-NEG | **PASS** | OK (1 screens) | OK (1 screens) | Energy empty → "Start workout" → workout does not start; "Оціни енергію від 1 до 5" |
-| S3-HAPPY | **PASS** | OK (3 screens) | OK (4 screens) | Plan of 5 → open any exercise → demo video ≤60 s plays; 3 form cues under it |
+| S3-HAPPY | **PASS** | OK (3 screens) | OK (3 screens) | Plan of 5 → open any exercise → demo video ≤60 s plays; 3 form cues under it |
 | S3-EDGE | **PASS** | OK (1 screens) | OK (1 screens) | Exercise replaced after check-in → open it → video and cues of the new exercise, not the old one |
 | S3-NEG | **PASS** | OK (1 screens) | OK (1 screens) | No internet → open exercise → 3 cues still shown; "Відео недоступне. Натисни, щоб спробувати ще раз" |
 | S4-HAPPY | **PASS** | OK (3 screens) | OK (3 screens) | Squat → Жим ногами (same muscle: quads). |
 | S4-EDGE | **PASS** | OK (2 screens) | OK (2 screens) | Squat → Жим ногами → Розгинання ніг у тренажері. |
 | S4-NEG | **PASS** | OK (4 screens) | OK (4 screens) | App asks for a swap reason first (1 extra tap) before showing the message; "removed" = marked "Пропущено" and excluded from the set count. |
-| S5-HAPPY | **PASS** | OK (1 screens) | OK (3 screens) | Finished all 5, enters sets & weights, "Save" → History shows today's date and all 5 exercises with sets and weights |
-| S5-HAPPY-PAIN | **PASS** | OK (1 screens) | OK (1 screens) | Elbow pain on Bench Press → marks it painful, "Save" → Bench Press saved with "Біль" tag in History |
-| S5-EDGE | **PASS** | OK (2 screens) | OK (1 screens) | Skipped exercise is listed in the session with a "Пропущено" tag and no sets. |
+| S5-HAPPY | **PASS** | OK (1 screens) | OK (1 screens) | Finished all 5, enters sets & weights, "Save" → History shows today's date and all 5 exercises with sets and weights |
+| S5-HAPPY-PAIN | **PASS** | OK (2 screens) | OK (1 screens) | Elbow pain on Bench Press → marks it painful, "Save" → Bench Press saved with "Біль" tag in History |
+| S5-EDGE | **PASS** | OK (1 screens) | OK (1 screens) | Skipped exercise is listed in the session with a "Пропущено" tag and no sets. |
 | S5-NEG | **PASS** | OK (1 screens) | OK (1 screens) | Weight -10 kg or letters → "Save" → nothing saved; "Вага має бути числом від 0 до 300 кг" |
-| S6-HAPPY | **PASS** | OK (1 screens) | OK (3 screens) | Workout 1 saved with Bench Press 40 kg → check-in for Workout 2 → Bench Press pre-filled with 40 kg |
-| S6-HAPPY-OURS | **PASS** | OK (2 screens) | OK (3 screens) | Workout 1: Bench Press 40 kg × 4 sets → energy 2/5 for Workout 2 → Bench Press shows 3 sets, still 40 kg |
+| S6-HAPPY | **PASS** | OK (1 screens) | OK (1 screens) | Workout 1 saved with Bench Press 40 kg → check-in for Workout 2 → Bench Press pre-filled with 40 kg |
+| S6-HAPPY-OURS | **PASS** | OK (1 screens) | OK (1 screens) | Workout 1: Bench Press 40 kg × 4 sets → energy 2/5 for Workout 2 → Bench Press shows 3 sets, still 40 kg |
 | S6-EDGE | **PASS** | OK (1 screens) | OK (1 screens) | Bench Press marked painful in Workout 1 → check-in for Workout 2 → no Bench Press; another chest exercise instead |
 | S6-NEG | **PASS** | OK (3 screens) | OK (3 screens) | On reopen the app offers to resume the unsaved Workout 1 ("Тренування триває"); Workout 2 starts after "Скасувати тренування". |
 
@@ -52,18 +52,18 @@ No horizontal overflow on any visited screen or sheet, light or dark.
 - **S4-EDGE**: #/ex/0 [sheet: Чому замінюємо?], #/ex/0
 - **S4-NEG**: #/workout, #/ex/4 [sheet: Чому замінюємо?], #/ex/4 [sheet: Немає альтернативи для цього м’яза вдома. Пропустити?], #/ex/4
 - **S5-HAPPY**: #/history/<wid>
-- **S5-HAPPY-PAIN**: #/history/<wid>
-- **S5-EDGE**: #/ex/3, #/history/<wid>
+- **S5-HAPPY-PAIN**: #/ex/4, #/history/<wid>
+- **S5-EDGE**: #/history/<wid>
 - **S5-NEG**: #/ex/2
 - **S6-HAPPY**: #/ex/1
-- **S6-HAPPY-OURS**: #/workout, #/ex/1
+- **S6-HAPPY-OURS**: #/ex/1
 - **S6-EDGE**: #/workout
 - **S6-NEG**: #/workout [sheet: Скасувати тренування?], #/today, #/workout
 
 ## Bugs found
 
 ### BUG-1 (S1-NEG): a plan is created without a goal after the app reloads mid-quiz
-- **Steps:** fresh install → Почати → choose goal, level, location (quiz steps 1–3) → on step 4 reload the page (or iOS kills the backgrounded PWA and reopens it on the same URL) → finish steps 4–6 → pick any split → tap **Створити план**.
+- **Steps:** fresh install → «Погоджуюсь і починаю» → choose goal, level, location (quiz steps 1–3) → on step 4 reload the page (or iOS kills the backgrounded PWA and reopens it on the same URL) → finish steps 4–6 → pick any split → tap **Створити план**.
 - **Expected (S1-NEG):** no plan is created; "Спершу обери мету" is shown under the goal field.
 - **Actual:** a profile is saved with `goal: null, level: null, location: null` and the user lands on Today with a plan (gym exercises, 10 reps, "0 з null цього тижня"). The split step also reads "Твоїм null дням на тиждень". Opening the **Профіль** tab then throws `TypeError: undefined is not an object (evaluating 'GOALS.find(g => g.id === s.profile.goal).label')` (`app/js/app.js:880`) and the tab does not render. The same happens when opening `#/quiz/7` directly.
 - **Suspect:** `app/js/app.js:197` — quiz answers live only in the in-memory `quiz` object, while the step lives in the URL; `app/js/app.js:288-293` (`splitPicker` → `finish`) writes `s.profile` without checking `quiz.goal/level/location/days`. Fix: in `finish()` (or in `quizStep(n)` for n > 1) redirect to the first unanswered step and show its error, e.g. no goal → `#/quiz/1` with "Спершу обери мету"; optionally persist the quiz draft.

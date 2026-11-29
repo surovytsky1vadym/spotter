@@ -1,3 +1,5 @@
+import { SPLITS } from './splits.js';
+import { GOALS, LEVELS, LOCATIONS, AREAS, SWAP_REASONS } from './labels.js';
 // Team dashboard logic (moved out of dashboard.html so its CSP can forbid inline scripts).
 import { computeAll, formatValue, statusText, summaryToCSV } from './metrics.js';
 import { generateDemoEvents } from './demo-events.js';
@@ -32,13 +34,9 @@ const svgEl = (tag, attrs = {}) => {
 };
 
 const LABELS = {
-  full_body: 'Фулбоді', upper_lower: 'Верх / низ', ppl: 'Push / Pull / Legs', bro_split: 'Спліт по м’язах',
-  muscle: 'М’язова маса', strength: 'Сила', fat_loss: 'Схуднення', health: 'Здоров’я', endurance: 'Витривалість',
-  beginner: 'Початківець', intermediate: 'Середній', advanced: 'Досвідчений',
-  gym: 'Зал', home: 'Дім', outdoor: 'Вулиця',
-  knee: 'Коліно', lower_back: 'Поперек', shoulder: 'Плече', elbow: 'Лікоть', wrist: 'Зап’ястя', neck: 'Шия', hip: 'Кульшовий суглоб',
-  low: 'Низька', mid: 'Середня', high: 'Висока', bad: 'Погано', ok: 'Нормально', good: 'Добре',
-  pain: 'Біль', busy: 'Тренажер зайнятий', no_equipment: 'Немає обладнання', dislike: 'Не подобається', energy: 'Енергія', sleep: 'Сон',
+  ...Object.fromEntries(SPLITS.map(x => [x.id, x.name])),
+  ...Object.fromEntries([...GOALS, ...LEVELS, ...LOCATIONS, ...AREAS, ...SWAP_REASONS].map(x => [x.id, x.label])),
+  low: 'Низька', mid: 'Середня', high: 'Висока', bad: 'Погано', ok: 'Нормально', good: 'Добре', energy: 'Енергія', sleep: 'Сон',
 };
 const label = (v) => LABELS[v] || String(v);
 

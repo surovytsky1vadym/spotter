@@ -28,17 +28,17 @@ export function generateDemoEvents({ seed = 6, now = Date.now(), users = 10 } = 
     const uid = `SP-${(4800 + u * 37).toString()}`;
     const start = now - (35 - Math.floor(r() * 14)) * DAY + Math.floor(r() * 10) * 3600000;
     const days = pick([2, 3, 3, 4, 4, 5]);
-    const goal = pick(['muscle', 'strength', 'fat_loss', 'health']);
-    const level = pick(['beginner', 'beginner', 'intermediate', 'advanced']);
+    const goal = pick(['gain', 'gain', 'cut', 'maintain']);
+    const level = pick(['beginner', 'beginner', 'intermediate', 'advanced', 'returning']);
     const location = pick(['gym', 'gym', 'gym', 'home']);
     const injuries = r() < 0.4 ? [pick(['knee', 'lower_back', 'shoulder', 'wrist'])] : [];
-    const split = days <= 3 ? pick(['full_body', 'full_body', 'upper_lower']) : pick(['upper_lower', 'ppl', 'full_body']);
+    const split = days <= 3 ? pick(['fb3', 'fb2', 'ul', 'ppl']) : pick(['ul2', 'ulppl', 'ppl2', 'fb3']);
     const ref = u > 2 && r() < 0.3 ? `SP-${4800 + Math.floor(r() * u) * 37}` : undefined;
 
     push(uid, start, 'app_open', ref ? { standalone: r() < 0.5, ref } : { standalone: r() < 0.5 });
-    push(uid, start + 60000, 'quiz_completed', { goal, level, location, days, injuries, nickname: NICKS[u % NICKS.length] });
+    push(uid, start + 60000, 'quiz_completed', { goal, level, location, days, injuries, nick: NICKS[u % NICKS.length] });
     push(uid, start + 120000, 'split_chosen', { split, splitDays: days, userDays: days, fits: r() < 0.85, first: true });
-    if (r() < 0.25) push(uid, start + 2 * DAY, 'settings_changed', { field: 'split', from: split, to: pick(['full_body', 'upper_lower', 'ppl']) });
+    if (r() < 0.25) push(uid, start + 2 * DAY, 'settings_changed', { field: 'split', from: split, to: pick(['fb3', 'ul2', 'ppl']) });
 
     const engagement = 0.35 + r() * 0.6; // per-user chance to train on a planned day
     let w = 0;
