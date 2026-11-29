@@ -207,7 +207,6 @@ export function splitCard(sp, { selected, userDays, onPick }) {
   const on = selected === sp.id;
   const fits = splitFits(sp, userDays);
   return h('button', { class: 'split' + (on ? ' on' : '') + (fits ? ' fits' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), onclick: () => onPick(sp.id) },
-    fits && h('span', { class: 'fit-badge' }, icon('check', 12, { stroke: 3 }), `Під твої ${pl(userDays, ['день', 'дні', 'днів'])}`),
     h('span', { class: 'split-head' },
       h('span', { class: 'split-name display' }, sp.name),
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 16, { stroke: 2.6 }))),

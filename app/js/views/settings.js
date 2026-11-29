@@ -80,7 +80,7 @@ function splitSection(s) {
   return screen('split', [
     h('p', { class: 'b-lead' }, `Спліт — це розклад м’язів по днях. Зверху ті, що пасують до твоїх ${days} ${plural(days, ['дня', 'днів', 'днів'])}. Історія й ваги збережуться.`),
     h('div', { role: 'radiogroup', 'aria-label': 'Спліт', class: 'b-split-groups' }, order.map(n => h('section', { class: 'b-sec tight' },
-      h('div', { class: 'b-sec-head' }, h('h2', { class: 'b-h2' }, `${n} ${plural(n, ['день', 'дні', 'днів'])} у циклі`)),
+      h('div', { class: 'b-sec-head' }, h('h2', { class: 'b-h2' }, n === days ? `Під твої ${n} ${plural(n, ['дні', 'дні', 'днів'])}` : `${n} ${plural(n, ['день', 'дні', 'днів'])} у циклі`)),
       groups[n].map(card)))),
   ], { footer: button(pendingSplit && pendingSplit !== s.settings.split ? 'Зберегти спліт' : 'Готово', { size: 'lg', onClick: saveSplit, cls: 'b-full' }) });
 }
