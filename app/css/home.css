@@ -38,15 +38,15 @@
 .week-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4) var(--s5); }
 .wk-rings { flex: none; width: 128px; height: 128px; }
 .wk-rings svg { width: 100%; height: 100%; }
-.wk-side { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--s3); }
+.wk-side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--s3); }
 .wk-legend { display: flex; flex-direction: column; gap: 10px; }
 .wk-row { display: flex; align-items: center; gap: 8px; font-size: var(--fs-15); }
 .wk-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .wk-label { flex: 1 1 auto; color: var(--text-2); font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wk-val { display: inline-flex; align-items: baseline; justify-content: flex-end; flex: none; color: var(--text-3); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
-.wk-of { display: inline-block; width: 4.4ch; flex: none; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; }
+.wk-val .wk-of { display: inline-block; width: 4.4ch; flex: none; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; }
 .wk-val b { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 24px; color: var(--text); margin-right: 1px; display: inline-block; width: 2.4ch; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
-.wk-streak { flex: 1 0 100%; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-13); font-weight: 700; color: var(--accent-text); }
+.wk-streak { flex: 1 0 100%; margin: 0; white-space: nowrap; display: flex; align-items: center; gap: 6px; font-size: var(--fs-13); font-weight: 700; color: var(--accent-text); }
 
 .recovery-card { display: flex; align-items: center; gap: var(--s4); }
 .rec-map { flex: none; width: 150px; }
