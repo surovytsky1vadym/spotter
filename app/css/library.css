@@ -174,6 +174,9 @@
   linear-gradient(180deg, color-mix(in srgb, var(--fam, var(--accent)) 22%, var(--bg-elev)), var(--bg-elev)); }
 .b-video-fig { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 56px); display: grid; place-items: center; pointer-events: none; }
 .b-video-fig .bm { margin: 0; }
-.b-video-play { left: auto; right: var(--gutter); top: auto; bottom: 108px; width: 64px; height: 64px; margin: 0; }
-.b-video-tag { bottom: 84px; }
+.b-video-play { left: auto; right: var(--gutter); top: auto; bottom: 108px; width: 64px; height: 64px; margin: 0; color: var(--accent-2);
+  background: rgba(10,10,11,.62); box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 6px rgba(255,90,31,.14), 0 14px 30px -10px rgba(255,90,31,.5); }
+.b-video-play .icon { width: 24px; height: 24px; margin-left: 3px; }
+.b-video-tag { bottom: 127px; right: calc(var(--gutter) + 64px + var(--s3)); }
 .b-lgroup-h { position: sticky; top: calc(44px + var(--safe-t) + var(--lsticky-h, 100px) - var(--s3)); z-index: 4; background: var(--bg); padding: 6px 4px; margin: 0; }
+.b-filterrow .chip { padding: 0 12px; gap: 4px; }

@@ -53,7 +53,11 @@
 .b-pr-pill.sm { height: 20px; padding: 0 7px; font-size: var(--fs-12); }
 .b-delta { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-13); font-weight: 600; color: var(--text-3); }
 .b-delta.up { color: var(--success); }
-.b-delta.down { color: var(--text-3); }
+.b-delta.down { color: var(--warning); }
+:root[data-theme="light"] .b-delta.down { color: #A8741A; }
+.b-delta-wrap { display: flex; flex-direction: column; gap: 2px; }
+.b-delta-wrap .b-delta { font-size: var(--fs-20); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.b-delta-sub { font-size: var(--fs-12); color: var(--text-3); }
 
 /* rows (inset grouped lists) */
 .b-list { display: flex; flex-direction: column; overflow: hidden; }
@@ -168,6 +172,8 @@
 
 /* ---------- Progress tab ---------- */
 .b-tabseg { margin-bottom: calc(-1 * var(--s2)); }
+.b-tabseg .seg-thumb { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent); }
+.b-tabseg .seg-btn[aria-checked="true"] { color: var(--accent-text); font-weight: 700; }
 .b-tabbody { display: flex; flex-direction: column; gap: var(--s7); }
 .b-herostats {
   position: relative; overflow: hidden; border-radius: var(--r-hero); padding: var(--s5) var(--s5) var(--s4);
@@ -176,7 +182,7 @@
 }
 :root:not(.is-dark) .b-herostats { background: radial-gradient(120% 90% at 100% 0%, rgba(255,90,31,.16) 0%, rgba(255,90,31,0) 55%), var(--surface); }
 .b-herostats-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); }
-.b-herostats .b-kicker { color: var(--text-2); }
+.b-herostats .b-kicker { color: var(--text-3); }
 .b-bignum { font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: var(--fd-72); line-height: .9; letter-spacing: -0.01em; margin: 6px 0 var(--s2); display: flex; align-items: baseline; gap: 6px; }
 .b-bignum .num { font-variant-numeric: tabular-nums; }
 .b-bignum-u { font-family: var(--font-ui); font-style: normal; font-size: var(--fs-24); color: var(--text-2); font-weight: 700; letter-spacing: 0; }
@@ -192,7 +198,7 @@
 .b-mini { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .b-mini-v { font-variant-numeric: tabular-nums; font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 1; letter-spacing: -0.01em; }
 .b-mini-of { color: var(--text-3); font-size: 20px; }
-.b-mini-l { font-size: var(--fs-13); font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.b-mini-l { font-size: var(--fs-13); font-weight: 600; color: var(--text-3); white-space: nowrap; }
 .b-chart { padding: var(--s4) var(--s4) var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
 .b-chart-sub { font-size: var(--fs-13); color: var(--text-3); padding: 0 2px; }
 .b-muscles { padding: var(--s5) var(--s4) var(--s4); display: flex; flex-direction: column; align-items: center; gap: var(--s4); }
@@ -221,14 +227,14 @@
 .b-act-title { position: absolute; left: var(--s4); bottom: var(--s3); display: flex; align-items: center; gap: 8px; color: #fff;
   font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 40px; line-height: .86; letter-spacing: -0.01em; }
 .b-act-title .b-dot { width: 10px; height: 10px; box-shadow: 0 0 0 3px rgba(0,0,0,.25); margin-bottom: 4px; }
-.b-act-body { display: flex; align-items: center; gap: var(--s3); padding: var(--s4) var(--s4) var(--s4); }
+.b-act-body { display: flex; align-items: flex-end; gap: var(--s3); padding: var(--s3) var(--s4) var(--s4); }
 .b-act-stats { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; column-gap: var(--s5); min-width: 0; }
 .b-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .b-stat-label { font-size: var(--fs-13); font-weight: 600; color: var(--text-2); }
 .b-stat-value { display: flex; align-items: baseline; gap: 3px; font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
 .b-stat-unit { font-style: normal; font-family: var(--font-ui); font-size: var(--fs-13); font-weight: 600; color: var(--text-3); }
 .b-act-map { flex: none; margin: -4px -4px -4px 0; }
-.b-act-tags { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 var(--s4) var(--s4); margin-top: calc(-1 * var(--s1)); }
+.b-act-tags { flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-left: auto; align-self: flex-end; padding-bottom: 2px; }
 
 /* ---------- workout detail ---------- */
 .view.b-view-hero { padding-top: 0; }
@@ -246,11 +252,11 @@
 .b-hero-text .b-kicker { color: rgba(255,255,255,.85); }
 .b-hero-text .b-kicker::first-letter { text-transform: uppercase; }
 .b-hero-text .b-display { font-size: var(--fd-72); }
-.b-body { display: flex; flex-direction: column; gap: var(--s7); padding: var(--s5) var(--gutter) var(--s8); margin-top: -12px; position: relative; border-radius: var(--r-hero) var(--r-hero) 0 0; background: var(--bg); }
+.b-body { display: flex; flex-direction: column; gap: var(--s7); padding: calc(var(--gutter) + 12px) var(--gutter) var(--s8); margin-top: -12px; position: relative; border-radius: var(--r-hero) var(--r-hero) 0 0; background: var(--bg); }
 .b-grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 .b-tile { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-1); padding: var(--s4); display: flex; flex-direction: column; gap: 6px; }
 .b-tile-label { font-size: var(--fs-13); font-weight: 600; color: var(--text-2); }
-.b-tile-value { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: var(--fd-44); line-height: .9; letter-spacing: -0.01em; }
+.b-tile-value { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-display); font-weight: 900; font-style: italic; font-size: var(--fd-44); line-height: 1; letter-spacing: -0.01em; }
 .b-tile-value small { font-family: var(--font-ui); font-style: normal; font-weight: 600; font-size: var(--fs-15); color: var(--text-3); }
 .b-tile-value .icon { color: var(--accent-text); align-self: center; }
 .b-tile-hot { background: linear-gradient(160deg, rgba(255,90,31,.16), rgba(255,90,31,0) 70%), var(--surface); }
@@ -297,21 +303,21 @@
 
 /* generative activity cover: this workout's heat on the day-family gradient */
 .b-act { position: relative; }
-.b-act-cover.gen { height: 140px; isolation: isolate;
+.b-act-cover.gen { height: 112px; isolation: isolate;
   background: radial-gradient(120% 140% at var(--gx, 30%) var(--gy, 20%), color-mix(in srgb, var(--fam) 34%, transparent), transparent 62%),
     linear-gradient(160deg, color-mix(in srgb, var(--fam) 16%, var(--surface-2)), var(--surface)); }
 .b-act-glow { position: absolute; right: -40px; top: -60px; width: 260px; height: 260px; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255,90,31,.28), transparent); filter: blur(8px); }
-.b-act-fig { position: absolute; right: calc(-18px + var(--fx, 0px)); top: -18px; }
+.b-act-fig { position: absolute; right: calc(-18px + var(--fx, 0px)); top: -34px; }
 .b-act-fig .bm { --bm-sep: color-mix(in srgb, var(--fam) 10%, var(--surface)); }
 .b-act-fig .bm-stage { gap: 6px; }
 .b-act-cover.gen .b-act-scrim { background: linear-gradient(90deg, color-mix(in srgb, var(--surface) 80%, transparent) 0%, color-mix(in srgb, var(--surface) 40%, transparent) 45%, transparent 70%), linear-gradient(180deg, transparent 50%, color-mix(in srgb, var(--surface) 55%, transparent) 100%); }
-.b-act-cover-text { position: absolute; inset: 0 0 auto 0; height: 140px; pointer-events: none; }
+.b-act-cover-text { position: absolute; inset: 0 0 auto 0; height: 112px; pointer-events: none; }
 .b-act-cover-text .b-pr-pill { position: absolute; left: var(--s4); top: var(--s3); }
 .b-act-tl { position: absolute; left: var(--s4); right: 40%; bottom: var(--s3); display: flex; flex-direction: column; gap: 6px; }
 .b-act-cover-text .b-act-when { position: static; font-size: var(--fs-13); font-weight: 600; color: var(--text-2); white-space: nowrap; }
 .b-act-cover-text .b-act-title { position: static; display: flex; align-items: center; gap: 8px; color: var(--text); white-space: nowrap;
-  font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 40px; line-height: .86; letter-spacing: -0.01em; }
+  font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 34px; line-height: .86; letter-spacing: -0.01em; }
 .b-act-cover-text .b-dot { width: 10px; height: 10px; margin-bottom: 4px; }
 
 /* ---- Edit saved workout (sheet) + notes ---- */
@@ -335,3 +341,4 @@
 .b-notecard p { margin: 0; flex: 1; min-width: 0; font-size: 15px; }
 .b-notecard.empty { color: var(--text-2); }
 .b-notecard .grow, .b-notecard span { flex: 1; }
+.b-settings .large-title { padding-top: var(--s3); }

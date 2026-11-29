@@ -36,7 +36,7 @@ function emptyState() {
 
 function heroStats(s) {
   const w = weekSummary(s);
-  const { prev, delta } = weekOverWeek(s);
+  const { prev } = weekOverWeek(s);
   const st = streak(s);
   const t = totals(s);
   const big = h('span', { class: 'num' });
@@ -52,9 +52,10 @@ function heroStats(s) {
         h('p', { class: 'b-kicker' }, 'Обсяг цього тижня'),
         h('p', { class: 'b-bignum' }, big, h('span', { class: 'b-bignum-u' }, volParts(w.volume)[1])),
         // Honest comparison: same point of last week. A drop mid-week isn't a verdict, so show the reference instead.
-        prev > 0 && (delta >= 0
-          ? h('p', { class: 'b-delta up' }, `+${delta}% до цього ж часу минулого тижня`)
-          : h('p', { class: 'b-delta' }, `Минулого тижня на цей час: ${fmtVolume(prev)}`))),
+        prev > 0 && h('div', { class: 'b-delta-wrap' },
+          h('p', { class: 'b-delta ' + (w.volume >= prev ? 'up' : 'down'), 'aria-label': `${w.volume >= prev ? 'Більше' : 'Менше'} на ${fmtVolume(Math.abs(w.volume - prev))} ніж минулого тижня на цей час` },
+            h('span', { 'aria-hidden': 'true' }, w.volume >= prev ? '↑' : '↓'), ' ', fmtVolume(Math.abs(w.volume - prev))),
+          h('p', { class: 'b-delta-sub' }, 'від минулого тижня на цей час'))),
       st.weeks > 0 && h('div', { class: 'b-streak', 'aria-label': `${st.weeks} ${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль` },
         icon('flame', 22), h('span', { class: 'b-streak-n num' }, String(st.weeks)), h('span', { class: 'b-streak-l' }, plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])))),
     h('div', { class: 'b-minis' },

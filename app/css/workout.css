@@ -103,7 +103,7 @@
 .pv-danger { display: flex; justify-content: center; }
 .footer-row { display: flex; gap: var(--s2); }
 .footer-row > .btn { flex: 1 1 0; min-width: 0; }
-.footer-row > .btn-square { flex: 0 0 56px; padding: 0; }
+.footer-row > .btn-square { flex: 0 0 48px; padding: 0; }
 
 /* ================= live workout ================= */
 .view-live { padding-top: 0; }
