@@ -3,7 +3,7 @@ import { load, save } from './state.js';
 import { track, flush } from './events.js';
 import { splitById } from '../data/splits.js';
 import { AREAS } from '../data/labels.js';
-import { buildDay, checkinRules, swapCandidate, exById, exName } from '../domain/plan.js';
+import { buildDay, buildDayEdited, BASE_SETS, checkinRules, swapCandidate, exById, exName } from '../domain/plan.js';
 import { plural } from './format.js';
 import { recordSwap } from '../domain/swapmemory.js';
 import { cleanNote, EX_NOTE_MAX } from '../domain/history.js';
@@ -23,6 +23,31 @@ export const ctxFor = where => {
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
   };
 };
+// After editing the plan from the preview, before the first set: rebuild today's list from the edited plan.
+// Slots keep their swaps (a slot swapped from X stays in X's place) and any weights already typed in.
+export function rebuildActive() {
+  const s = S(); const w = s.active;
+  if (!w || w.began || !w.dayType) return false;
+  const ctx = ctxFor(w.where);
+  const variant = Math.max(0, 'ABC'.indexOf(w.variant || 'A'));
+  const plan = buildDayEdited(w.dayType, ctx, s.profile.goal, variant, s.planEdits);
+  const reduced = w.sets < BASE_SETS;
+  const old = w.exercises;
+  const used = new Set();
+  w.exercises = plan.map(x => {
+    const n = reduced ? Math.min(x.sets, w.sets) : x.sets;
+    const hit = old.find(o => !used.has(o) && (o.id === x.id || o.swappedFrom === x.id));
+    if (!hit) return slotFor(x.id, x.muscle, n, x.reps);
+    used.add(hit);
+    if (hit.log.length !== n) hit.log = Array.from({ length: n }, (_, i) => hit.log[i] || { ...hit.log[hit.log.length - 1], done: false });
+    hit.sets = n;
+    if (hit.id === x.id && hit.reps !== x.reps) { hit.reps = x.reps; hit.log.forEach(l => { if (!l.done && !hit.prefill) l.r = String(x.reps); }); }
+    return hit;
+  });
+  save();
+  return true;
+}
+
 export const currentSplit = () => splitById(S().settings.split);
 export const nextDayType = () => { const sp = currentSplit(); return sp ? sp.days[S().rotation % sp.days.length] : null; };
 // A/B variation: occurrence index of today's day type within the week (0 = A). Deterministic, from the rotation only.
@@ -50,7 +75,7 @@ export const defaultWhere = () => (trainingLocation() === 'both' ? S().lastWhere
 
 export function planPreview(where = defaultWhere()) {
   const dt = nextDayType();
-  return { dayType: dt, exercises: dt ? buildDay(dt, ctxFor(where), S().profile.goal, nextVariant()) : [], variant: variantLetter() };
+  return { dayType: dt, exercises: dt ? buildDayEdited(dt, ctxFor(where), S().profile.goal, nextVariant(), S().planEdits) : [], variant: variantLetter() };
 }
 
 // Honest note when injuries, location or equipment leave fewer than 5 exercises.
@@ -99,14 +124,16 @@ export function startWorkout(ci) {
   const where = ci.where;
   const ctx = ctxFor(where);
   const variantIdx = nextVariant();
-  const plan = buildDay(dayType, ctx, s.profile.goal, variantIdx);
+  const base = buildDay(dayType, ctx, s.profile.goal, variantIdx);
+  const plan = buildDayEdited(dayType, ctx, s.profile.goal, variantIdx, s.planEdits);
   const { sets, notes } = checkinRules(ci);
+  const setsFor = x => (sets < BASE_SETS ? Math.min(x.sets, sets) : x.sets);   // check-in cuts apply on top of manual sets
   const adapt = adaptationLines(where, dayType, { sleep: ci.sleep, energy: ci.energy, sets }, variantIdx);
   const wid = 'W' + Date.now().toString(36);
   const workout = { wid, startedAt: new Date().toISOString(), split: s.settings.split, dayType, variant: variantLetter(), where, sets, notes,
     checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, adapt, exercises: [], began: null };
-  workout.exercises = plan.map(x => slotFor(x.id, x.muscle, sets, x.reps));
-  if (plan.length < 5) (workout.info ||= []).push(shortNote(plan.length));
+  workout.exercises = plan.map(x => slotFor(x.id, x.muscle, setsFor(x), x.reps));
+  if (base.length < 5) (workout.info ||= []).push(shortNote(base.length));
   // Replace exercises flagged painful at check-in with another one for the same muscle.
   workout.exercises.forEach((slot, i) => {
     if (!ci.pains.includes(slot.id)) return;
