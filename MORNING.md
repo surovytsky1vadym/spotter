@@ -1,73 +1,45 @@
-# Доброго ранку! Spotter is ready to look at
+# Spotter: where things stand (refreshed 2026-11-29, after Batch 5)
 
-Everything is local on your Mac. **Nothing has been published or pushed**; that waits for your OK.
+## Live versions
+| Link | What it is | Updates |
+|---|---|---|
+| https://surovytsky1vadym.github.io/spotter/ | full app (v2 redesign) | every merge to `main` |
+| https://surovytsky1vadym.github.io/spotter/test/ | tester version (tag `tester-2026-11-29`) | frozen |
+| https://surovytsky1vadym.github.io/spotter/a4/ | A4 MVP + course docs (branch `a4`) | frozen, fixes only with your OK |
+| https://surovytsky1vadym.github.io/spotter/team/ | password-locked dev hub | every push |
 
-## Look at it in 1 minute
+Each version has its own service-worker cache, so they never mix files.
 
+## Run it locally
 ```bash
-cd ~/spotter/app && python3 -m http.server 8765
+cd ~/spotter/app && python3 -m http.server 8765 --bind 127.0.0.1
 ```
-Then open http://localhost:8765 (app) and http://localhost:8765/dashboard.html (team dashboard: tick "Демо-дані" to see it filled with clearly labelled fake data).
-Tip: in Chrome or Safari, open dev tools → device toolbar → iPhone to see it at phone size.
+Open http://localhost:8765 (dev tools → device toolbar → iPhone 15).
 
-Screenshots of every screen (light + dark) are in `docs/gallery/` and the full set is in `shots/`.
+## What landed (Batches 1–5)
+- **Workout:** the set table comes first with steppers. It suggests weights (overload, first-session start, Легко/Якраз/Важко), warm-up ramp, plate calculator and swap memory.
+- **Home / Progress:** done-today hero, a weekly summary with stats aligned on the slash, and honest Progress charts. The body map uses a green→red readiness scale with a legend.
+- **Library:** muscle-map tiles plus start/end exercise images (public-domain free-exercise-db), body-map and equipment filters, and an audit of video/exercise mismatches.
+- **Onboarding:** quiz with «Продовжити», equipment grid, split picker with readable names (e.g. «Верх / Низ + PPL»), injury body map, plan-building moment.
+- **Batch 5 (iPhone fixes):** the service worker precaches with `cache:'reload'` and a failed view import reloads once, so the placeholder no longer appears. Also fixed: an opaque tab bar down to the screen bottom, Library chip gutter, muscle-tile colours, one-line hero chips, a soft compact header, and the iPhone SE welcome overflow. Dark muted text was raised to 4.5:1 contrast, and the Settings equipment-grid overflow is fixed.
 
-## What was built
-
-**The app (`app/`):** an installable phone web app (iPhone: Safari → Share → «На початковий екран»), Ukrainian UI, works offline, free.
-- Welcome screen with a consent step and an honest privacy note.
-- One-time quiz: goal, experience (incl. returning after a break), gym/home/both, days per week, areas to protect, nickname.
-- **Split chooser with no default:** 15 splits (full body ×1/×2/×3, push/pull, upper/lower, FB+UL, PPL, Arnold, UL×2, PP×2, UL×2+legs, ULPPL, one-muscle-per-day, PPL×2, Arnold×2). Splits that match your days are marked "під твій графік". Every choice and change is logged as research data.
-- Profile settings: change days per week and split. The plan rebuilds; history and weights are kept.
-- Check-in before each workout: sleep, energy 1–5 (required), which exercises hurt, and "where today" if you picked both.
-- Workout: 5 exercises, each with a verified YouTube Short (≤60 s) and 3 form cues. Fast set logging: weights carry forward, tapping ✓ repeats the previous set.
-- **Quick Swap** in 2 taps, with a reason. "Pain" and "don't want" are remembered and can be restored in the profile.
-- Save → done screen with what was remembered, then a 1–5 "how well did it fit" rating (for the HEART metric).
-- History, honest notes (e.g. "Щоб берегти коліна, сьогодні 4 вправи замість 5"), invite link with referral code, data export, restore code.
-- Design: the colours of real bumper plates (red, blue, yellow, green) mark the day type, and finished sets load plates onto a barbell. Fonts: Onest (Ukrainian-made) + Unbounded. Light and dark mode.
-
-**Exercise library:** 57 exercises with Ukrainian names, 3 cues each, and injury load tags. 57 of 57 have a verified Short ≤60 s, listed in `docs/videos-review.md`.
-
-**Backend (`backend/`):** Google Apps Script plus a 5-minute Ukrainian setup guide (`backend/SETUP.md`). Events and backups go to your own Google Sheet.
-
-**Dashboard (`app/dashboard.html`):** all A3 metrics (North Star, 3 inputs, AARRR, HEART), weekly series, research panel (splits, days, goals, injuries, energy/sleep, swap reasons), per-user table and CSV export. Protected by a team key.
-
-## Quality checks
-
-| Check | Result |
+## Tests
+| Command | What |
 |---|---|
-| A4 acceptance criteria (the PDF has **22**, not 19) | **22/22 pass** in WebKit (Safari engine), iPhone 15 — `docs/test-results.md` |
-| iPhone SE layout, light + dark | no horizontal overflow on any screen |
-| Dashboard metric unit tests | 10/10 |
-| Real app events → dashboard metrics | works end to end (`tests/e2e-metrics.mjs`) |
-| Security & privacy review | done, fixes applied — `docs/security-review.md` |
-| Design / UX / copy / 8-persona review | done, top fixes applied — `docs/critique.md` |
+| `node tests/acceptance.mjs` | 22 A4 ACs × 3 viewports in parallel (~9 min) + layout lint; `--only S3 --viewport ip15` for quick checks |
+| `node --test tests/*.test.mjs` | 66 unit tests |
+| `node tests/upgrade.mjs` | previous deployed version + its SW → new version; every tab must render |
+| `node tests/layout-lint.mjs` | clipping, gutter, wraps, tab bar, header parity, slash alignment, contrast ≥ 4.5:1 |
+| `node tests/visual.mjs` | screenshot comparison (iPhone 15 dark, DPR 1) against **owner-approved** baselines |
 
-Things the app does differently from the A4 wording (worth one sentence in the defense):
-- **S6** prefills "the last weight logged for that exercise", because splits rotate days.
-- **S6-NEG:** an unsaved workout is offered for resume. After you cancel it, everything matches the spec.
-- **S4:** the app asks for a reason before swapping (2 taps), and swaps stay within the same muscle.
+**Waiting for your approval:** 12 screenshot candidates in `tests/baselines-pending/`. If they look right, copy them to `tests/baselines/`. Builders never write baselines.
 
-## Your to-do list (in order)
+## Your to-do list
+1. Look at the 12 pending baselines and approve them (or tell me what's off).
+2. On your real iPhone: tab bar under the home indicator, and the Progress icon baseline on the 13 Pro.
+3. One human look at the 10 flagged videos (`docs/videos-review.md`).
+4. Privacy wording: a real deletion date and a contact person (`docs/tester-guide.md`).
+5. Google Sheet backend (5 min): `backend/SETUP.md`, then paste the URL into `app/js/core/config.js`.
 
-1. **Look at it** (above) and tell me what you'd change.
-2. **Team watches the 57 videos once** (`docs/videos-review.md`, ~10 flagged to check first).
-3. **Check on a real iPhone set to Ukrainian:** the share-menu wording «На початковий екран», the dark status bar, and Add to Home Screen.
-4. **Decide on privacy wording:** a real deletion date (now "після завершення курсу") and the contact person (`docs/tester-guide.md` has a placeholder).
-5. **Google Sheet (5 min, needs your Google login):** follow `backend/SETUP.md`. Use a personal @gmail.com, not KSE Workspace. Paste the URL into `app/js/config.js`.
-6. **Publishing (needs your OK):**
-   - Ideally a separate GitHub account or organisation. Pages sites on one account share an origin, so another site could read testers' data.
-   - Set your commit email to the GitHub noreply address first; your KSE email is on the local commits.
-   - Then: create the repo, push, enable Pages. I'll do it once you say go.
-7. Optional cleanup: delete `~/Library/Caches/pwdl` (a 65 MB leftover download; a safety check stopped me from deleting it).
-
-## Left out on purpose
-- **Rest timer:** it's under the MVP line in A4. Persona #6 asked for it, and it's about 40 lines if you want it.
-- **Different exercises on repeated days of a split:** it would weaken the S6 "same exercise, last weight" memory.
-- **Home without dumbbells:** "Вдома" currently says dumbbells are needed.
-- **Trial-to-paid fake door (99 UAH):** not agreed with the team, so it isn't built. The dashboard shows Revenue as "не вимірюється".
-
-## For the draft
-- Item 4 (spec & prototype): `docs/spec-1page.md` (Ukrainian, 1 page) + screenshots.
-- Item 5 (test with 5+ people): `docs/tester-guide.md` is ready to send.
-- Line: "Used Claude (Opus 5.5, Claude Code) for building the prototype app, exercise library, test scripts, backend and dashboard." (Add what the team reviewed and changed.)
+## Next up
+Batch 6: per-muscle warm-ups, general warm-up/cool-down, a calendar with .ics reminders, manual plan editing, and the "my gym" equipment catalogue. Batch 7: design polish loop, splash screen and a new logo. See `NEXT.md`.

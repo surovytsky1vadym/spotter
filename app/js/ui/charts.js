@@ -70,7 +70,7 @@ export function rings({ rings: list = [], size = 160, stroke, gap } = {}) {
     defs.append(svg('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: c, y1: c - rad, x2: c, y2: c + rad },
       svg('stop', { offset: '0%', 'stop-color': mix(r.color, '#ffffff', 0.28) }),
       svg('stop', { offset: '100%', 'stop-color': r.color })));
-    body.push(svg('circle', { cx: c, cy: c, r: rad, fill: 'none', stroke: r.color, 'stroke-opacity': 0.14, 'stroke-width': sw, class: 'ring-track' }));
+    body.push(svg('circle', { cx: c, cy: c, r: rad, fill: 'none', stroke: mix(r.color, '#ffffff', 0.4), 'stroke-opacity': 0.3, 'stroke-width': sw, class: 'ring-track' }));
     const shown = Math.min(frac, 1);
     const arc = svg('circle', {
       cx: c, cy: c, r: rad, fill: 'none', stroke: `url(#${id})`, 'stroke-width': sw, 'stroke-linecap': 'round',

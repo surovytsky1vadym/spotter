@@ -29,11 +29,14 @@ export const SPLITS = [
   { id: 'ul2',   name: 'Upper / Lower ×2',  days: ['upper', 'lower', 'upper', 'lower'],           about: 'Кожна половина тіла двічі на тиждень.' },
   { id: 'pp2',   name: 'Push / Pull ×2',    days: ['push_full', 'pull_full', 'push_full', 'pull_full'], about: 'Жим і тяга двічі на тиждень.' },
   { id: 'ulull', name: 'Upper / Lower ×2 + Legs', days: ['upper', 'lower', 'upper', 'lower', 'legs'], about: 'Верх і низ двічі, плюс окремий день ніг.' },
-  { id: 'ulppl', name: 'ULPPL',             days: ['upper', 'lower', 'push', 'pull', 'legs'],     about: 'Два гібридні дні, потім три цільові.' },
+  { id: 'ulppl', name: 'ULPPL', label: 'Верх / Низ + PPL',             days: ['upper', 'lower', 'push', 'pull', 'legs'],     about: 'Два гібридні дні, потім три цільові.' },
   { id: 'bro',   name: 'Bro Split',         days: ['chest', 'back', 'delts', 'arms', 'legs'],     about: 'По одній групі м’язів на день.' },
   { id: 'ppl2',  name: 'PPL ×2',            days: ['push', 'pull', 'legs', 'push', 'pull', 'legs'], about: 'Кожен м’яз двічі на тиждень.' },
   { id: 'arnold2', name: 'Arnold ×2',       days: ['chest_back', 'arms_delts', 'legs', 'chest_back', 'arms_delts', 'legs'], about: 'Цикл Arnold двічі на тиждень.' },
 ];
+
+// Readable split name for chips and headers (falls back to the code name).
+export const splitLabel = sp => sp?.label || sp?.name || '';
 
 export const splitById = id => SPLITS.find(s => s.id === id) || null;
 

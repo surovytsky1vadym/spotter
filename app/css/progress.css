@@ -44,7 +44,7 @@
 
 /* tags & chips */
 .b-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: var(--fs-12); font-weight: 700; white-space: nowrap; background: var(--surface-3); color: var(--text-2); }
-.b-tag-pain { background: rgba(255,69,58,.16); color: var(--danger); }
+.b-tag-pain { background: rgba(255,69,58,.16); color: color-mix(in srgb, var(--danger) 80%, var(--text)); }
 .b-tag-skip { background: var(--surface-3); color: var(--text-2); }
 .b-tag-swap { background: var(--accent-soft); color: var(--accent-text); }
 .b-mchip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-2); font-size: var(--fs-13); font-weight: 600; white-space: nowrap; }

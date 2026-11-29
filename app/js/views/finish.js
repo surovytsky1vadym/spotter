@@ -8,7 +8,7 @@ import { track } from '../core/events.js';
 import { fmtKg, fmtDate, plural, fmtInt, volParts } from '../core/format.js';
 import { countUp, confetti, stagger, haptic } from '../core/motion.js';
 import { FAMILY_COLOR } from '../data/labels.js';
-import { splitById } from '../data/splits.js';
+import { splitById, splitLabel } from '../data/splits.js';
 import { exName, dayTitle, dayColor, dayLabel } from '../domain/plan.js';
 import { setWorkoutNote, NOTE_MAX } from '../domain/history.js';
 
@@ -153,7 +153,7 @@ async function renderCard(rec, { volume, sets, planned, prs }) {
     g.fillStyle = '#71717A'; g.font = '700 32px -apple-system, Manrope, sans-serif'; g.fillText(u, x + vw + 12, y + 92);
   });
   g.fillStyle = '#71717A'; g.font = '600 26px -apple-system, Manrope, sans-serif';
-  g.fillText(splitById(rec.split)?.name || '', 72, H - 56);
+  g.fillText(splitLabel(splitById(rec.split)), 72, H - 56);
   return new Promise(res => c.toBlob(b => res(b), 'image/png'));
 }
 

@@ -11,6 +11,7 @@ import { webkit, devices } from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { EXERCISES } from '../app/js/data/exercises.js';
+import { runLayoutLint } from './layout-lint.mjs';
 
 const BASE = 'http://127.0.0.1:8765/';
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -830,5 +831,17 @@ md.push(`## Spec notes: where the app meets an AC differently from the literal w
 fs.mkdirSync(ROOT + 'docs', { recursive: true });
 const outName = filtered ? 'docs/test-results-partial.md' : 'docs/test-results.md';
 if (filtered) md.splice(1, 0, '', '> **FILTERED RUN - partial results, not the full report.**');
+// ---------- layout lint (separate from the 22 ACs; the AC count stays 22) ----------
+let lintFails = [];
+if (!process.argv.includes('--no-lint')) {
+  const lb = await webkit.launch();
+  const lint = await runLayoutLint(lb, BASE);
+  await lb.close();
+  lintFails = lint.fails;
+  md.push('## Layout lint (tests/layout-lint.mjs; dark, 3 viewports)', '', lintFails.length ? lintFails.map(f => '- ' + f).join('\n') : `No findings on ${lint.screens} screen x viewport combinations.`, '');
+  for (const f of lintFails) console.log('LINT ' + f);
+  console.log(`Layout lint: ${lintFails.length ? 'FAIL (' + lintFails.length + ' findings)' : 'PASS'} (${lint.screens} screen x viewport combinations; not one of the 22 ACs)`);
+}
 fs.writeFileSync(ROOT + outName, md.join('\n'));
 console.log('wrote ' + outName + (filtered ? ' (filtered run; full report untouched)' : ''));
+if (lintFails.length) process.exitCode = 1;

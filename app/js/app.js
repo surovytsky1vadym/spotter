@@ -19,7 +19,22 @@ import { finishView } from './views/finish.js';
 const s = load(); // boot-time only; views always call load() (reset() swaps the object)
 
 // Builder B's modules load on demand; until they exist a calm placeholder renders instead.
-const B = path => import(path).catch(err => { console.warn('optional module missing', path, err?.message); return null; });
+const B = path => import(path).then(m => {
+  try { sessionStorage.removeItem('spotter-import-reload'); } catch {}
+  return m;
+}, err => {
+  console.warn('view import failed', path, err?.message);
+  // A stale mix of cached files can break an import: reload once to pick up a consistent set.
+  // If the reload was already tried (or does not happen), fall through to the placeholder.
+  try {
+    if (!sessionStorage.getItem('spotter-import-reload')) {
+      sessionStorage.setItem('spotter-import-reload', '1');
+      location.reload();
+      return new Promise(res => setTimeout(() => res(null), 3000));
+    }
+  } catch {}
+  return null;
+});
 const soon = (title, tab) => ({
   title, tab, chrome: 'tabs',
   node: h('div', { class: 'page soon' }, h('div', { class: 'large-title' }, h('h1', { class: 'lt-text' }, title)), h('p', { class: 'muted' }, 'Цей розділ ще збирається.')),

@@ -9,7 +9,7 @@ import { plural, pl } from '../core/format.js';
 import { haptic, stagger, animate, EASE, reduced } from '../core/motion.js';
 import { plateLoader } from '../ui/components.js';
 import { GOALS, LEVELS, LOCATIONS, AREAS, EQUIPMENT, defaultEquipment } from '../data/labels.js';
-import { SPLITS, DAY_TYPES, splitById, splitFits } from '../data/splits.js';
+import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
 import { ctxFor, adaptationLines } from '../core/session.js';
 import { muscleTile } from '../ui/components.js';
@@ -208,7 +208,7 @@ export function splitCard(sp, { selected, userDays, onPick }) {
   const fits = splitFits(sp, userDays);
   return h('button', { class: 'split' + (on ? ' on' : '') + (fits ? ' fits' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), onclick: () => onPick(sp.id) },
     h('span', { class: 'split-head' },
-      h('span', { class: 'split-name display' }, sp.name),
+      h('span', { class: 'split-name display' }, splitLabel(sp)),
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 16, { stroke: 2.6 }))),
     splitWeek(sp, userDays),
     h('span', { class: 'split-days' }, sp.days.map(d => DAY_TYPES[d].name).join(' · ')),
@@ -262,7 +262,7 @@ export function buildingView() {
     `Мета: ${GOALS.find(g => g.id === s.profile.goal)?.label.toLowerCase()}`,
     eq.length ? `Обладнання: ${eq.slice(0, 3).join(', ')}${eq.length > 3 ? ' +' + (eq.length - 3) : ''}` : 'Тільки власна вага',
     inj.length ? `Бережемо: ${inj.join(', ')}` : 'Без обмежень',
-    `Спліт: ${splitById(s.settings.split)?.name}`,
+    `Спліт: ${splitLabel(splitById(s.settings.split))}`,
     `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень`,
   ];
   const still = reduced();
@@ -316,7 +316,7 @@ export function revealView() {
     node: h('div', { class: 'reveal' },
       h('div', { class: 'reveal-head' },
         h('p', { class: 'kicker accent-text' }, 'План готовий'),
-        h('h1', { class: 'display reveal-h1' }, sp.name),
+        h('h1', { class: 'display reveal-h1' }, splitLabel(sp)),
         echo && h('p', { class: 'reveal-echo' }, echo),
         h('p', { class: 'lead' }, `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень, по 4 підходи. Перед кожним спитаємо про сон і енергію.`)),
       removed.length > 0 && h('ul', { class: 'reveal-adapt' }, removed.map(n => h('li', {}, n))),

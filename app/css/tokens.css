@@ -3,7 +3,7 @@
   color-scheme: dark;
   --bg: #0A0A0B; --bg-elev: #121214; --surface: #18181B; --surface-2: #222226; --surface-3: #2C2C31;
   --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.14);
-  --text: #F5F5F4; --text-2: #A1A1AA; --text-3: #71717A;
+  --text: #F5F5F4; --text-2: #A1A1AA; --text-3: #92929B;
   --accent: #FF5A1F; --accent-2: #FF8A3D; --accent-ink: #0A0A0B; --accent-text: #FF7A45;
   --accent-grad: linear-gradient(135deg, #FF8A3D 0%, #FF5A1F 55%, #F2400E 100%);
   --accent-soft: rgba(255,90,31,.14);

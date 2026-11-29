@@ -5,7 +5,7 @@ import { load } from '../core/state.js';
 import { go } from '../core/router.js';
 import { CONFIG } from '../core/config.js';
 import { plural, isStandalone, fmtKg } from '../core/format.js';
-import { splitById } from '../data/splits.js';
+import { splitById, splitLabel } from '../data/splits.js';
 import { EQUIPMENT, LOCATIONS, GOALS } from '../data/labels.js';
 import { totals, streak, achievements } from '../domain/progress.js';
 import { countUp, plateBadge } from '../ui/charts.js';
@@ -77,7 +77,7 @@ export function profileView() {
     achievementsSection(s),
     group('Графік', [
       row({ ico: 'calendar', tint: 'n', title: 'Днів на тиждень', value: String(s.settings.days || '—'), href: '#/settings/days' }),
-      row({ ico: 'rotate', tint: 'n', title: 'Спліт', value: sp?.name || 'Обери', href: '#/settings/split' }),
+      row({ ico: 'rotate', tint: 'n', title: 'Спліт', value: sp ? splitLabel(sp) : 'Обери', href: '#/settings/split' }),
       sp && h('div', { class: 'b-row b-row-strip' }, weekStrip(sp, s.settings.days)),
     ]),
     group('Тренування', [
