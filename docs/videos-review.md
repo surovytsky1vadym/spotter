@@ -1,6 +1,6 @@
 # Spotter — video review
 
-All 57 exercise videos in `app/js/exercises.js`. Each id was verified on 2026-11-29 via YouTube oEmbed (title + channel below), is vertical (Shorts format) and is 60 s or shorter (duration from the watch page).
+All 80 exercise videos in `app/js/data/exercises.js` (rows 1–57 are the v1 library, also still in `app/js/exercises.js`; rows 58–80 were added for v2). Each id was verified on 2026-11-29 via YouTube oEmbed (title + channel below), is vertical (Shorts format) and is 60 s or shorter (duration from the watch page).
 
 Please watch each one once before testers see them. Mark problems in the last column (wrong exercise, bad form, ads/explicit language, not loading). Flagged rows were picked with less confidence.
 
@@ -63,3 +63,26 @@ Please watch each one once before testers see them. Mark problems in the last co
 | 55 | `dead_bug` | Мертвий жук | https://youtube.com/shorts/twDnCxAx9LM | 53 s | Orillia Sports Medicine And Rehabilitation | How to Improve Core Stability: Dead Bugs Exercise |  |
 | 56 | `hanging_leg_raise` | Підйом ніг у висі | https://youtube.com/shorts/0wSUjj5j1xo | 44 s | Calixpert | How To Do Hanging Leg Raises \| Correct Form |  |
 | 57 | `cable_crunch` | Скручування на верхньому блоці | https://youtube.com/shorts/ByZJuk85YuE | 9 s | Andrew Kwong (DeltaBolic) | ❌ Cable Crunch Mistakes (FIX THESE!) |  |
+| 58 | `decline_push_up` | Віджимання з ногами на підвищенні | https://youtube.com/shorts/dcV-ATSeryA | 11 s | Max Euceda | STOP doing DECLINE PUSH-UPS like this! | shows the wrong version first, then the fix |
+| 59 | `pec_deck` | Зведення рук у тренажері «метелик» | https://youtube.com/shorts/a9vQ_hwIksU | 15 s | Andrew Kwong (DeltaBolic) | ✅ The PERFECT Pec Dec Fly |  |
+| 60 | `t_bar_row` | Т-тяга | https://youtube.com/shorts/8pR3JoZ0iBU | 11 s | Aakash Wadhwani | T-Bar Rows Setup in 10 Seconds ✅ | landmine setup (barbell in a corner); gyms with a T-bar machine work too |
+| 61 | `inverted_row_table` | Австралійська тяга під столом | https://youtube.com/shorts/jjSaYXeKiNk | 14 s | coachshellie | Inverted Row with Table | make sure the table shown is sturdy; safety matters |
+| 62 | `superman` | Супермен лежачи на животі | https://youtube.com/shorts/ZH0FS5Gp_eg | 9 s | Fit Family Physical Therapy | Superman exercise - Fit Family Physical Therapy | physio channel; short |
+| 63 | `chin_up` | Підтягування зворотним хватом | https://youtube.com/shorts/Oi3bW9nQmGI | 14 s | SaturnoMovement | ✅ HOW to do CHIN UPS |  |
+| 64 | `smith_shoulder_press` | Жим на плечі в тренажері Сміта | https://youtube.com/shorts/E7ngsffMPR0 | 13 s | Andrew Kwong (DeltaBolic) | ✅ The PERFECT Smith Machine Shoulder Press |  |
+| 65 | `cable_y_raise` | Y-підйоми на нижньому блоці | https://youtube.com/shorts/Zy0M8JMLnD0 | 21 s | Bradley Bowden | CABLE Y RAISE QUICK TUTORIAL | small channel |
+| 66 | `cable_rear_delt_fly` | Зворотні розведення в кросовері | https://youtube.com/shorts/FeERX9UwspY | 11 s | Andrew Kwong (DeltaBolic) | The PERFECT Rear Delt Cable Fly |  |
+| 67 | `preacher_curl` | Згинання рук у тренажері Скотта | https://youtube.com/shorts/S4dDLfp3e8w | 8 s | Andrew Kwong (DeltaBolic) | The PERFECT Machine Preacher Curl |  |
+| 68 | `incline_db_curl` | Згинання рук з гантелями на похилій лаві | https://youtube.com/shorts/uH3eBjuvhvI | 13 s | Andrew Kwong (DeltaBolic) | The PERFECT Incline Bicep Curl |  |
+| 69 | `towel_curl` | Згинання рук з рушником | https://youtube.com/shorts/zZm6sxq5s8E | 16 s | Tommy Venuti | Towel Bicep Curls Option 1 | small channel; check the towel technique matches the cues |
+| 70 | `cable_overhead_extension` | Розгинання рук з-за голови на блоці | https://youtube.com/shorts/NTk0Igxqcsk | 12 s | Andrew Kwong (DeltaBolic) | The PERFECT High Cable Overhead Triceps Extension |  |
+| 71 | `diamond_push_up` | Віджимання «діамант» | https://youtube.com/shorts/PPTj-MW2tcs | 11 s | Andrew Kwong (DeltaBolic) | ✅ How to Do the Perfect Diamond Push-Up #shorts |  |
+| 72 | `hack_squat` | Гак-присідання в тренажері | https://youtube.com/shorts/g9i05umL5vc | 25 s | Jeremy Sry | How to Hack Squat #beginner #fitnesstip #howto | small channel |
+| 73 | `bodyweight_squat` | Присідання без ваги | https://youtube.com/shorts/eFEVKmp3M4g | 28 s | Oliver Sjostrom | How to squat ✅ |  |
+| 74 | `reverse_lunge` | Зворотні випади | https://youtube.com/shorts/b_2qgdXT_QQ | 9 s | Face-Off Fitness | Body Weight Reverse Lunge |  |
+| 75 | `lying_leg_curl` | Згинання ніг лежачи в тренажері | https://youtube.com/shorts/5T2-sL81fMU | 12 s | Caro_Fit_Coach | Lying leg curl machine | small channel |
+| 76 | `sliding_leg_curl` | Згинання ніг лежачи з рушником | https://youtube.com/shorts/TtCGepVWDQc | 21 s | Girls Gone Strong \| Women's Health & Fitness | Towel Hamstring Curl |  |
+| 77 | `hip_abduction_machine` | Розведення ніг у тренажері | https://youtube.com/shorts/tu4o4quPv2k | 10 s | Andrew Kwong (DeltaBolic) | Hip Abduction Machine (KNOW THE DIFFERENCE!) | compares torso-upright vs lean-forward variations |
+| 78 | `leg_press_calf_raise` | Підйом на носки в тренажері для жиму ногами | https://youtube.com/shorts/DvEnixpoSg0 | 15 s | Build Programming | Leg Press Calf Raise |  |
+| 79 | `side_plank` | Бокова планка | https://youtube.com/shorts/BtM0a9x1F5o | 10 s | Nerd Fitness | Side plank proper form #fitness #shorts |  |
+| 80 | `hanging_knee_raise` | Підйом колін у висі | https://youtube.com/shorts/Fl8rJJ7mZJM | 24 s | M0TTA | How To Do Hanging Knee Raises |  |
