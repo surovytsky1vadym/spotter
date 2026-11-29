@@ -265,8 +265,8 @@ function splitStep(err) {
 }
 
 // ---------- building moment ----------
-// ~3.6 s: plates slide on, plan facts tick in one by one, captions rotate. Reduced motion: static, ~0.9 s.
-const BUILD_CAPTIONS = ['Підбираємо вправи під мету…', 'Враховуємо, що берегти…', 'Розставляємо підходи…'];
+// ~3.5 s: spinner + plates, plan facts tick in one by one, captions rotate (purely visual). Reduced motion: static, ~0.9 s, no spinner.
+const BUILD_CAPTIONS = ['Аналізую відповіді…', 'Підбираю вправи…', 'Балансую навантаження…', 'Готово'];
 export function buildingView() {
   const s = load();
   if (!s.profile) { go('#/welcome', { replace: true }); return null; }
@@ -283,23 +283,23 @@ export function buildingView() {
   const items = lines.map(l => h('li', { class: 'build-line' + (still ? ' done' : '') },
     h('span', { class: 'build-mark', 'aria-hidden': 'true' }, h('i', { class: 'build-spin' }), icon('check', 14, { stroke: 2.8 })), h('span', {}, l)));
   const list = h('ul', { class: 'build-lines' }, items);
-  const caption = h('p', { class: 'build-caption', role: 'status', 'aria-live': 'polite' }, still ? 'План готовий' : BUILD_CAPTIONS[0]);
+  const caption = h('p', { class: 'build-caption', role: 'status', 'aria-live': 'polite' }, still ? 'Готово' : BUILD_CAPTIONS[0]);
   const timers = [];
+  const spin = !still ? h('i', { class: 'build-spin big', 'aria-hidden': 'true' }) : null;
   return {
     title: 'Складаємо план', chrome: 'none', className: 'full-bleed view-building',
     node: h('div', { class: 'building' },
       h('div', { class: 'build-glow', 'aria-hidden': 'true' }),
       plateLoader(),
       h('h1', { class: 'display build-title' }, 'Складаємо', h('br'), 'твій план'),
-      h('div', { class: 'build-status' }, !still && h('i', { class: 'build-spin big', 'aria-hidden': 'true' }), caption),
+      h('div', { class: 'build-status' }, spin, caption),
       list),
     onMount: () => {
       if (still) { timers.push(setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), 900)); return; }
       stagger(items, { delay: 300, step: 120, y: 8 });
-      items.forEach((li, i) => timers.push(setTimeout(() => li.classList.add('done'), 700 + i * 520)));
-      BUILD_CAPTIONS.slice(1).forEach((c, i) => timers.push(setTimeout(() => { caption.textContent = c; }, 1200 * (i + 1))));
-      timers.push(setTimeout(() => { caption.textContent = 'План готовий'; }, 3200));
-      timers.push(setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), 3700));
+      items.forEach((li, i) => timers.push(setTimeout(() => li.classList.add('done'), 600 + i * 480)));
+      BUILD_CAPTIONS.slice(1).forEach((c, i) => timers.push(setTimeout(() => { caption.textContent = c; if (i === BUILD_CAPTIONS.length - 2) spin?.remove(); }, 900 * (i + 1))));
+      timers.push(setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), 3500));
     },
     onLeave: () => timers.forEach(clearTimeout),
   };

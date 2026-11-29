@@ -54,7 +54,7 @@ await page.waitForTimeout(1900);
 const mid = await page.evaluate(() => ({ cap: document.querySelector('.build-caption').textContent, done: document.querySelectorAll('.build-line.done').length, total: document.querySelectorAll('.build-line').length, spin: !!document.querySelector('.build-status .build-spin') }));
 console.log('building mid', JSON.stringify(mid));
 assert.ok(mid.spin && mid.done >= 1 && mid.done < mid.total, 'items tick in one by one');
-assert.ok(/Враховуємо|Підбираємо|Розставляємо/.test(mid.cap));
+assert.ok(/Аналізую|Підбираю|Балансую|Готово/.test(mid.cap));
 await noOverflow('building');
 await page.screenshot({ path: 'shots/b4-plan-build.png' });
 const t0 = Date.now();
