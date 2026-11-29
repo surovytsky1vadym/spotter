@@ -12,10 +12,10 @@ test('v3 → v4: new fields default, old data intact', () => {
 });
 
 test('v4 sanitising drops junk', () => {
-  const s = migrate({ ...fresh(), settings: { weekdays: [5, 1, 1, 9, 'x', 0] }, gym: ['a', 3, 'b', 'a'],
+  const s = migrate({ ...fresh(), settings: { weekdays: [5, 1, 1, 9, 'x', 0] }, gym: ['leg_press', 3, 'pec_deck', 'leg_press', 'nope'],
     planEdits: { push: { add: ['a', 1], remove: 'no', sets: { a: { sets: 5, reps: -2 }, b: 'junk', c: { sets: 0 } } }, bad: 7 } });
   assert.deepEqual(s.settings.weekdays, [1, 5]);
-  assert.deepEqual(s.gym, ['a', 'b']);
+  assert.deepEqual(s.gym, ['leg_press', 'pec_deck']);
   assert.deepEqual(s.planEdits.push, { add: ['a'], remove: [], sets: { a: { sets: 5 } } });
   assert.deepEqual(s.planEdits.bad, { add: [], remove: [], sets: {} });
   assert.equal(migrate({ ...fresh(), gym: 'x', settings: { weekdays: [] } }).gym, null);

@@ -4,6 +4,7 @@
 // app/js/exercises.js is the v1 copy, kept for old imports.
 // Every `video` id was verified via YouTube oEmbed (2026-11-29) and is a vertical
 // Short of ≤60 s; the comment shows the oEmbed title | channel (author_name). Human review list: docs/videos-review.md
+// v6b: `machine` = id from data/machines.js (my-gym picker); `catalog: true` = hidden from plans until the user picks their gym (state.gym array).
 // Rules: home:true only if needs ⊆ [dumbbells]; calves keep EXACTLY ONE home:true option (spec S4 negative case).
 
 export const EXERCISES = [
@@ -30,6 +31,7 @@ export const EXERCISES = [
     loads: ['shoulder', 'elbow'],
     cues: ['Рукоятки на рівні середини грудей', 'Спина й лопатки притиснуті до спинки', 'Не випрямляй лікті до кінця'],
     video: 'Qu7-ceCvq7w', // The PERFECT Machine Chest Press | Andrew Kwong (DeltaBolic)
+    machine: 'chest_press',
     bw: false,
   },
   {
@@ -38,6 +40,7 @@ export const EXERCISES = [
     loads: ['shoulder'],
     cues: ['Лікті злегка зігнуті й зафіксовані', 'Зводь руки по дузі, а не тисни', 'Повертай руки повільно'],
     video: 'R9kv8-l7STM', // Cable Chest Fly Angles | Andrew Kwong (DeltaBolic)
+    machine: 'cable_crossover',
     bw: false,
   },
   {
@@ -70,6 +73,7 @@ export const EXERCISES = [
     loads: ['shoulder'],
     cues: ['Рукоятки на рівні грудей', 'Лікті злегка зігнуті весь рух', 'Зводь руки грудьми, повертай повільно'],
     video: 'a9vQ_hwIksU', // ✅ The PERFECT Pec Dec Fly | Andrew Kwong (DeltaBolic)
+    machine: 'pec_deck',
     bw: false,
   },
 
@@ -120,6 +124,7 @@ export const EXERCISES = [
     loads: ['lower_back', 'elbow'],
     cues: ['Гриф між ногами, нахил близько 45°', 'Спина рівна, прес напружений', 'Тягни рукоять до низу грудей'],
     video: '8pR3JoZ0iBU', // T-Bar Rows Setup in 10 Seconds ✅ | Aakash Wadhwani
+    machine: 't_bar_station',
     bw: false,
   },
   {
@@ -146,6 +151,7 @@ export const EXERCISES = [
     loads: ['shoulder', 'elbow'],
     cues: ['Стегна щільно під валиками', 'Тягни гриф до верху грудей', 'Опускай лікті вниз, а не назад'],
     video: 'bNmvKpJSWKM', // ✅ The PERFECT Lat Pulldown (DO THIS!) | Andrew Kwong (DeltaBolic)
+    machine: 'lat_pulldown_m',
     bw: false,
   },
   {
@@ -154,6 +160,7 @@ export const EXERCISES = [
     loads: ['shoulder', 'elbow'],
     cues: ['Почни з повного вису', 'Опусти плечі, потім тягнись', 'Підборіддя над перекладиною'],
     video: 'ZPG8OsHKXLw', // The PERFECT Pull-Up (5 Steps) | Jeremy Ethier Shorts
+    machine: 'pullup_station',
     bw: true,
   },
   {
@@ -186,6 +193,7 @@ export const EXERCISES = [
     loads: ['shoulder', 'elbow'],
     cues: ['Хват долонями до себе на ширині плечей', 'Почни з повного вису, плечі опущені', 'Тягни груди до перекладини'],
     video: 'Oi3bW9nQmGI', // ✅ HOW to do CHIN UPS | SaturnoMovement
+    machine: 'pullup_station',
     bw: true,
   },
 
@@ -204,6 +212,7 @@ export const EXERCISES = [
     loads: ['shoulder', 'elbow'],
     cues: ['Рукоятки на рівні плечей', 'Передпліччя вертикальні', 'Спина притиснута до спинки'],
     video: '6v4nrRVySj0', // ✅ The PERFECT Machine Shoulder Press! | Andrew Kwong (DeltaBolic)
+    machine: 'shoulder_press_m',
     bw: false,
   },
   {
@@ -228,6 +237,7 @@ export const EXERCISES = [
     loads: ['shoulder', 'elbow'],
     cues: ['Лава під грифом, спинка вертикальна', 'Опускай гриф до рівня підборіддя', 'Передпліччя вертикальні'],
     video: 'E7ngsffMPR0', // ✅ The PERFECT Smith Machine Shoulder Press | Andrew Kwong (DeltaBolic)
+    machine: 'smith_machine',
     bw: false,
   },
 
@@ -254,6 +264,7 @@ export const EXERCISES = [
     loads: ['shoulder'],
     cues: ['Плечі на рівні осі тренажера', 'Тисни валики ліктями, а не кистями', 'Затримайся вгорі на мить'],
     video: 'wRe2-fwSE_Y', // How to PROPERLY Use The Lateral Raise Machine #shoulderworkout #shoulder #shoulder | Colossus Fitness
+    machine: 'lateral_raise_m',
     bw: false,
   },
   {
@@ -288,6 +299,7 @@ export const EXERCISES = [
     loads: ['shoulder'],
     cues: ['Сядь обличчям до спинки', 'Руки на рівні плечей', 'Розводь руками, не зводь лопатки'],
     video: 'H5UxZFl0lgk', // ✅ The PERFECT Rear Delt Machine Fly (DO THIS!) | Andrew Kwong (DeltaBolic)
+    machine: 'reverse_pec_deck',
     bw: false,
   },
   {
@@ -354,6 +366,7 @@ export const EXERCISES = [
     loads: ['elbow'],
     cues: ['Пахви щільно на краю подушки', 'Опускай до майже прямих рук', 'Не відривай лікті від подушки'],
     video: 'S4dDLfp3e8w', // The PERFECT Machine Preacher Curl | Andrew Kwong (DeltaBolic)
+    machine: 'preacher_curl_m',
     bw: false,
   },
   {
@@ -438,6 +451,7 @@ export const EXERCISES = [
     loads: ['knee', 'hip'],
     cues: ['Поперек притиснутий до спинки', 'Стопи на ширині плечей', 'Не випрямляй коліна до замку'],
     video: 'EotSw18oR9w', // ✅ The PERFECT Leg Press | Andrew Kwong (DeltaBolic)
+    machine: 'leg_press',
     bw: false,
   },
   {
@@ -446,6 +460,7 @@ export const EXERCISES = [
     loads: ['knee'],
     cues: ['Коліна на рівні осі тренажера', 'Валик над щиколотками', 'Затримайся вгорі на секунду'],
     video: 'uM86QE59Tgc', // The PERFECT Leg Extension | Andrew Kwong (DeltaBolic)
+    machine: 'leg_extension_m',
     bw: false,
   },
   {
@@ -478,6 +493,7 @@ export const EXERCISES = [
     loads: ['knee', 'hip'],
     cues: ['Спина й плечі щільно до подушок', 'Стопи на ширині плечей посередині', 'Опускайся глибоко, коліна в бік носків'],
     video: 'g9i05umL5vc', // How to Hack Squat #beginner #fitnesstip #howto | Jeremy Sry
+    machine: 'hack_squat_m',
     bw: false,
   },
   {
@@ -512,6 +528,7 @@ export const EXERCISES = [
     loads: ['knee'],
     cues: ['Коліна на рівні осі тренажера', 'Нахились трохи вперед', 'Повертай ноги повільно'],
     video: 'PrOgYZiv3cM', // Seated Hamstring Curl - Under 60s How-to - Schaum Fitness | Chris Schaum
+    machine: 'seated_leg_curl_m',
     bw: false,
   },
   {
@@ -536,6 +553,7 @@ export const EXERCISES = [
     loads: ['knee'],
     cues: ['Коліна трохи за краєм лави', 'Валик над п’ятами, таз притиснутий', 'Повертай ноги повільно'],
     video: '5T2-sL81fMU', // Lying leg curl machine | Caro_Fit_Coach
+    machine: 'lying_leg_curl_m',
     bw: false,
   },
   {
@@ -586,6 +604,7 @@ export const EXERCISES = [
     loads: ['hip'],
     cues: ['Сядь глибоко, спина до спинки', 'Розводь коліна зусиллям сідниць', 'Повертай повільно, без удару вагою'],
     video: 'tu4o4quPv2k', // Hip Abduction Machine (KNOW THE DIFFERENCE!) | Andrew Kwong (DeltaBolic)
+    machine: 'hip_abduction_m',
     bw: false,
   },
 
@@ -596,6 +615,7 @@ export const EXERCISES = [
     loads: ['lower_back'],
     cues: ['П’яти опускай нижче платформи', 'Піднімайся на максимум угору', 'Без пружинення внизу'],
     video: '95itLfMBG40', // Standing Calf Raise (Machine) | BrooklynFitness
+    machine: 'standing_calf_m',
     bw: false,
   },
   {
@@ -604,6 +624,7 @@ export const EXERCISES = [
     loads: [],
     cues: ['Валик щільно на стегнах', 'Повна амплітуда вниз і вгору', 'Затримайся вгорі на секунду'],
     video: 'Vvep_tQLy84', // Seated Machine Calf Raise: Physio Exercise for Soleus Strength & Achilles Tendon Loading | The BeFit Physio Method
+    machine: 'seated_calf_m',
     bw: false,
   },
   {
@@ -620,6 +641,7 @@ export const EXERCISES = [
     loads: [],
     cues: ['Носки на нижньому краю платформи', 'Коліна прямі, але не в замку', 'Повна амплітуда, затримайся вгорі'],
     video: 'DvEnixpoSg0', // Leg Press Calf Raise | Build Programming
+    machine: 'leg_press',
     bw: false,
   },
 
@@ -671,5 +693,376 @@ export const EXERCISES = [
     cues: ['Повисни на прямих руках, без розгойдування', 'Підтягуй коліна до грудей', 'Опускай ноги повільно й під контролем'],
     video: 'Fl8rJJ7mZJM', // How To Do Hanging Knee Raises | M0TTA
     bw: true,
+  },
+
+  // ───────────── machine catalogue (data/machines.js): listed only once the user picks their gym ─────────────
+  {
+    id: 'machine_incline_press', name: 'Жим у тренажері на похилій', muscle: 'chest', equip: 'machine', home: false, level: 1,
+    nameEn: 'Machine Incline Press', secondary: ['shoulders', 'triceps'], needs: ['machines'],
+    loads: ['shoulder', 'elbow'],
+    cues: ['Спина притиснута до спинки', 'Тисни рукоятки вгору й уперед', 'Опускай повільно, лікті не розводь'],
+    machine: 'incline_press_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'low_to_high_cable_fly', name: 'Зведення рук у кросовері знизу вгору', muscle: 'chest', equip: 'cable', home: false, level: 2,
+    nameEn: 'Low-to-High Cable Fly', secondary: ['shoulders'], needs: ['cables'],
+    loads: ['shoulder'],
+    cues: ['Блоки внизу, зводь руки до рівня очей', 'Лікті злегка зігнуті й нерухомі', 'Не розгойдуй корпус'],
+    machine: 'cable_crossover', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'smith_bench_press', name: 'Жим лежачи в машині Сміта', muscle: 'chest', equip: 'machine', home: false, level: 1,
+    nameEn: 'Smith Machine Bench Press', secondary: ['triceps', 'shoulders'], needs: ['machines', 'bench'],
+    loads: ['shoulder', 'elbow', 'wrist'],
+    cues: ['Лава під грифом на рівні грудей', 'Лопатки зведені, стопи на підлозі', 'Опускай гриф до низу грудей'],
+    machine: 'smith_machine', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'parallel_bar_dip', name: 'Віджимання на брусах', muscle: 'chest', equip: 'bodyweight', home: false, level: 3,
+    nameEn: 'Parallel Bar Dip', secondary: ['triceps', 'shoulders'], needs: ['pullup_bar'],
+    loads: ['shoulder', 'elbow', 'wrist'],
+    cues: ['Корпус трохи нахилений уперед', 'Опускайся до кута в плечі 90°', 'Не розгойдуйся, піднімайся плавно'],
+    machine: 'dip_station', catalog: true,
+    video: null,
+    bw: true,
+  },
+  {
+    id: 'close_grip_pulldown', name: 'Тяга верхнього блока вузьким хватом', muscle: 'lats', equip: 'cable', home: false, level: 1,
+    nameEn: 'Close-Grip Lat Pulldown', secondary: ['biceps', 'back'], needs: ['cables'],
+    loads: ['shoulder', 'elbow'],
+    cues: ['Нейтральний хват, груди вперед', 'Тягни лікті вниз до боків', 'Не відкидайся назад'],
+    machine: 'lat_pulldown_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'single_arm_pulldown', name: 'Тяга верхнього блока однією рукою', muscle: 'lats', equip: 'cable', home: false, level: 2,
+    nameEn: 'Single-Arm Cable Pulldown', secondary: ['biceps'], needs: ['cables'],
+    loads: ['shoulder', 'elbow'],
+    cues: ['Сядь боком, лікоть веди до тазу', 'Не скручуй корпус', 'Повертай руку повільно вгору'],
+    machine: 'lat_pulldown_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'machine_row', name: 'Горизонтальна тяга в тренажері', muscle: 'back', equip: 'machine', home: false, level: 1,
+    nameEn: 'Machine Seated Row', secondary: ['lats', 'biceps'], needs: ['machines'],
+    loads: ['lower_back', 'elbow'],
+    cues: ['Груди притиснуті до упору', 'Тягни лікті назад, зводь лопатки', 'Не округляй спину при поверненні'],
+    machine: 'seated_row_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'machine_high_row', name: 'Вертикальна тяга в тренажері', muscle: 'back', equip: 'machine', home: false, level: 1,
+    nameEn: 'Machine High Row', secondary: ['lats', 'rear_delts'], needs: ['machines'],
+    loads: ['shoulder', 'elbow'],
+    cues: ['Сядь рівно, груди до упору', 'Тягни рукоятки до верху грудей', 'Затримайся на мить, лопатки разом'],
+    machine: 'high_row_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'iso_lateral_row', name: 'Тяга з упором на груди (Iso-lateral)', muscle: 'back', equip: 'machine', home: false, level: 1,
+    nameEn: 'Iso-Lateral Row', secondary: ['lats', 'rear_delts'], needs: ['machines'],
+    loads: ['elbow'],
+    cues: ['Груди на упорі, плечі опущені', 'Тягни кожною рукою окремо чи разом', 'Не відштовхуйся корпусом'],
+    machine: 'iso_row_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'smith_row', name: 'Тяга в нахилі в машині Сміта', muscle: 'back', equip: 'machine', home: false, level: 2,
+    nameEn: 'Smith Machine Row', secondary: ['lats', 'biceps'], needs: ['machines'],
+    loads: ['lower_back', 'elbow'],
+    cues: ['Нахил корпусу близько 45°', 'Тягни гриф до низу живота', 'Спина пряма, коліна м’які'],
+    machine: 'smith_machine', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'assisted_pull_up', name: 'Підтягування в гравітроні', muscle: 'lats', equip: 'machine', home: false, level: 1,
+    nameEn: 'Assisted Pull-up', secondary: ['biceps', 'back'], needs: ['machines'],
+    loads: ['shoulder', 'elbow'],
+    cues: ['Підбери вагу, що дає 8–10 повторень', 'Тягни груди до перекладини', 'Опускайся повністю й повільно'],
+    machine: 'assisted_pullup_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'machine_pullover', name: 'Пулловер у тренажері', muscle: 'lats', equip: 'machine', home: false, level: 1,
+    nameEn: 'Machine Pullover', secondary: ['chest', 'triceps'], needs: ['machines'],
+    loads: ['shoulder'],
+    cues: ['Плечі під віссю тренажера', 'Тисни ліктями вниз і до себе', 'Не прогинай поперек'],
+    machine: 'pullover_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'back_extension', name: 'Гіперекстензія', muscle: 'back', equip: 'bodyweight', home: false, level: 1,
+    nameEn: 'Back Extension', secondary: ['glutes', 'hamstrings'], needs: [],
+    loads: ['lower_back'],
+    cues: ['Опора на верх стегон, спина пряма', 'Піднімайся до прямої лінії з ногами', 'Без прогину в попереку нагорі'],
+    machine: 'back_extension_m', catalog: true,
+    video: null,
+    bw: true,
+  },
+  {
+    id: 'smith_squat', name: 'Присідання в машині Сміта', muscle: 'quads', equip: 'machine', home: false, level: 1,
+    nameEn: 'Smith Machine Squat', secondary: ['glutes'], needs: ['machines'],
+    loads: ['knee', 'lower_back', 'hip'],
+    cues: ['Стопи трохи попереду грифа', 'Опускайся, поки стегна паралельні підлозі', 'Коліна йдуть за носками'],
+    machine: 'smith_machine', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'belt_squat', name: 'Присідання з поясом у тренажері', muscle: 'quads', equip: 'machine', home: false, level: 2,
+    nameEn: 'Belt Squat', secondary: ['glutes'], needs: ['machines'],
+    loads: ['knee', 'hip'],
+    cues: ['Пояс щільно на стегнах', 'Корпус вертикально, спина пряма', 'Опускайся глибоко, стопи не відривай'],
+    machine: 'belt_squat_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'one_leg_press', name: 'Жим однією ногою', muscle: 'quads', equip: 'machine', home: false, level: 2,
+    nameEn: 'Single-Leg Press', secondary: ['glutes'], needs: ['machines'],
+    loads: ['knee', 'hip'],
+    cues: ['Стопа посередині платформи', 'Таз не відривай від сидіння', 'Не випрямляй коліно до кінця'],
+    machine: 'leg_press', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'hip_adduction_machine', name: 'Зведення стегон у тренажері', muscle: 'glutes', equip: 'machine', home: false, level: 1,
+    nameEn: 'Hip Adduction Machine', secondary: [], needs: ['machines'],
+    loads: ['hip'],
+    cues: ['Сядь рівно, подушки по внутрішній стороні', 'Зводь ноги плавно, без ривка', 'Повертай повільно, не скидай вагу'],
+    machine: 'hip_adduction_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'glute_kickback_machine', name: 'Відведення ноги назад у тренажері', muscle: 'glutes', equip: 'machine', home: false, level: 1,
+    nameEn: 'Glute Kickback Machine', secondary: ['hamstrings'], needs: ['machines'],
+    loads: ['hip', 'lower_back'],
+    cues: ['Спирайся грудьми на упор', 'Штовхай п’ятою назад, без прогину в попереку', 'Затримайся нагорі, потім повільно вниз'],
+    machine: 'glute_kickback_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'machine_hip_thrust', name: 'Сідничний міст у тренажері', muscle: 'glutes', equip: 'machine', home: false, level: 1,
+    nameEn: 'Machine Hip Thrust', secondary: ['hamstrings'], needs: ['machines'],
+    loads: ['lower_back', 'hip'],
+    cues: ['Лопатки на упорі, стопи на ширині плечей', 'Піднімай таз, стискаючи сідниці', 'Підборіддя до грудей, без прогину'],
+    machine: 'hip_thrust_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'reverse_hyper', name: 'Реверс-гіперекстензія', muscle: 'glutes', equip: 'machine', home: false, level: 2,
+    nameEn: 'Reverse Hyperextension', secondary: ['hamstrings', 'back'], needs: ['machines'],
+    loads: ['lower_back', 'hip'],
+    cues: ['Лежи животом на подушці, руки тримаються', 'Піднімай ноги до лінії тулуба', 'Без розгойдування, опускай повільно'],
+    machine: 'reverse_hyper_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'glute_ham_raise', name: 'Підйом на тренажері GHD', muscle: 'hamstrings', equip: 'machine', home: false, level: 3,
+    nameEn: 'Glute-Ham Raise', secondary: ['glutes', 'back'], needs: ['machines'],
+    loads: ['knee', 'lower_back'],
+    cues: ['Стопи зафіксовані, коліна на подушці', 'Тягнись корпусом униз під контролем', 'Піднімайся силою задньої поверхні стегон'],
+    machine: 'ghd_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'smith_calf_raise', name: 'Підйом на носки в машині Сміта', muscle: 'calves', equip: 'machine', home: false, level: 1,
+    nameEn: 'Smith Machine Calf Raise', secondary: [], needs: ['machines'],
+    loads: [],
+    cues: ['Носки на підвищенні, гриф на плечах', 'Повністю опускай п’яти', 'Піднімайся на максимум, пауза нагорі'],
+    machine: 'smith_machine', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'machine_biceps_curl', name: 'Згинання на біцепс у тренажері', muscle: 'biceps', equip: 'machine', home: false, level: 1,
+    nameEn: 'Machine Biceps Curl', secondary: [], needs: ['machines'],
+    loads: ['elbow'],
+    cues: ['Плечі опущені, лікті на подушці', 'Згинай до пікового скорочення', 'Опускай повільно, не скидай вагу'],
+    machine: 'biceps_curl_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'rope_hammer_curl', name: 'Молотковий підйом на блоці з канатом', muscle: 'biceps', equip: 'cable', home: false, level: 1,
+    nameEn: 'Cable Rope Hammer Curl', secondary: [], needs: ['cables'],
+    loads: ['elbow', 'wrist'],
+    cues: ['Лікті притиснуті до боків', 'Нейтральний хват, канат до плечей', 'Опускай повільно до повного випрямлення'],
+    machine: 'cable_tower', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'machine_triceps_extension', name: 'Розгинання на трицепс у тренажері', muscle: 'triceps', equip: 'machine', home: false, level: 1,
+    nameEn: 'Machine Triceps Extension', secondary: [], needs: ['machines'],
+    loads: ['elbow'],
+    cues: ['Лікті на подушках, плечі опущені', 'Розгинай руки до кінця без ривка', 'Повертай повільно, не здіймай плечі'],
+    machine: 'triceps_ext_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'seated_dip_machine', name: 'Віджимання в тренажері сидячи', muscle: 'triceps', equip: 'machine', home: false, level: 1,
+    nameEn: 'Seated Dip Machine', secondary: ['chest', 'shoulders'], needs: ['machines'],
+    loads: ['shoulder', 'elbow'],
+    cues: ['Спина на спинці, лікті біля тулуба', 'Тисни рукоятки вниз до розгинання', 'Не піднімай плечі до вух'],
+    machine: 'dip_machine', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'machine_crunch', name: 'Скручування в тренажері для преса', muscle: 'core', equip: 'machine', home: false, level: 1,
+    nameEn: 'Machine Crunch', secondary: [], needs: ['machines'],
+    loads: ['lower_back'],
+    cues: ['Підтягуй груди до тазу, а не руками', 'Видихай на скручуванні', 'Повертайся повільно, прес напружений'],
+    machine: 'ab_crunch_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'rotary_torso', name: 'Ротація корпусу в тренажері', muscle: 'core', equip: 'machine', home: false, level: 1,
+    nameEn: 'Rotary Torso Machine', secondary: [], needs: ['machines'],
+    loads: ['lower_back'],
+    cues: ['Таз зафіксований, повертай лише корпус', 'Мала вага, рух плавний', 'Не скручуй шию, дивись уперед'],
+    machine: 'rotary_torso_m', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'captains_chair_leg_raise', name: 'Підйом ніг у римському стільці', muscle: 'core', equip: 'bodyweight', home: false, level: 2,
+    nameEn: 'Roman Chair Leg Raise', secondary: [], needs: ['pullup_bar'],
+    loads: ['shoulder', 'hip'],
+    cues: ['Спина притиснута, лікті на упорах', 'Піднімай коліна до грудей', 'Опускай ноги повільно, без розгойдування'],
+    machine: 'captains_chair', catalog: true,
+    video: null,
+    bw: true,
+  },
+  {
+    id: 'decline_sit_up', name: 'Скручування на похилій лаві', muscle: 'core', equip: 'bodyweight', home: false, level: 2,
+    nameEn: 'Decline Sit-up', secondary: [], needs: ['bench'],
+    loads: ['lower_back', 'neck'],
+    cues: ['Ноги зафіксовані, руки на грудях', 'Скручуйся, відриваючи лопатки', 'Опускайся повільно без ривка'],
+    machine: 'ab_bench', catalog: true,
+    video: null,
+    bw: true,
+  },
+  {
+    id: 'cable_woodchop', name: 'Дроворуб на блоці', muscle: 'core', equip: 'cable', home: false, level: 2,
+    nameEn: 'Cable Woodchop', secondary: ['shoulders'], needs: ['cables'],
+    loads: ['lower_back'],
+    cues: ['Тягни блок по діагоналі, повертаючи корпус', 'Руки майже прямі, таз стабільний', 'Контролюй повернення без ривка'],
+    machine: 'cable_tower', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'front_squat', name: 'Фронтальні присідання', muscle: 'quads', equip: 'barbell', home: false, level: 3,
+    nameEn: 'Barbell Front Squat', secondary: ['glutes', 'core'], needs: ['barbell'],
+    loads: ['knee', 'lower_back', 'wrist'],
+    cues: ['Гриф на передніх дельтах, лікті високо', 'Корпус вертикально, спина пряма', 'Опускайся глибоко, коліна над носками'],
+    machine: 'power_rack', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'close_grip_bench_press', name: 'Жим штанги лежачи вузьким хватом', muscle: 'triceps', equip: 'barbell', home: false, level: 2,
+    nameEn: 'Close-Grip Bench Press', secondary: ['chest', 'shoulders'], needs: ['barbell', 'bench'],
+    loads: ['shoulder', 'elbow', 'wrist'],
+    cues: ['Хват трохи вужчий за плечі', 'Лікті близько до тулуба', 'Опускай гриф до низу грудей'],
+    machine: 'flat_bench', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'incline_barbell_press', name: 'Жим штанги на похилій лаві', muscle: 'chest', equip: 'barbell', home: false, level: 2,
+    nameEn: 'Incline Barbell Press', secondary: ['shoulders', 'triceps'], needs: ['barbell', 'bench'],
+    loads: ['shoulder', 'elbow', 'wrist'],
+    cues: ['Кут лави 30–45 градусів', 'Опускай гриф до верху грудей', 'Лопатки зведені, стопи на підлозі'],
+    machine: 'adjustable_bench', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'db_step_up', name: 'Зашагування на лаву з гантелями', muscle: 'quads', equip: 'dumbbell', home: false, level: 1,
+    nameEn: 'Dumbbell Step-up', secondary: ['glutes'], needs: ['dumbbells'],
+    loads: ['knee', 'hip'],
+    cues: ['Ставай усією стопою на опору', 'Піднімайся силою ведучої ноги', 'Опускайся повільно, без поштовху'],
+    machine: 'dumbbell_rack', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'landmine_press', name: 'Жим із лендмайном', muscle: 'shoulders', equip: 'barbell', home: false, level: 2,
+    nameEn: 'Landmine Press', secondary: ['chest', 'triceps'], needs: ['barbell'],
+    loads: ['shoulder', 'elbow'],
+    cues: ['Кінець грифа біля плеча, лікоть вперед', 'Тисни вгору й трохи вперед', 'Корпус стабільний, прес напружений'],
+    machine: 'landmine', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'ez_bar_curl', name: 'Підйом EZ-грифа на біцепс', muscle: 'biceps', equip: 'barbell', home: false, level: 1,
+    nameEn: 'EZ-Bar Curl', secondary: [], needs: ['barbell'],
+    loads: ['elbow', 'wrist'],
+    cues: ['Лікті притиснуті до боків', 'Не розгойдуй корпус', 'Опускай гриф повільно до кінця'],
+    machine: 'ez_bar', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'trap_bar_deadlift', name: 'Станова тяга з трап-грифом', muscle: 'hamstrings', equip: 'barbell', home: false, level: 2,
+    nameEn: 'Trap Bar Deadlift', secondary: ['glutes', 'back'], needs: ['barbell'],
+    loads: ['lower_back', 'knee', 'hip'],
+    cues: ['Стань усередині грифа, спина пряма', 'Тисни підлогу ногами, корпус піднімай разом', 'Опускай контрольовано, не кидай гриф'],
+    machine: 'trap_bar', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'kettlebell_swing', name: 'Махи гирею', muscle: 'glutes', equip: 'dumbbell', home: false, level: 2,
+    nameEn: 'Kettlebell Swing', secondary: ['hamstrings', 'core'], needs: ['dumbbells'],
+    loads: ['lower_back', 'hip'],
+    cues: ['Рух від стегон, не від рук', 'Спина пряма, гирю викидай тазом', 'Нагорі випрямляйся повністю'],
+    machine: 'kettlebells', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'cable_pull_through', name: 'Протяжка на блоці', muscle: 'glutes', equip: 'cable', home: false, level: 2,
+    nameEn: 'Cable Pull-Through', secondary: ['hamstrings'], needs: ['cables'],
+    loads: ['lower_back', 'hip'],
+    cues: ['Спиною до блока, канат між ногами', 'Відводь таз назад, спина пряма', 'Випрямляйся, стискаючи сідниці'],
+    machine: 'cable_tower', catalog: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'cable_upright_row', name: 'Тяга до підборіддя на блоці', muscle: 'side_delts', equip: 'cable', home: false, level: 2,
+    nameEn: 'Cable Upright Row', secondary: ['shoulders'], needs: ['cables'],
+    loads: ['shoulder', 'wrist'],
+    cues: ['Лікті ведуть рух вище кистей', 'Піднімай до рівня грудей', 'Опускай повільно, без ривка'],
+    machine: 'cable_tower', catalog: true,
+    video: null,
+    bw: false,
   },
 ];

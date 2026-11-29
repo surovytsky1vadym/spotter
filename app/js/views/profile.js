@@ -6,6 +6,7 @@ import { go } from '../core/router.js';
 import { CONFIG } from '../core/config.js';
 import { plural, isStandalone, fmtKg } from '../core/format.js';
 import { splitById, splitLabel } from '../data/splits.js';
+import { MACHINES } from '../data/machines.js';
 import { EQUIPMENT, LOCATIONS, GOALS } from '../data/labels.js';
 import { totals, streak, achievements } from '../domain/progress.js';
 import { countUp, plateBadge } from '../ui/charts.js';
@@ -84,6 +85,7 @@ export function profileView() {
     ]),
     group('Тренування', [
       row({ ico: 'dumbbell', tint: 'n', title: 'Обладнання', value: eq.length === EQUIPMENT.length ? 'Усе' : eq.length ? `${eq.length} з ${EQUIPMENT.length}` : 'Немає', href: '#/settings/equipment' }),
+      row({ ico: 'machine', tint: 'n', title: 'Мій зал', value: s.gym?.length ? `${s.gym.length} з ${MACHINES.length}` : 'Усе доступне', sub: s.gym?.length ? null : 'Познач тренажери, які є у твоєму залі', href: '#/settings/gym' }),
       row({ ico: 'location', tint: 'n', title: 'Де тренуєшся', value: loc?.label || '—', href: '#/settings/location' }),
       row({ ico: 'profile', tint: 'n', title: 'Стать', value: { male: 'Чоловіча', female: 'Жіноча' }[s.profile?.gender] || 'Не вказано', href: '#/settings/gender' }),
       row({ ico: 'timer', tint: 'n', title: 'Пауза між підходами', value: `${s.settings.restSec || 90} с`, href: '#/settings/rest' }),

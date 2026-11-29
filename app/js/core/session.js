@@ -18,6 +18,7 @@ export const ctxFor = where => {
     level: s.profile.level,
     injuries: s.profile.injuries,
     equipment: new Set(s.profile.equipment || []),
+    gym: s.gym ?? null,
     prefs: s.prefs || {},
     subs: s.subs || {},
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),

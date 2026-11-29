@@ -43,7 +43,11 @@ export function needsOf(e) {
   return DERIVED[e.equip] || [];
 }
 // A gym always has a pull-up bar (pull-ups, hanging raises), whatever the user ticked.
-export const hasEquipment = (e, equipment, location) => {
+// gym (state.gym): null = every machine is there; an array = only those machine ids.
+// Catalogue-only exercises (`catalog: true`) never appear for gym === null, so existing plans stay as they were.
+export const hasMachine = (e, gym) => (Array.isArray(gym) ? !e.machine || gym.includes(e.machine) : !e.catalog);
+export const hasEquipment = (e, equipment, location, gym = null) => {
+  if (!hasMachine(e, gym)) return false;
   if (!equipment) return true;
   const have = new Set(equipment);
   if (location === 'gym') have.add('pullup_bar');
@@ -60,7 +64,7 @@ const rank = (e, simple, prefs) => {
   return 100 + (simple ? (e.level * 10 + (EASE[e.equip] ?? 2)) * 100 : 0) + EXERCISES.indexOf(e);
 };
 
-// ctx: { location: 'gym'|'home', level, injuries: [area], exclude: Set<id>, equipment?: string[]|Set, prefs?: {muscle: id} }
+// ctx: { location: 'gym'|'home', level, injuries: [area], exclude: Set<id>, equipment?: string[]|Set, gym?: string[]|null, prefs?: {muscle: id} }
 export function candidates(muscle, ctx) {
   const max = LEVEL_MAX[ctx.level] || 3;
   const protect = new Set(ctx.injuries || []);
@@ -68,7 +72,7 @@ export function candidates(muscle, ctx) {
   return EXERCISES
     .filter(e => e.muscle === muscle)
     .filter(e => ctx.location !== 'home' || e.home)
-    .filter(e => hasEquipment(e, ctx.equipment, ctx.location))
+    .filter(e => hasEquipment(e, ctx.equipment, ctx.location, ctx.gym))
     .filter(e => e.level <= max)
     // Injured areas: free weights that load the area are out; guided machines and cables stay (adjustable range).
     .filter(e => GUIDED.has(e.equip) || !e.loads.some(a => protect.has(a)))

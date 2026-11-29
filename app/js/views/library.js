@@ -28,6 +28,7 @@ export function myCtx(s = load(), where) {
     level: s.profile?.level || 'advanced',
     injuries: s.profile?.injuries || [],
     equipment: s.profile?.equipment,
+    gym: s.gym ?? null,
     prefs: s.prefs || {},
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
   };

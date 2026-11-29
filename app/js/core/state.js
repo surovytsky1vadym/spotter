@@ -1,5 +1,6 @@
 // Single JSON object in localStorage 'spotter.v1' (key kept so v1 installs migrate in place).
 import { defaultEquipment, EQUIPMENT_IDS, REST_OPTIONS } from '../data/labels.js';
+import { MACHINE_IDS } from '../data/machines.js';
 
 const KEY = 'spotter.v1';
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -53,7 +54,8 @@ export function migrate(st) {
       .filter(([, v]) => v.sets || v.reps).map(([id, v]) => [id, Object.fromEntries(Object.entries(v).filter(([, x]) => x))]));
     return [dt, { add: strs(e.add), remove: strs(e.remove), sets }];
   }));
-  st.gym = Array.isArray(st.gym) ? strs(st.gym) : null;
+  st.gym = Array.isArray(st.gym) ? strs(st.gym).filter(id => MACHINE_IDS.includes(id)) : null;
+  if (st.gym && !st.gym.length) st.gym = null; // empty = «усе доступне»
   if (!REST_OPTIONS.includes(st.settings.restSec)) st.settings.restSec = 90;
   st.painful = obj(st.painful); st.disliked = obj(st.disliked); st.prefs = obj(st.prefs);
   st.subs = obj(st.subs); st.swapCounts = obj(st.swapCounts);
