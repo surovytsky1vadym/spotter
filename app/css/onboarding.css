@@ -98,7 +98,8 @@
 .equip-hint { font-size: var(--fs-13); color: var(--text-3); line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .equip .choice-mark { position: absolute; top: var(--s3); right: var(--s3); width: 22px; height: 22px; }
 .equip-bw .choice-mark { top: 50%; margin-top: -11px; }
-.equip[aria-checked="true"] { box-shadow: var(--shadow-1), inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
+.equip[aria-checked="true"] { box-shadow: var(--shadow-1), inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+.equip[aria-checked="true"] .choice-mark { background: color-mix(in srgb, var(--accent) 55%, transparent); transform: none; }
 .equip[aria-checked="false"] { opacity: .72; }
 .equip[aria-checked="false"] .equip-label { color: var(--text-2); }
 .equip[aria-checked="true"] .equip-ic { background: var(--accent-soft); color: var(--accent-text); }
@@ -206,3 +207,4 @@
 @media (prefers-reduced-motion: reduce) { .inj-halo, .inj-dot { transition: none; } }
 
 @media (max-width: 380px) { .onb-title { font-size: 16vw; } } /* iPhone SE: «пам’ятає тебе» must fit the 335px column */
+.equip-grid + .b-help { font-size: var(--fs-12); line-height: 1.4; }
