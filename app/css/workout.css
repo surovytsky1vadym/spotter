@@ -17,7 +17,7 @@
 .ci-q { font-size: var(--fs-17); font-weight: 700; letter-spacing: -0.02em; }
 .ci-readout { display: flex; align-items: baseline; gap: 6px; }
 .ci-big { font-size: 72px; line-height: .9; transition: color .2s; }
-.ci-big.ghost { color: var(--text-3); opacity: .45; }
+.ci-big.ghost { color: var(--text-3); }
 .ci-unit { font-size: var(--fs-17); font-weight: 700; color: var(--text-3); }
 .ci-note { font-size: var(--fs-13); font-weight: 600; color: var(--text-3); min-height: 18px; }
 .ci-note.warn { color: var(--accent-text); }

@@ -95,8 +95,7 @@ function equipmentSection(s) {
     return h('button', { type: 'button', role: 'checkbox', 'aria-checked': String(on), class: 'equip',
       onclick: () => { on ? set.delete(eq.id) : set.add(eq.id); pendingEq = [...set]; refresh(); } },
       h('span', { class: 'equip-ic' }, icon(eq.icon, 30, { stroke: 1.6 })),
-      h('span', { class: 'equip-label' }, eq.label),
-      h('span', { class: 'equip-hint' }, eq.hint),
+      h('span', { class: 'equip-txt' }, h('span', { class: 'equip-label' }, eq.label), h('span', { class: 'equip-hint' }, eq.hint)),
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 14, { stroke: 2.8 })));
   });
   const commit = () => {
