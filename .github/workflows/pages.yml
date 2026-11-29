@@ -24,6 +24,21 @@ jobs:
         env:
           DEVHUB_PASSWORD: ${{ secrets.DEVHUB_PASSWORD }}
         run: node tools/devhub.mjs --encrypt app/team/index.html
+      - name: Check out frozen A4 demo (branch a4)
+        uses: actions/checkout@v4
+        with:
+          ref: a4
+          path: a4-src
+      - name: Publish A4 demo at /a4/ with its own service-worker cache name, plus course docs
+        run: |
+          mkdir -p app/a4/docs
+          cp -R a4-src/app/. app/a4/
+          # the A4 SW must never share a cache name with the full app (same origin, caches are shared across paths)
+          sed -i -E "s/const VERSION = '[^']*'/const VERSION = 'spotter-a4-v1'/" app/a4/sw.js
+          grep -q "spotter-a4-v1" app/a4/sw.js
+          cp a4-src/docs/spec-1page.md a4-src/docs/test-results.md a4-src/docs/tester-guide.md app/a4/docs/
+          printf '<!doctype html><meta charset=utf-8><title>Spotter A4 docs</title><ul><li><a href=spec-1page.md>spec-1page.md</a><li><a href=test-results.md>test-results.md</a><li><a href=tester-guide.md>tester-guide.md</a></ul>' > app/a4/docs/index.html
+          rm -rf a4-src
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
