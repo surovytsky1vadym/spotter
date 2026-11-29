@@ -64,13 +64,13 @@ export function confetti(canvas, { colors = ['#FF5A1F', '#FF8A3D', '#FFB020', '#
     for (const p of parts) {
       p.vy += .28; p.vx *= .992; p.vy *= .992; p.x += p.vx; p.y += p.vy; p.r += p.vr;
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
-      ctx.globalAlpha = Math.max(0, 1 - t / 160);
+      ctx.globalAlpha = Math.max(0, 1 - t / 95);
       ctx.fillStyle = p.c;
       if (p.plate) { ctx.beginPath(); ctx.ellipse(0, 0, 4, 11, 0, 0, Math.PI * 2); ctx.fill(); }
       else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2)) + 2);
       ctx.restore();
     }
-    if (t < 170) raf = requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
+    if (t < 100) raf = requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
   };
   raf = requestAnimationFrame(frame);
   return () => cancelAnimationFrame(raf);

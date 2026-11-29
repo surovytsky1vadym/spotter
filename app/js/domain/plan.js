@@ -1,9 +1,8 @@
 // Plan engine (A4 S1–S6). Pure functions over the exercise library.
 import { DAY_TYPES } from '../data/splits.js';
 
-// The library agent writes data/exercises.js (nameEn, secondary, needs, timed); v1 library is the fallback.
-const lib = await import('../data/exercises.js').catch(() => import('../exercises.js'));
-export const EXERCISES = lib.EXERCISES;
+import { EXERCISES } from '../data/exercises.js';
+export { EXERCISES };
 
 export const BASE_SETS = 4;
 export const REDUCED_SETS = 3;

@@ -25,10 +25,12 @@ const hash = (page, re) => until(page, r => new RegExp(r).test(location.hash), r
 async function run(devKey, scheme) {
   const browser = await webkit.launch();
   const ctx = await browser.newContext({ ...DEV[devKey], colorScheme: scheme, serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' });
+  // page.screenshot() injects a <style> (Playwright), which the app's CSP refuses: that one is filtered above.
+  await ctx.addInitScript(() => { document.addEventListener('securitypolicyviolation', e => console.error('CSPV ' + e.violatedDirective + ' ' + e.sourceFile + ':' + e.lineNumber + ':' + e.columnNumber + ' ' + (e.sample || '').slice(0, 60))); });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/Service Worker registration blocked|placard/.test(m.text())) errors.push(`${m.type()} @${page.url().split('#')[1] || ''}: ${m.text()}`); });
+  page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/Service Worker registration blocked|placard|style-src-elem :6:30|Refused to apply a stylesheet/.test(m.text())) errors.push(`${m.type()} @${page.url().split('#')[1] || ''}: ${m.text()}`); });
   let n = 0;
   const shot = async (name, { full = false, settle = 700 } = {}) => {
     await wait(settle);
@@ -51,9 +53,9 @@ async function run(devKey, scheme) {
       const vp = page.viewportSize();
       await page.setViewportSize({ width: vp.width, height: Math.min(hgt, 4000) });
       await wait(300);
-      await page.screenshot({ path: file });
+      await page.screenshot({ path: file, caret: 'initial' });
       await page.setViewportSize(vp);
-    } else await page.screenshot({ path: file });
+    } else await page.screenshot({ path: file, caret: 'initial' });
   };
 
   await page.goto(BASE);
@@ -159,6 +161,13 @@ async function run(devKey, scheme) {
   await hash(page, /home$/);
   await shot('home-data', { settle: 1200 });
   await shot('home-data-full', { full: true });
+  for (const t of ['progress', 'library', 'profile']) {
+    await page.locator(`.tabbar .tab[data-tab="${t}"]`).click();
+    await hash(page, new RegExp(t));
+    await shot('tab-' + t, { settle: 1000 });
+  }
+  await page.locator('.tabbar .tab[data-tab="home"]').click();
+  await hash(page, /home$/);
   await page.locator('.tab-train').click();
   await hash(page, /checkin$/);
   await shot('checkin-2', { settle: 900 });

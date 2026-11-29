@@ -13,7 +13,7 @@ import { planPreview, defaultWhere, trainingLocation, startWorkout } from '../co
 
 const ci = { sleep: null, energy: null, pains: [], where: null, error: null };
 const SLEEP_MIN = 4, SLEEP_MAX = 10;
-const sleepText = v => (v == null ? '—' : v <= SLEEP_MIN ? `≤${SLEEP_MIN}` : v >= SLEEP_MAX ? `${SLEEP_MAX}+` : fmtKg(v));
+const sleepText = v => (v == null ? '7,5' : v <= SLEEP_MIN ? `≤${SLEEP_MIN}` : v >= SLEEP_MAX ? `${SLEEP_MAX}+` : fmtKg(v));
 
 export function checkinView() {
   const s = load();
@@ -34,6 +34,7 @@ export function checkinView() {
     range.style.setProperty('--p', `${((v - SLEEP_MIN) / (SLEEP_MAX - SLEEP_MIN)) * 100}%`);
     range.classList.toggle('untouched', ci.sleep == null);
     big.textContent = sleepText(ci.sleep);
+    big.classList.toggle('ghost', ci.sleep == null);
     sleepNote.textContent = ci.sleep == null ? 'Посунь повзунок' : ci.sleep < 5 ? 'Мало сну — сьогодні по 3 підходи замість 4' : ci.sleep >= 7 ? 'Добре відновився' : 'Нормально';
     sleepNote.classList.toggle('warn', ci.sleep != null && ci.sleep < 5);
   };

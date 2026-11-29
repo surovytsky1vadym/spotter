@@ -1,5 +1,5 @@
-import { SPLITS } from './splits.js';
-import { GOALS, LEVELS, LOCATIONS, AREAS, SWAP_REASONS } from './labels.js';
+import { SPLITS } from './data/splits.js';
+import { GOALS, LEVELS, LOCATIONS, AREAS, SWAP_REASONS } from './data/labels.js';
 // Team dashboard logic (moved out of dashboard.html so its CSP can forbid inline scripts).
 import { computeAll, formatValue, statusText, summaryToCSV } from './metrics.js';
 import { generateDemoEvents } from './demo-events.js';

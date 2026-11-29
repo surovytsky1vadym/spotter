@@ -9,7 +9,7 @@
   --accent-soft: rgba(255,90,31,.14);
   --c-push: #FF5A5F; --c-pull: #A78BFA; --c-legs: #FFB020; --c-full: #34D399; --c-arms: #2DD4BF; --c-core: #F472B6;
   --success: #34D399; --danger: #FF453A; --warning: #FFD60A;
-  --glass: rgba(24,24,27,.62); --glass-strong: rgba(18,18,20,.82); --glass-line: rgba(255,255,255,.10);
+  --glass: rgba(18,18,20,.9); --glass-strong: rgba(18,18,20,.94); --glass-line: rgba(255,255,255,.10);
   --scrim: rgba(0,0,0,.55);
   --highlight: inset 0 1px 0 rgba(255,255,255,.05);
   --shadow-1: 0 1px 0 rgba(255,255,255,.04) inset, 0 1px 2px rgba(0,0,0,.4);
@@ -40,7 +40,7 @@
     --accent-ink: #FFFFFF; --accent-text: #D9440C; --accent-soft: rgba(255,90,31,.12);
     --c-push: #F0484E; --c-pull: #8B6CF0; --c-legs: #E89A00; --c-full: #12B886; --c-arms: #0FB5A3; --c-core: #E2559F;
     --success: #12B886; --danger: #E5322A; --warning: #B88A00;
-    --glass: rgba(255,255,255,.66); --glass-strong: rgba(250,249,247,.86); --glass-line: rgba(10,10,11,.08);
+    --glass: rgba(250,249,247,.9); --glass-strong: rgba(250,249,247,.95); --glass-line: rgba(10,10,11,.08);
     --scrim: rgba(10,10,11,.32);
     --highlight: none;
     --shadow-1: 0 1px 2px rgba(10,10,11,.05), 0 0 0 1px rgba(10,10,11,.04);
@@ -57,7 +57,7 @@
   --accent-ink: #FFFFFF; --accent-text: #D9440C; --accent-soft: rgba(255,90,31,.12);
   --c-push: #F0484E; --c-pull: #8B6CF0; --c-legs: #E89A00; --c-full: #12B886; --c-arms: #0FB5A3; --c-core: #E2559F;
   --success: #12B886; --danger: #E5322A; --warning: #B88A00;
-  --glass: rgba(255,255,255,.66); --glass-strong: rgba(250,249,247,.86); --glass-line: rgba(10,10,11,.08);
+  --glass: rgba(250,249,247,.9); --glass-strong: rgba(250,249,247,.95); --glass-line: rgba(10,10,11,.08);
   --scrim: rgba(10,10,11,.32);
   --highlight: none;
   --shadow-1: 0 1px 2px rgba(10,10,11,.05), 0 0 0 1px rgba(10,10,11,.04);
@@ -68,3 +68,12 @@
 /* Day-type / muscle families: .c-push etc. set --fam for any child. */
 .c-push { --fam: var(--c-push); } .c-pull { --fam: var(--c-pull); } .c-legs { --fam: var(--c-legs); }
 .c-full { --fam: var(--c-full); } .c-arms { --fam: var(--c-arms); } .c-core { --fam: var(--c-core); }
+
+/* Glass bars stay ≥88% opaque so content never reads through (no backdrop-filter in Low Power,
+   Reduce Transparency or headless engines); with real blur support they get lighter. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  @media (prefers-reduced-transparency: no-preference) {
+    :root { --glass: rgba(18,18,20,.78); }
+    :root[data-theme="light"] { --glass: rgba(250,249,247,.8); }
+  }
+}

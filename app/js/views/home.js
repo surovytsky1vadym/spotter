@@ -19,8 +19,7 @@ const [charts, bodymap, recovery, progress, historyMod] = await Promise.all([
 export function startTraining() {
   const s = load();
   if (s.active) {
-    const i = s.active.exercises.findIndex(x => !x.skipped && x.log.some(l => !l.done));
-    go(s.active.began && i >= 0 ? `#/ex/${i}` : '#/workout', { dir: 'push' });
+    go('#/workout', { dir: 'push' }); // overview shows progress, then "Продовжити"
     return;
   }
   go('#/checkin', { dir: 'up' });
@@ -131,14 +130,14 @@ export function homeView() {
   const s = load();
   const node = h('div', { class: 'home' },
     h('header', { class: 'home-head' },
-      h('div', { class: 'min0' }, h('p', { class: 'home-date' }, longDate()), h('p', { class: 'home-title' }, 'Огляд')),
+      h('div', { class: 'min0' }, h('p', { class: 'home-date' }, longDate()), h('h1', { class: 'home-title' }, 'Сьогодні')),
       avatar(s.nick, { onClick: () => go('#/profile', { dir: 'fade' }) })),
     h('div', { class: 'page home-page' },
       heroCard(s),
       restBanner(s),
-      planList(s),
       weekCard(s),
       recoveryCard(s),
+      planList(s),
       activity(s)));
   return {
     title: 'Головна', tab: 'home', chrome: 'tabs', className: 'view-home', node,

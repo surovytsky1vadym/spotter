@@ -24,7 +24,8 @@ export function finishView(wid) {
   const sets = done.reduce((a, x) => a + x.sets.length, 0);
   const planned = rec.planned || sets;
   const remembered = done.filter(x => x.sets.length && x.sets[x.sets.length - 1].w > 0);
-  const prs = progress?.newPRs ? progress.newPRs(s, rec) : [];
+  // Weight PRs first, then estimated-1RM PRs.
+  const prs = (progress?.newPRs ? progress.newPRs(s, rec) : []).sort((a, b) => (a.kind === 'weight' ? 0 : 1) - (b.kind === 'weight' ? 0 : 1));
   const fam = dayColor(rec.dayType);
   const color = FAMILY_COLOR[fam];
 
@@ -51,10 +52,10 @@ export function finishView(wid) {
 
   const canvas = h('canvas', { class: 'fin-confetti', 'aria-hidden': 'true' });
   const node = h('div', { class: `finish c-${fam}` },
-    canvas,
     h('div', { class: 'fin-hero' },
+      canvas,
       h('div', { class: 'fin-glow', 'aria-hidden': 'true' }),
-      h('div', { class: 'fin-bar' }, barbell({ planned: Math.min(planned, 8), done: Math.round((sets / Math.max(planned, 1)) * Math.min(planned, 8)), color, colors: ['#FF5A5F', '#A78BFA', '#FFB020', '#34D399'], width: 300 })),
+      h('div', { class: 'fin-bar' }, barbell({ planned: Math.min(planned, 4), done: Math.round((sets / Math.max(planned, 1)) * Math.min(planned, 4)), color, colors: ['#FF5A5F', '#A78BFA', '#FFB020', '#34D399'], width: 300 })),
       h('p', { class: 'kicker accent-text' }, `${dayTitle(rec.dayType)} · ${fmtDate(rec.date)}`),
       h('h1', { class: 'display fin-title' }, 'Workout', h('br'), 'saved'),
       h('p', { class: 'done-line sr' }, `${sets} з ${planned} підходів`)),

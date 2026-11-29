@@ -10,17 +10,20 @@
 import { webkit, devices } from 'playwright';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { EXERCISES } from '../app/js/exercises.js';
+import { EXERCISES } from '../app/js/data/exercises.js';
 
 const BASE = 'http://127.0.0.1:8765/';
 const ROOT = new URL('..', import.meta.url).pathname;
 const T = 6000; // default action timeout, ms
 
 // ---------- reference data (read-only import of the app's library) ----------
-const byName = new Map(EXERCISES.map(e => [e.name, e]));
+// v2 shows English proper names (nameEn) on screen; look exercises up by the displayed name.
+const shown = e => e.nameEn || e.name;
+const byName = new Map(EXERCISES.map(e => [shown(e), e]));
 assert.equal(byName.size, EXERCISES.length, 'exercise names must be unique for name-based lookups');
 const byId = new Map(EXERCISES.map(e => [e.id, e]));
 const LEGS = new Set(['quads', 'hamstrings', 'glutes', 'calves']);
+const N = id => shown(byId.get(id)); // displayed name of an exercise id
 const exNamed = name => { const e = byName.get(name.trim()); assert.ok(e, `unknown exercise on screen: "${name}"`); return e; };
 // Video durations as verified by the content team (docs/videos-review.md, "Duration" column).
 const DURATION = new Map();
@@ -54,50 +57,59 @@ async function until(page, fn, arg, { timeout = T, message } = {}) {
 }
 const hashIs = (page, re) => until(page, r => new RegExp(r).test(location.hash), re.source,
   { message: `expected location.hash to match ${re}` });
-const btn = (page, name) => page.getByRole('button', { name, exact: true });
-const footerBtn = page => page.locator('.footer-bar .btn');
+// v2: each screen is a `.view`; during a push/pop transition the old one stays (class .leaving) for ~0.4 s.
+const V = '.view:not(.leaving) ';
+const btn = (page, name) => page.locator(V).getByRole('button', { name, exact: true });
+const footerBtn = page => page.locator(V + '.footer-bar .btn');
 const openSheet = page => page.locator('.scrim:not(.leaving) .sheet');
 const texts = loc => loc.allInnerTexts().then(a => a.map(s => s.trim()));
 // Check-in notes on the workout screen ("Підходи зменшено: …"), without the sub-line and info notes.
-const noteTexts = page => texts(page.locator('main .note:not(.note-info) p:not(.note-sub)'));
+const noteTexts = page => texts(page.locator(V + '.note:not(.note-info) p:not(.note-sub)'));
 
-async function quiz(page, { goal = 'Набрати м’язову масу', level = 'Тільки починаю', location = 'У залі', days = '3 дні', split = 'Усе тіло, 3 рази' } = {}) {
+async function quiz(page, { goal = 'Набрати м’язову масу', level = 'Тільки починаю', location = 'У залі', days = '3 дні', split = 'Full Body ×3' } = {}) {
   await page.goto(BASE);
-  // Start / consent button on the welcome screen (text has changed over time: "Почати" → "Погоджуюсь і починаю").
-  await page.locator('.hero-actions a.btn-primary').click();
-  if (/install/.test(await page.evaluate(() => location.hash))) await page.getByRole('link', { name: 'Продовжити в браузері' }).click();
+  // Start / consent button on the welcome carousel.
+  await page.locator('.onb-start').click();
+  if (/install/.test(await page.evaluate(() => location.hash))) await page.getByRole('button', { name: 'Продовжити в браузері' }).click();
   await hashIs(page, /#\/quiz\/1$/);
-  if (goal) { await page.getByRole('radio', { name: new RegExp('^' + goal) }).click(); await footerBtn(page).click(); }
+  // Single-choice steps auto-advance after the tap (goal, level, location, days).
+  if (goal) { await page.locator(V).getByRole('radio', { name: new RegExp('^' + goal) }).click(); }
   else return; // caller handles the no-goal path
-  await hashIs(page, /quiz\/2$/); await page.getByRole('radio', { name: new RegExp('^' + level) }).click(); await footerBtn(page).click();
-  await hashIs(page, /quiz\/3$/); await page.getByRole('radio', { name: new RegExp('^' + location) }).click(); await footerBtn(page).click();
-  await hashIs(page, /quiz\/4$/); await page.getByRole('radio', { name: days, exact: true }).click(); await footerBtn(page).click();
-  await hashIs(page, /quiz\/5$/); await page.getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
-  await hashIs(page, /quiz\/6$/); await footerBtn(page).click(); // "Пропустити" nickname
-  await hashIs(page, /quiz\/7$/); await page.locator('.split').filter({ has: page.getByText(split, { exact: true }) }).click();
+  await hashIs(page, /quiz\/2$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + level) }).click();
+  await hashIs(page, /quiz\/3$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + location) }).click();
+  await hashIs(page, /quiz\/4$/); await footerBtn(page).click(); // equipment: keep the defaults for the location
+  await hashIs(page, /quiz\/5$/); await page.locator(V).getByRole('radio', { name: days, exact: true }).click();
+  await hashIs(page, /quiz\/6$/); await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
+  await hashIs(page, /quiz\/7$/); await footerBtn(page).click(); // "Пропустити" nickname
+  await hashIs(page, /quiz\/8$/); await page.locator(V + '.split').filter({ has: page.getByText(split, { exact: true }) }).click();
   await btn(page, 'Створити план').click();
-  await hashIs(page, /#\/today$/);
+  await hashIs(page, /#\/reveal$/); // after the "building your plan" moment
+  await btn(page, 'До першого тренування').click();
+  await hashIs(page, /#\/home$/);
 }
+
+// The exercise title is set in an uppercase display face; textContent is the real name.
+const exTitle = page => page.locator(V + '.ex-title').evaluate(el => el.textContent);
 
 async function previewNames(page) {
-  return texts(page.locator('.ex-preview .ex-preview-name'));
+  return texts(page.locator(V + '.ex-preview .ex-preview-name'));
 }
 
-// sleep: 4..9 (4 = "≤4"), energy: 1..5 or null, pains: [exercise names]
+// sleep: 4..10 (4 = "≤4" on the slider), energy: 1..5 or null, pains: [exercise names]
 async function checkin(page, { sleep = null, energy = null, pains = [] } = {}) {
   if (!/#\/checkin$/.test(await page.evaluate(() => location.hash))) {
-    await page.getByRole('link', { name: 'Почати тренування' }).click();
+    await page.locator(V + '.hero-cta').click(); // hero card "Почати"
     await hashIs(page, /#\/checkin$/);
   }
-  if (sleep != null) await page.getByRole('radio', { name: sleep === 4 ? '4 години або менше' : sleep === 9 ? '9 годин або більше' : `${sleep} год`, exact: true }).click();
-  if (energy != null) await page.getByRole('radio', { name: new RegExp(`^${energy} з 5`) }).click();
-  for (const p of pains) await page.getByRole('checkbox', { name: new RegExp('^' + p) }).click();
+  if (sleep != null) await page.locator(V + '#sleep').evaluate((el, v) => { el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, sleep);
+  if (energy != null) await page.locator(V).getByRole('radio', { name: new RegExp(`^${energy} з 5`) }).click();
+  for (const p of pains) await page.locator(V).getByRole('checkbox', { name: new RegExp('^' + p) }).click();
   await btn(page, 'Почати тренування').click();
 }
 
 async function workoutRows(page) {
   await hashIs(page, /#\/workout$/);
-  const rows = page.locator('.ex-row');
+  const rows = page.locator(V + '.ex-row');
   const n = await rows.count();
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -109,22 +121,22 @@ async function workoutRows(page) {
 }
 
 async function openEx(page, i) {
-  await page.locator('.ex-row').nth(i).click();
+  await page.locator(V + '.ex-row').nth(i).click();
   await hashIs(page, new RegExp(`#/ex/${i}$`));
 }
 async function backToWorkout(page) {
-  await page.getByRole('link', { name: 'Назад' }).click();
+  await btn(page, 'Назад').click(); // list button on the live-workout bar → overview
   await hashIs(page, /#\/workout$/);
 }
 
 // Logs every planned set of exercise i (must be on #/workout). weight: number|string|undefined (keep prefill).
 async function logAllSets(page, i, weight) {
   await openEx(page, i);
-  const n = await page.locator('main .set-check').count();
+  const n = await page.locator(V + '.set-check').count();
   for (let j = 0; j < n; j++) {
-    if (weight != null && await page.locator(`#w-${j}`).count()) await page.fill(`#w-${j}`, String(weight)); // bodyweight: no input
-    await page.locator('main .set-check').nth(j).click();
-    await page.locator('main .set-check').nth(j).and(page.locator('.on')).waitFor({ timeout: T });
+    if (weight != null && await page.locator(V + `#w-${j}`).count()) await page.fill(V + `#w-${j}`, String(weight)); // bodyweight: no input
+    await page.locator(V + '.set-check').nth(j).click();
+    await page.locator(V + '.set-check').nth(j).and(page.locator('.on')).waitFor({ timeout: T });
   }
   await backToWorkout(page);
 }
@@ -144,17 +156,17 @@ async function doWorkout1(page, { weights = {}, def = 20, pain = [], energy = 4,
   for (let i = 0; i < rows.length; i++) {
     const e = exNamed(rows[i].name);
     await openEx(page, i);
-    const n = await page.locator('main .set-check').count();
+    const n = await page.locator(V + '.set-check').count();
     for (let j = 0; j < n; j++) {
-      if (!e.bw) await page.fill(`#w-${j}`, String(weights[e.id] ?? def));
-      await page.locator('main .set-check').nth(j).click();
+      if (!e.bw) await page.fill(V + `#w-${j}`, String(weights[e.id] ?? def));
+      await page.locator(V + '.set-check').nth(j).click();
     }
-    if (pain.includes(e.id)) await page.getByRole('button', { name: 'Болить під час вправи' }).click();
+    if (pain.includes(e.id)) await btn(page, 'Болить під час вправи').click();
     await backToWorkout(page);
   }
   await saveWorkout(page);
-  await page.getByRole('link', { name: 'Готово' }).click();
-  await hashIs(page, /#\/today$/);
+  await page.locator(V).getByRole('link', { name: 'Готово' }).click();
+  await hashIs(page, /#\/home$/);
   return rows;
 }
 
@@ -162,11 +174,21 @@ async function readState(page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem('spotter.v1') || 'null'));
 }
 
-async function historyCount(page) {
-  await page.goto(BASE + '#/history');
-  await page.locator('main').waitFor();
-  return page.locator('.hist-row').count();
+// History lives in Progress → Activity (Strava-like feed of workout cards).
+async function openHistory(page) {
+  await page.locator('.tabbar .tab[data-tab="progress"]').click();
+  await hashIs(page, /#\/progress/);
+  if (!/activity$/.test(await page.evaluate(() => location.hash))) {
+    await page.locator(V).getByRole('radio', { name: 'Активність' }).click();
+    await hashIs(page, /#\/progress\/activity$/);
+  }
+  await page.locator(V + '.b-act').first().waitFor({ timeout: T });
 }
+// Sets of one exercise in the workout detail, as "40 кг × 10" / "Власна вага × 10".
+const historySets = item => item.locator('.b-set').evaluateAll(els => els.map(el => {
+  const v = [...el.querySelectorAll('.num')].map(n => n.textContent.trim());
+  return `${v[0]} × ${v[1]}`;
+}));
 
 const todayLabel = page => page.evaluate(() => new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long' }).format(new Date()));
 
@@ -197,8 +219,8 @@ const TESTS = [
     const rows = await workoutRows(page);
     for (let i = 0; i < rows.length; i++) {
       await openEx(page, i);
-      const label = (await page.locator('.ex-muscle').innerText()).toLowerCase();
-      assert.ok(/гантелі|власна вага/.test(label), `exercise ${i + 1} equipment label "${label}" is not dumbbell/bodyweight`);
+      const label = (await page.locator(V + '.ex-muscle').innerText()).toLowerCase();
+      assert.ok(/dumbbells|bodyweight/.test(label), `exercise ${i + 1} equipment label "${label}" is not dumbbell/bodyweight`);
       await backToWorkout(page);
     }
   }],
@@ -206,40 +228,43 @@ const TESTS = [
   ['S1-NEG', 'No goal chosen → no plan; "Спершу обери мету" under the goal field (incl. after reload mid-quiz)', async ({ page, note }) => {
     await quiz(page, { goal: null });
     await footerBtn(page).click(); // "Далі" with no goal
-    const err = page.locator('#quiz-error');
+    const err = page.locator(V + '#quiz-error');
     await err.waitFor({ timeout: T });
     assert.equal((await err.innerText()).trim(), MSG.goal);
-    const choices = await page.locator('.choices').boundingBox();
+    const choices = await page.locator(V + '.choices').boundingBox();
     const eb = await err.boundingBox();
     assert.ok(eb.y >= choices.y + choices.height - 1, 'error should be shown under the goal options');
     assert.match(await page.evaluate(() => location.hash), /#\/quiz\/1$/, 'should stay on the goal step');
     assert.equal((await readState(page))?.profile ?? null, null, 'no plan/profile should be created');
-    note('App asks for the goal on quiz step 1, so the block happens on "Далі" there; "Створити план" is only on step 7.');
+    note('App asks for the goal on quiz step 1, so the block happens on "Далі" there; "Створити план" is only on step 8.');
     // Second path to "Create plan" without a goal: deep link / stale history straight to the last quiz step.
-    await page.goto(BASE + '#/quiz/7');
+    await page.goto(BASE + '#/quiz/8');
     await page.waitForTimeout(200);
-    if (/quiz\/7$/.test(await page.evaluate(() => location.hash))) {
-      await page.locator('.split').first().click();
+    if (/quiz\/8$/.test(await page.evaluate(() => location.hash))) {
+      await page.locator(V + '.split').first().click();
       await btn(page, 'Створити план').click();
       await page.waitForTimeout(200);
     }
     let st = await readState(page);
-    assert.ok(!st?.profile, `opening #/quiz/7 with no answers and tapping "Створити план" created a plan with goal=${st?.profile?.goal}`);
+    assert.ok(!st?.profile, `opening #/quiz/8 with no answers and tapping "Створити план" created a plan with goal=${st?.profile?.goal}`);
     await hashIs(page, /#\/quiz\/1$/);
-    assert.equal((await page.locator('#quiz-error').innerText()).trim(), MSG.goal, 'goal error after redirect');
+    assert.equal((await page.locator(V + '#quiz-error').innerText()).trim(), MSG.goal, 'goal error after redirect');
     // Reload mid-quiz must neither lose the chosen goal nor create a goal-less plan.
-    await page.getByRole('radio', { name: /^Набрати/ }).click(); await footerBtn(page).click();
-    await page.getByRole('radio', { name: /^Тільки починаю/ }).click(); await footerBtn(page).click();
-    await page.getByRole('radio', { name: /^У залі/ }).click(); await footerBtn(page).click();
+    // Single-choice steps auto-advance.
+    await page.locator(V).getByRole('radio', { name: /^Набрати/ }).click(); await hashIs(page, /quiz\/2$/);
+    await page.locator(V).getByRole('radio', { name: /^Тільки починаю/ }).click(); await hashIs(page, /quiz\/3$/);
+    await page.locator(V).getByRole('radio', { name: /^У залі/ }).click();
     await hashIs(page, /quiz\/4$/);
     await page.reload();
     await page.waitForTimeout(200);
     if (/quiz\/4$/.test(await page.evaluate(() => location.hash))) {
-      await page.getByRole('radio', { name: '3 дні', exact: true }).click(); await footerBtn(page).click();
-      await page.getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
-      await footerBtn(page).click();
+      await footerBtn(page).click(); await hashIs(page, /quiz\/5$/); // equipment defaults
+      await page.locator(V).getByRole('radio', { name: '3 дні', exact: true }).click(); await hashIs(page, /quiz\/6$/);
+      await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
       await hashIs(page, /quiz\/7$/);
-      await page.locator('.split').filter({ has: page.getByText('Усе тіло, 3 рази', { exact: true }) }).click();
+      await footerBtn(page).click();
+      await hashIs(page, /quiz\/8$/);
+      await page.locator(V + '.split').filter({ has: page.getByText('Full Body ×3', { exact: true }) }).click();
       await btn(page, 'Створити план').click();
       await page.waitForTimeout(300);
       st = await readState(page);
@@ -260,7 +285,7 @@ const TESTS = [
     assert.deepEqual(rows.map(r => r.name), before, 'same 5 exercises as the plan');
     assert.deepEqual(rows.map(r => r.state), Array(5).fill('4×10'), 'each still 4 sets');
     assert.deepEqual(await noteTexts(page), [], 'no "sets reduced" note');
-    assert.match(await page.locator('.workout-count').innerText(), /з 20 підходів/);
+    assert.match(await page.locator(V + '.workout-count').innerText(), /з 20 підходів/);
   }],
 
   ['S2-EDGE-ENERGY', 'Energy 1/5 or 2/5 → every exercise 3 sets instead of 4, note "Підходи зменшено: мало енергії"', async ({ page }) => {
@@ -273,12 +298,12 @@ const TESTS = [
       const notes = await noteTexts(page);
       assert.deepEqual(notes, [MSG.lowEnergy], `energy ${energy}: notes ${JSON.stringify(notes)}`);
       await openEx(page, 0);
-      assert.equal(await page.locator('main .set-row').count(), 3, 'exercise screen should have 3 set rows');
+      assert.equal(await page.locator(V + '.set-row').count(), 3, 'exercise screen should have 3 set rows');
       await backToWorkout(page);
       // cancel and try the other value
       await btn(page, 'Скасувати тренування').click();
       await openSheet(page).locator('.btn-danger').click();
-      await hashIs(page, /#\/today$/);
+      await hashIs(page, /#\/home$/);
     }
   }],
 
@@ -295,12 +320,12 @@ const TESTS = [
   ['S2-EDGE-PAIN', 'Flag Bench Press as painful → replaced by another chest exercise; still 5 exercises', async ({ page }) => {
     await quiz(page);
     const before = await previewNames(page);
-    assert.ok(before.includes('Жим штанги лежачи'), 'precondition: Bench Press in today\'s plan');
-    await checkin(page, { sleep: 8, energy: 4, pains: ['Жим штанги лежачи'] });
+    assert.ok(before.includes(N('bench_press')), 'precondition: Bench Press in today\'s plan');
+    await checkin(page, { sleep: 8, energy: 4, pains: [N('bench_press')] });
     const rows = await workoutRows(page);
     assert.equal(rows.length, 5, 'plan still has 5 exercises');
-    assert.ok(!rows.some(r => r.name === 'Жим штанги лежачи'), 'Bench Press must be gone');
-    const idx = before.indexOf('Жим штанги лежачи');
+    assert.ok(!rows.some(r => r.name === N('bench_press')), 'Bench Press must be gone');
+    const idx = before.indexOf(N('bench_press'));
     const repl = exNamed(rows[idx].name);
     assert.equal(repl.muscle, 'chest', `replacement ${repl.name} should be a chest exercise`);
     assert.equal(rows.filter(r => !/Пропущено/.test(r.state)).length, 5, 'none skipped');
@@ -326,23 +351,23 @@ const TESTS = [
       const e = exNamed(rows[i].name);
       await openEx(page, i);
       assert.ok(e.video, `${e.name} has no demo video`);
-      const img = page.locator('main .video-poster img');
+      const img = page.locator(V + '.video-poster img');
       await img.waitFor({ timeout: T });
       assert.ok((await img.getAttribute('src')).includes(e.video), 'poster is this exercise\'s video');
-      await until(page, () => { const im = document.querySelector('main .video-poster img'); return im && im.complete && im.naturalWidth > 0; }, null, { timeout: 10000 });
-      assert.equal((await page.locator('main .video-len').innerText()).trim(), 'до 60 с');
+      await until(page, () => { const im = document.querySelector('.view:not(.leaving) .video-poster img'); return im && im.complete && im.naturalWidth > 0; }, null, { timeout: 10000 });
+      assert.equal((await page.locator(V + '.video-len').innerText()).trim(), 'до 60 с');
       const dur = DURATION.get(e.id);
       assert.ok(dur != null && dur <= 60, `${e.id} verified duration ${dur} s (must be ≤60)`);
-      const cues = await texts(page.locator('main ol.cues li'));
+      const cues = await texts(page.locator(V + 'ol.cues li'));
       assert.deepEqual(cues, e.cues, 'the 3 form cues of this exercise');
       assert.equal(cues.length, 3);
       const under = await page.evaluate(() => {
-        const v = document.querySelector('main .video'), c = document.querySelector('main ol.cues');
+        const v = document.querySelector('.view:not(.leaving) .video'), c = document.querySelector('.view:not(.leaving) ol.cues');
         return v.getBoundingClientRect().bottom <= c.getBoundingClientRect().top;
       });
       assert.ok(under, 'cues are shown under the video');
       if (i === 0) {
-        await page.locator('main .video-poster').click();
+        await page.locator(V + '.video-poster').click();
         const frame = openSheet(page).locator('iframe.player-frame');
         await frame.waitFor({ timeout: T });
         const src = await frame.getAttribute('src');
@@ -357,19 +382,19 @@ const TESTS = [
   ['S3-EDGE', 'Exercise replaced after check-in → open it → video and cues of the new exercise, not the old one', async ({ page }) => {
     await quiz(page);
     const old = byId.get('bench_press');
-    await checkin(page, { sleep: 8, energy: 4, pains: [old.name] });
+    await checkin(page, { sleep: 8, energy: 4, pains: [shown(old)] });
     const rows = await workoutRows(page);
     const i = rows.findIndex(r => /Замінено/.test(r.sub));
     assert.ok(i >= 0, 'a replaced exercise is marked in the workout');
     const e = exNamed(rows[i].name);
     await openEx(page, i);
-    assert.equal((await page.locator('.ex-title').innerText()).trim(), e.name);
-    const cues = await texts(page.locator('main ol.cues li'));
+    assert.equal((await exTitle(page)).trim(), shown(e));
+    const cues = await texts(page.locator(V + 'ol.cues li'));
     assert.deepEqual(cues, e.cues, 'cues are the new exercise\'s');
     assert.ok(!cues.some(c => old.cues.includes(c)), 'no Bench Press cues');
-    const src = await page.locator('main .video-poster img').getAttribute('src');
+    const src = await page.locator(V + '.video-poster img').getAttribute('src');
     assert.ok(src.includes(e.video) && !src.includes(old.video), `poster ${src} should be ${e.video}`);
-    await page.locator('main .video-poster').click();
+    await page.locator(V + '.video-poster').click();
     const fsrc = await openSheet(page).locator('iframe.player-frame').getAttribute('src');
     assert.ok(fsrc.includes(e.video) && !fsrc.includes(old.video), 'player plays the new exercise\'s video');
   }],
@@ -381,18 +406,18 @@ const TESTS = [
     const e = exNamed(rows[0].name);
     await context.setOffline(true);
     await openEx(page, 0);
-    const fail = page.locator('main .video-fail');
+    const fail = page.locator(V + '.video-fail');
     await fail.waitFor({ timeout: T });
     assert.equal((await fail.innerText()).trim(), MSG.video);
-    assert.equal(await page.locator('main .video-poster').count(), 0, 'no video shown');
-    assert.deepEqual(await texts(page.locator('main ol.cues li')), e.cues, '3 form cues still shown');
+    assert.equal(await page.locator(V + '.video-poster').count(), 0, 'no video shown');
+    assert.deepEqual(await texts(page.locator(V + 'ol.cues li')), e.cues, '3 form cues still shown');
     // Tap to retry while still offline: still the message.
     await fail.click();
-    await page.locator('main .video-fail').waitFor({ timeout: T });
+    await page.locator(V + '.video-fail').waitFor({ timeout: T });
     // Back online: retry brings the video back.
     await context.setOffline(false);
-    await page.locator('main .video-fail').click();
-    await page.locator('main .video-poster img').waitFor({ timeout: T });
+    await page.locator(V + '.video-fail').click();
+    await page.locator(V + '.video-poster img').waitFor({ timeout: T });
   }],
 
   // ===== S4 =====
@@ -400,20 +425,20 @@ const TESTS = [
     await quiz(page);
     await checkin(page, { sleep: 8, energy: 4 });
     const rows = await workoutRows(page);
-    const i = rows.findIndex(r => r.name === 'Присідання зі штангою');
+    const i = rows.findIndex(r => r.name === N('squat'));
     assert.ok(i >= 0, 'precondition: Squat in the workout');
     await openEx(page, i);
-    const setsBefore = (await page.locator('#sets-title').innerText()).trim();
+    const setsBefore = (await page.locator(V + '#sets-title').innerText()).trim();
     let taps = 0;
     await btn(page, 'Швидка заміна').click(); taps++;
     await openSheet(page).getByRole('button', { name: 'Болить' }).click(); taps++;
-    await until(page, () => document.querySelector('.ex-title')?.textContent !== 'Присідання зі штангою', null, { timeout: T });
+    await until(page, n => document.querySelector('.view:not(.leaving) .ex-title')?.textContent !== n, N('squat'), { timeout: T });
     assert.equal(taps, 2);
-    const e = exNamed(await page.locator('.ex-title').innerText());
+    const e = exNamed(await exTitle(page));
     assert.notEqual(e.id, 'squat');
     assert.ok(LEGS.has(e.muscle), `replacement ${e.name} (${e.muscle}) should be a legs exercise`);
-    assert.equal((await page.locator('#sets-title').innerText()).trim(), setsBefore, 'same sets × reps');
-    assert.equal(await page.locator('main .set-row').count(), 4);
+    assert.equal((await page.locator(V + '#sets-title').innerText()).trim(), setsBefore, 'same sets × reps');
+    assert.equal(await page.locator(V + '.set-row').count(), 4);
     await backToWorkout(page);
     assert.equal((await workoutRows(page))[i].state, '4×10');
     note(`Squat → ${e.name} (same muscle: quads).`);
@@ -423,14 +448,14 @@ const TESTS = [
     await quiz(page);
     await checkin(page, { sleep: 8, energy: 4 });
     const rows = await workoutRows(page);
-    const i = rows.findIndex(r => r.name === 'Присідання зі штангою');
+    const i = rows.findIndex(r => r.name === N('squat'));
     await openEx(page, i);
     const swap = async reason => {
-      const was = await page.locator('.ex-title').innerText();
+      const was = await exTitle(page);
       await btn(page, 'Швидка заміна').click();
       await openSheet(page).getByRole('button', { name: reason }).click();
-      await until(page, w => document.querySelector('.ex-title')?.textContent !== w, was, { timeout: T });
-      return exNamed(await page.locator('.ex-title').innerText());
+      await until(page, w => document.querySelector('.view:not(.leaving) .ex-title')?.textContent !== w, was, { timeout: T });
+      return exNamed(await exTitle(page));
     };
     const first = await swap('Тренажер зайнятий');
     const second = await swap('Тренажер зайнятий');
@@ -441,12 +466,12 @@ const TESTS = [
 
   ['S4-NEG', 'Home, no other home exercise for the muscle → "Quick Swap" → "Немає альтернативи… вдома. Пропустити?"; removed only on "Skip"', async ({ page, note }) => {
     // Push/pull split, day 1 (push + legs) at home contains calves, which has exactly 1 home exercise.
-    await quiz(page, { location: 'Вдома', days: '2 дні', split: 'Жим / тяга' });
+    await quiz(page, { location: 'Вдома', days: '2 дні', split: 'Push / Pull' });
     await checkin(page, { sleep: 8, energy: 4 });
     let rows = await workoutRows(page);
     const i = rows.findIndex(r => exNamed(r.name).muscle === 'calves');
     assert.ok(i >= 0, 'precondition: a calves exercise in the home workout');
-    const totalBefore = await page.locator('.workout-count').innerText();
+    const totalBefore = await page.locator(V + '.workout-count').innerText();
     await openEx(page, i);
     const ask = async () => {
       await btn(page, 'Швидка заміна').click();
@@ -462,14 +487,14 @@ const TESTS = [
     rows = await workoutRows(page);
     assert.equal(rows.length, 5);
     assert.notEqual(rows[i].state, 'Пропущено', 'exercise kept when user declines');
-    assert.equal(await page.locator('.workout-count').innerText(), totalBefore);
+    assert.equal(await page.locator(V + '.workout-count').innerText(), totalBefore);
     await openEx(page, i);
     await ask();
     await openSheet(page).getByRole('button', { name: 'Пропустити', exact: true }).click();
     await hashIs(page, /#\/workout$/);
     rows = await workoutRows(page);
     assert.equal(rows[i].state, 'Пропущено', 'exercise removed from the workout after "Пропустити"');
-    assert.match(await page.locator('.workout-count').innerText(), /з 16 підходів/, 'its 4 sets no longer count');
+    assert.match(await page.locator(V + '.workout-count').innerText(), /з 16 підходів/, 'its 4 sets no longer count');
     note('App asks for a swap reason first (1 extra tap) before showing the message; "removed" = marked "Пропущено" and excluded from the set count.');
   }],
 
@@ -478,36 +503,36 @@ const TESTS = [
     await quiz(page);
     const weights = { squat: 60, bench_press: 40, barbell_row: 35, romanian_deadlift: 50, overhead_press: 25 };
     const rows = await doWorkout1(page, { weights, def: 15 });
-    await page.getByRole('link', { name: 'Історія' }).click();
-    await hashIs(page, /#\/history$/);
-    assert.equal(await page.locator('.hist-row').count(), 1);
+    await openHistory(page);
+    assert.equal(await page.locator(V + '.b-act').count(), 1);
     const date = await todayLabel(page);
-    assert.ok((await page.locator('.hist-sub').first().innerText()).includes(date), `history row should show ${date}`);
-    await page.locator('.hist-row').first().click();
+    assert.ok((await page.locator(V + '.b-act').first().innerText()).includes(date), `history row should show ${date}`);
+    await page.locator(V + '.b-act').first().click();
     await hashIs(page, /#\/history\/W/);
-    assert.equal((await page.locator('.topbar-title').innerText()).trim(), date);
-    const items = page.locator('.detail-ex');
+    assert.ok((await page.locator(V + '.b-kicker').innerText()).includes(date), `workout detail should show ${date}`);
+    const items = page.locator(V + '.b-ex');
     assert.equal(await items.count(), 5);
     for (let i = 0; i < 5; i++) {
-      const name = (await items.nth(i).locator('.detail-ex-name').innerText()).trim();
+      const name = (await items.nth(i).locator('.b-ex-name').innerText()).trim();
       assert.equal(name, rows[i].name);
       const e = exNamed(name);
       const w = e.bw ? 0 : (weights[e.id] ?? 15);
-      const sets = (await items.nth(i).locator('.detail-sets').innerText()).split(/,\s+/).map(s => s.trim());
-      assert.deepEqual(sets, Array(4).fill(`${w} кг × 10`), `${name}: ${sets.join(' | ')}`);
+      const sets = await historySets(items.nth(i));
+      assert.deepEqual(sets, Array(4).fill(`${e.bw ? 'Власна вага' : w + ' кг'} × 10`), `${name}: ${sets.join(' | ')}`);
     }
   }],
 
   ['S5-HAPPY-PAIN', 'Elbow pain on Bench Press → marks it painful, "Save" → Bench Press saved with "Біль" tag in History', async ({ page }) => {
     await quiz(page);
     await doWorkout1(page, { weights: { bench_press: 40 }, pain: ['bench_press'] });
-    await page.getByRole('link', { name: 'Історія' }).click();
-    assert.ok(await page.locator('.hist-row .tag-pain').isVisible(), 'history list shows "Біль"');
-    await page.locator('.hist-row').first().click();
-    const bench = page.locator('.detail-ex', { hasText: 'Жим штанги лежачи' });
+    await openHistory(page);
+    assert.ok(await page.locator(V + '.b-act .b-tag-pain').isVisible(), 'history list shows "Біль"');
+    await page.locator(V + '.b-act').first().click();
+    await hashIs(page, /#\/history\/W/);
+    const bench = page.locator(V + '.b-ex').filter({ has: page.locator('.b-ex-name', { hasText: new RegExp('^' + N('bench_press') + '$') }) });
     assert.equal(await bench.count(), 1);
-    assert.equal((await bench.locator('.tag-pain').innerText()).trim(), 'Біль');
-    assert.equal(await page.locator('.detail-ex .tag-pain').count(), 1, 'only Bench Press tagged');
+    assert.equal((await bench.locator('.b-tag-pain').innerText()).trim(), 'Біль');
+    assert.equal(await page.locator(V + '.b-ex .b-tag-pain').count(), 1, 'only Bench Press tagged');
   }],
 
   ['S5-EDGE', 'Skipped 1 of 5 → "Save" → session saved with 4 exercises; skipped one marked "Пропущено"', async ({ page, note }) => {
@@ -520,16 +545,19 @@ const TESTS = [
     await hashIs(page, /#\/workout$/);
     assert.equal((await workoutRows(page))[4].state, 'Пропущено');
     await saveWorkout(page);
-    await page.getByRole('link', { name: 'Готово' }).click();
-    await page.getByRole('link', { name: 'Історія' }).click();
-    assert.match(await page.locator('.hist-sub').first().innerText(), /4 вправи/);
-    await page.locator('.hist-row').first().click();
-    const done = page.locator('.detail-ex:not(.skipped)');
+    await page.locator(V).getByRole('link', { name: 'Готово' }).click();
+    await hashIs(page, /#\/home$/);
+    await openHistory(page);
+    await page.locator(V + '.b-act').first().click();
+    await hashIs(page, /#\/history\/W/);
+    const done = page.locator(V + '.b-ex:not(.is-skipped)');
     assert.equal(await done.count(), 4, '4 completed exercises saved');
-    const sk = page.locator('.detail-ex.skipped');
+    for (let i = 0; i < 4; i++) assert.equal((await historySets(done.nth(i))).length, 4, 'completed exercise has its sets');
+    const sk = page.locator(V + '.b-ex.is-skipped');
     assert.equal(await sk.count(), 1);
-    assert.equal((await sk.locator('.detail-ex-name').innerText()).trim(), rows[4].name);
-    assert.equal((await sk.locator('.tag').innerText()).trim(), 'Пропущено');
+    assert.equal((await sk.locator('.b-ex-name').innerText()).trim(), rows[4].name);
+    assert.equal((await sk.locator('.b-tag-skip').innerText()).trim(), 'Пропущено');
+    assert.equal(await sk.locator('.b-set').count(), 0, 'skipped exercise has no sets');
     note('Skipped exercise is listed in the session with a "Пропущено" tag and no sets.');
   }],
 
@@ -540,24 +568,24 @@ const TESTS = [
     for (const bad of ['-10', 'abc']) {
       // (a) a logged set's weight edited to an invalid value, then Save
       await openEx(page, 1);
-      await page.fill('#w-0', bad);
+      await page.fill(V + '#w-0', bad);
       await backToWorkout(page);
       await btn(page, 'Зберегти тренування').click();
       await hashIs(page, /#\/ex\/1$/);
       await until(page, m => document.getElementById('toast').textContent === m, MSG.weight, { timeout: T });
-      assert.equal((await page.locator('#err-0').innerText()).trim(), MSG.weight, `"${bad}": inline error at the field`);
+      assert.equal((await page.locator(V + '#err-0').innerText()).trim(), MSG.weight, `"${bad}": inline error at the field`);
       assert.equal((await readState(page)).history.length, 0, `"${bad}": nothing saved`);
-      await page.fill('#w-0', '30');
+      await page.fill(V + '#w-0', '30');
       await backToWorkout(page);
     }
     // (b) typed -10 into a set, tapped its ✓ (rejected), then tapped Save
     await openEx(page, 2);
-    const ex3 = (await page.locator('.ex-title').innerText()).trim();
-    await page.fill('#w-3', '-10');
-    await page.locator('main .set-check').nth(3).click(); // this set is already ✓ → un-tick it
-    await page.locator('main .set-check').nth(3).click(); // try to tick with -10 → rejected
-    assert.equal((await page.locator('#err-3').innerText()).trim(), MSG.weight, 'inline error on ✓');
-    assert.equal(await page.locator('main .set-check').nth(3).getAttribute('aria-pressed'), 'false');
+    const ex3 = (await exTitle(page)).trim();
+    await page.fill(V + '#w-3', '-10');
+    await page.locator(V + '.set-check').nth(3).click(); // this set is already ✓ → un-tick it
+    await page.locator(V + '.set-check').nth(3).click(); // try to tick with -10 → rejected
+    assert.equal((await page.locator(V + '#err-3').innerText()).trim(), MSG.weight, 'inline error on ✓');
+    assert.equal(await page.locator(V + '.set-check').nth(3).getAttribute('aria-pressed'), 'false');
     await backToWorkout(page);
     await btn(page, 'Зберегти тренування').click();
     await page.waitForTimeout(600);
@@ -570,14 +598,14 @@ const TESTS = [
   ['S6-HAPPY', 'Workout 1 saved with Bench Press 40 kg → check-in for Workout 2 → Bench Press pre-filled with 40 kg', async ({ page }) => {
     await quiz(page);
     await doWorkout1(page, { weights: { bench_press: 40 }, def: 20 });
-    assert.ok((await previewNames(page)).includes('Жим штанги лежачи'));
+    assert.ok((await previewNames(page)).includes(N('bench_press')));
     await checkin(page, { sleep: 8, energy: 4 });
     const rows = await workoutRows(page);
-    const i = rows.findIndex(r => r.name === 'Жим штанги лежачи');
+    const i = rows.findIndex(r => r.name === N('bench_press'));
     assert.ok(i >= 0, 'Bench Press in Workout 2');
     assert.match(rows[i].sub, /Минулого разу 40 кг/);
     await openEx(page, i);
-    const vals = await page.locator('main .set-row input[id^="w-"]').evaluateAll(els => els.map(e => e.value));
+    const vals = await page.locator(V + '.set-row input[id^="w-"]').evaluateAll(els => els.map(e => e.value));
     assert.deepEqual(vals, Array(4).fill('40'), `weight inputs pre-filled: ${vals}`);
   }],
 
@@ -586,12 +614,12 @@ const TESTS = [
     await doWorkout1(page, { weights: { bench_press: 40 }, def: 20 });
     await checkin(page, { sleep: 8, energy: 2 });
     const rows = await workoutRows(page);
-    const i = rows.findIndex(r => r.name === 'Жим штанги лежачи');
+    const i = rows.findIndex(r => r.name === N('bench_press'));
     assert.ok(i >= 0, 'Bench Press in Workout 2');
     assert.equal(rows[i].state, '3×10');
     await openEx(page, i);
-    assert.match(await page.locator('#sets-title').innerText(), /^3 підходи/);
-    const vals = await page.locator('main .set-row input[id^="w-"]').evaluateAll(els => els.map(e => e.value));
+    assert.match(await page.locator(V + '#sets-title').innerText(), /^3 підходи/);
+    const vals = await page.locator(V + '.set-row input[id^="w-"]').evaluateAll(els => els.map(e => e.value));
     assert.deepEqual(vals, Array(3).fill('40'));
   }],
 
@@ -601,7 +629,7 @@ const TESTS = [
     await checkin(page, { sleep: 8, energy: 4 });
     const rows = await workoutRows(page);
     assert.equal(rows.length, 5);
-    assert.ok(!rows.some(r => r.name === 'Жим штанги лежачи'), 'Bench Press excluded');
+    assert.ok(!rows.some(r => r.name === N('bench_press')), 'Bench Press excluded');
     const chest = rows.map(r => exNamed(r.name)).filter(e => e.muscle === 'chest');
     assert.equal(chest.length, 1, 'another chest exercise takes its place');
   }],
@@ -615,27 +643,27 @@ const TESTS = [
     const p2 = await context.newPage();
     p2.setDefaultTimeout(T);
     await p2.goto(BASE);
-    await hashIs(p2, /#\/today$/);
-    assert.equal((await p2.locator('.memory .card-title').innerText()).trim(), MSG.noResults);
+    await hashIs(p2, /#\/home$/);
+    assert.equal((await p2.locator(V + '.memory .card-title').innerText()).trim(), MSG.noResults);
     assert.deepEqual(await texts(p2.locator('.ex-preview .ex-preview-meta')), Array(5).fill('4×10'), 'no kg in plan preview');
     assert.deepEqual(await previewNames(p2), planned, 'plan built from goal/level/location');
     // The unsaved Workout 1 is offered for resuming; to open Workout 2 the user cancels it.
-    if (await p2.locator('.resume').count()) {
+    if (await p2.locator(V + '.resume').count()) {
       note('On reopen the app offers to resume the unsaved Workout 1 ("Тренування триває"); Workout 2 starts after "Скасувати тренування".');
-      await p2.locator('.resume').click();
+      await p2.locator(V + '.resume').click();
       await btn(p2, 'Скасувати тренування').click();
       await openSheet(p2).locator('.btn-danger').click();
-      await hashIs(p2, /#\/today$/);
+      await hashIs(p2, /#\/home$/);
     }
     await checkin(p2, { sleep: 8, energy: 4 });
     const rows = await workoutRows(p2);
     assert.deepEqual(rows.map(r => r.name), planned);
     assert.ok(!rows.some(r => /Минулого разу/.test(r.sub)), 'no "last time" weights');
-    assert.ok((await p2.locator('main .callout').innerText()).includes(MSG.noResults), `workout shows "${MSG.noResults}"`);
+    assert.ok((await p2.locator(V + '.callout').innerText()).includes(MSG.noResults), `workout shows "${MSG.noResults}"`);
     for (let i = 0; i < rows.length; i++) {
       const e = exNamed(rows[i].name);
       await openEx(p2, i);
-      const vals = await p2.locator('main .set-row input[id^="w-"]').evaluateAll(els => els.map(x => x.value));
+      const vals = await p2.locator(V + '.set-row input[id^="w-"]').evaluateAll(els => els.map(x => x.value));
       assert.deepEqual(vals, e.bw ? [] : Array(4).fill(''), `${e.name}: weights should be empty, got ${vals}`);
       await backToWorkout(p2);
     }
@@ -651,7 +679,11 @@ const PROBE = `(() => {
     if (!document.getElementById('app') || !window.__layout) return;
     const d = document.documentElement;
     const title = document.querySelector('.scrim:not(.leaving) .sheet .sheet-title')?.textContent;
-    window.__layout({ hash: location.hash || '#/', sheet: title || null, sw: d.scrollWidth, iw: innerWidth,
+    // v2: every screen is its own scroller (.view), so measure the active view as well as the document.
+    const v = [...document.querySelectorAll('#stage > .view:not(.leaving)')].pop();
+    const sheetEl = document.querySelector('.scrim:not(.leaving) .sheet-scroll');
+    const sw = Math.max(d.scrollWidth, v ? v.scrollWidth : 0, sheetEl ? sheetEl.scrollWidth + (innerWidth - sheetEl.clientWidth) : 0);
+    window.__layout({ hash: location.hash || '#/', sheet: title || null, sw, iw: innerWidth,
       dark: matchMedia('(prefers-color-scheme: dark)').matches });
   };
   const check = () => {
@@ -693,6 +725,7 @@ async function runOne(run, [id, title, fn]) {
   } catch (e) {
     ok = false;
     err = (e.message || String(e)).split('\n')[0].replace(/\s+/g, ' ').slice(0, 400);
+    if (process.env.DEBUG) console.log(e.stack);
   }
   await new Promise(r => setTimeout(r, 300));
   await context.close();
