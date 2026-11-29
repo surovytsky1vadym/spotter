@@ -8,8 +8,8 @@ import { reducedMotion, mix } from './charts.js';
 let n = 0;
 const [, , VW, VH] = VIEWBOX.split(/\s+/).map(Number);
 
-// Ember ramp: cool ember at low heat, white-hot orange at the top.
-const STOPS = [[0, '#7A2A12'], [0.35, '#C2410C'], [0.65, '#FF5A1F'], [1, '#FFB36B']];
+// Readiness ramp (owner request): green = recovered / ready, amber = middling, red = fatigued / sore.
+const STOPS = [[0, '#34D399'], [0.5, '#FFB020'], [1, '#E5484D']];
 export function heatColor(t) {
   t = Math.max(0, Math.min(1, t));
   for (let i = 1; i < STOPS.length; i++) {
@@ -132,7 +132,7 @@ export function bodyMap({ heat = {}, view = 'front', size = 280, toggle = false,
   return wrap;
 }
 
-// Legend: ember ramp strip with labels.
-export function heatLegend(lo = 'Свіжі', hi = 'Навантажені') {
+// Legend: green→red ramp strip with labels.
+export function heatLegend(lo = 'Відновлено', hi = 'Втома') {
   return h('div', { class: 'bm-legend', 'aria-hidden': 'true' }, h('span', {}, lo), h('i', { class: 'bm-ramp' }), h('span', {}, hi));
 }

@@ -68,7 +68,7 @@ function doneCard(s, rec) {
       h('div', { class: 'hero-top' }, h('span', { class: 'chip chip-glass' }, 'Сьогодні зроблено'), h('span', { class: 'done-badge', 'aria-label': 'Виконано' }, icon('check', 22, { stroke: 3 }))),
       h('div', { class: 'hero-body' },
         h('p', { class: 'kicker kicker-light' }, 'Готово'),
-        h('h1', { class: 'display hero-title', id: 'hero-title' }, `${dayTitle(rec.dayType)} ✓`),
+        h('h1', { class: 'display hero-title', id: 'hero-title' }, `${dayTitle(rec.dayType)} `, h('span', { class: 'title-check' }, icon('check', 36, { stroke: 3 }))),
         h('p', { class: 'hero-done-meta num' }, meta),
         h('a', { class: 'btn btn-white btn-lg done-cta', href: `#/history/${rec.wid}`, onclick: e => { e.preventDefault(); go(`#/history/${rec.wid}`, { dir: 'push' }); } },
           h('span', { class: 'btn-label' }, 'Переглянути')))),

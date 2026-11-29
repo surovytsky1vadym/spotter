@@ -8,13 +8,15 @@ Spec: Team6_A4.pdf, Step 3 — all 22 Given/When/Then criteria. Verdict = run on
 
 | AC | Result | SE light layout | SE dark layout | Note |
 |---|---|---|---|---|
-| S1-EDGE | **PASS** | — | — | Home → "Create plan" → 0 of 5 exercises need a gym machine; all bodyweight or dumbbell |
+| S4-HAPPY | **PASS** | — | — | Squat → Жим ногами (same muscle: quads). |
+| S4-EDGE | **PASS** | — | — | Squat → Жим ногами → Розгинання ніг у тренажері. |
+| S4-NEG | **PASS** | — | — | App asks for a swap reason first (1 extra tap) before showing the message; "removed" = marked "Пропущено" and excluded from the set count. |
 | S5-HAPPY | **PASS** | — | — | Finished all 5, enters sets & weights, "Save" → History shows today's date and all 5 exercises with sets and weights |
 | S5-HAPPY-PAIN | **PASS** | — | — | Elbow pain on Bench Press → marks it painful, "Save" → Bench Press saved with "Біль" tag in History |
-| S6-HAPPY | **PASS** | — | — | Workout 1 saved with Bench Press 40 kg → check-in for Workout 2 → Bench Press pre-filled with 40 kg |
-| S6-HAPPY-OURS | **PASS** | — | — | Workout 1: Bench Press 40 kg × 4 sets → energy 2/5 for Workout 2 → Bench Press shows 3 sets, still 40 kg |
+| S5-EDGE | **PASS** | — | — | Skipped exercise is listed in the session with a "Пропущено" tag and no sets. |
+| S5-NEG | **PASS** | — | — | Weight -10 kg or letters → "Save" → nothing saved; "Вага має бути числом від 0 до 300 кг" |
 
-**5/5 PASS** on iPhone 15.
+**7/7 PASS** on iPhone 15.
 
 ## Layout smoke (iPhone SE 375×667)
 
@@ -22,11 +24,13 @@ No horizontal overflow on any visited screen or sheet, light or dark.
 
 ## Screens visited per test
 
-- **S1-EDGE**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4
+- **S4-HAPPY**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/0 [sheet: Чому замінюємо?]
+- **S4-EDGE**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/0 [sheet: Чому замінюємо?]
+- **S4-NEG**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/4, #/ex/4 [sheet: Чому замінюємо?], #/ex/4 [sheet: Немає альтернативи для цього м’яза вдома. Пропустити?]
 - **S5-HAPPY**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>, #/progress, #/progress/activity, #/history/<wid>
 - **S5-HAPPY-PAIN**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>, #/progress, #/progress/activity, #/history/<wid>
-- **S6-HAPPY**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>
-- **S6-HAPPY-OURS**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>
+- **S5-EDGE**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>, #/progress, #/progress/activity, #/history/<wid>
+- **S5-NEG**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4
 
 ## Bugs found
 

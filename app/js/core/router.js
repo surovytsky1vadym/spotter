@@ -13,6 +13,10 @@ let stage = null;
 let current = null;           // { hash, el, view, depth, tab, scroller }
 let seq = 0;
 let idx = 0;
+// The router owns the sheet stack: every navigation (go, hashchange, popstate) closes open sheets.
+const sheetStack = [];
+export const registerSheet = close => { sheetStack.push(close); return () => { const i = sheetStack.indexOf(close); if (i >= 0) sheetStack.splice(i, 1); }; };
+export const closeSheets = () => { for (const c of [...sheetStack].reverse()) { try { c(); } catch {} } };
 let hooks = { chrome: () => {}, guard: () => null, after: () => {} };
 
 export function addRoute(re, fn, { depth = 1, auth = false, name = '' } = {}) {
@@ -88,6 +92,7 @@ function mount(hash, route, view, nav) {
   const keepTop = nav.keepScroll && prev ? prev.el.scrollTop : 0;
 
   const swap = () => {
+    if (!nav.keepScroll) closeSheets();
     if (prev) { try { prev.view.onLeave?.(); } catch {} }
     if (kind === 'none' && prev) prev.el.replaceWith(el); else stage.append(el);
     if (keepTop) el.scrollTop = keepTop;

@@ -78,7 +78,7 @@
 .b-row > .icon:last-child { color: var(--text-3); flex: none; }
 .b-row.danger .b-row-title { color: var(--danger); }
 .b-row-ico { flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--text-2); background: var(--surface-2); }
-.t-ember { background: var(--accent-grad); color: var(--accent-ink); } .t-violet { background: var(--c-pull); } .t-amber { background: var(--c-legs); }
+.t-ember { background: var(--accent-grad); color: var(--accent-ink); } .t-violet { background: var(--surface-2); color: var(--text-2); } .t-amber { background: var(--c-legs); }
 .t-mint { background: var(--c-full); } .t-teal { background: var(--c-arms); } .t-pink { background: var(--c-core); }
 .t-n { background: var(--surface-2); color: var(--text-2); } .t-danger { background: rgba(255,69,58,.14); color: var(--danger); }
 .b-medal { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--text-2); }
@@ -162,7 +162,7 @@
 .bm-tab[aria-pressed="true"] { background: var(--surface-3); color: var(--text); }
 :root:not(.is-dark) .bm-tab[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px rgba(10,10,11,.1); }
 .bm-legend { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-12); color: var(--text-3); }
-.bm-ramp { width: 96px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #7A2A12, #C2410C, #FF5A1F, #FFB36B); }
+.bm-ramp { width: 96px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #34D399, #FFB020, #E5484D); }
 
 /* ---------- Progress tab ---------- */
 .b-tabseg { margin-bottom: calc(-1 * var(--s2)); }

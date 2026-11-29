@@ -1,6 +1,7 @@
 // Shared UI kit (Builder A). B's views import from here; keep signatures stable.
 import { h, svg } from './dom.js';
 import { icon } from './icons.js';
+import { registerSheet } from '../core/router.js';
 import { animate, EASE, reduced, haptic } from '../core/motion.js';
 import { FAMILY_COLOR } from '../data/labels.js';
 import { PHOTOS, dayPhoto, focusOf } from '../data/photos.js';
@@ -54,6 +55,7 @@ export function sheet(content, { label = '', detent = 'auto', onClose, cls = '',
     if (closed) return; closed = true;
     document.removeEventListener('keydown', onKey);
     openSheets.splice(openSheets.indexOf(close), 1);
+    unregister();
     scrim.classList.add('leaving');
     const t = panel.getBoundingClientRect().top;
     const a = animate(panel, [{ transform: getComputedStyle(panel).transform === 'none' ? 'translateY(0)' : getComputedStyle(panel).transform }, { transform: `translateY(${innerHeight - t + 40}px)` }], { duration: 300, easing: EASE.ios });
@@ -67,6 +69,7 @@ export function sheet(content, { label = '', detent = 'auto', onClose, cls = '',
   document.addEventListener('keydown', onKey);
   document.body.append(scrim);
   openSheets.push(close);
+  const unregister = registerSheet(close);
   const app = document.getElementById('app'); if (app) app.inert = true;
   animate(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
   animate(panel, [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 460, easing: EASE.ios, fill: 'none' });
