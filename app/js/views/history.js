@@ -96,7 +96,7 @@ export function activityCard(rec, { state = load(), compact = false } = {}) {
   const vol = st.volume;
   const tags = recordTags(st);
   const rel = relDay(rec.date), date = fmtDate(rec.date);
-  const when = rel === date ? `${date}, ${fmtTime(rec.date)}` : `${rel}, ${date}, ${fmtTime(rec.date)}`;
+  const when = rel === date ? date : `${rel}, ${date}`;
   const label = `${dayTitle(rec.dayType, rec.variant)}, ${when}. ${st.minutes} хв, ${st.sets} ${plural(st.sets, ['підхід', 'підходи', 'підходів'])}, обсяг ${fmtVolume(vol)}` +
     (prs.length ? `, ${prs.length} ${plural(prs.length, ['рекорд', 'рекорди', 'рекордів'])}` : '') + '.';
   return h('a', { class: `b-act${compact ? ' compact' : ''}`, href: `#/history/${rec.wid}`, 'aria-label': label,
@@ -111,8 +111,8 @@ export function activityCard(rec, { state = load(), compact = false } = {}) {
       h('div', { class: 'b-act-stats' },
         stat('Час', String(st.minutes), 'хв'),
         stat('Обсяг', ...volParts(vol)),
-        stat('Підходи', String(st.sets), st.planned ? `/${st.planned}` : ''))),
-    tags.length > 0 && h('div', { class: 'b-act-tags', 'aria-hidden': 'true' }, tags));
+        stat('Підходи', String(st.sets), st.planned ? `/${st.planned}` : '')),
+      tags.length > 0 && h('div', { class: 'b-act-tags' }, tags)));
 }
 
 // ---------- detail ----------
@@ -129,7 +129,7 @@ export function historyDetailView(wid) {
   const dateLine = dl.charAt(0).toUpperCase() + dl.slice(1);
 
   const volEl = h('span', { class: 'num' });
-  const stats = h('div', { class: 'b-card b-statrow' },
+  const stats = h('div', { class: 'b-grid4' },
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Час'), h('span', { class: 'b-tile-value' }, countUp(h('span', { class: 'num' }), st.minutes, { format: n => String(Math.round(n)) }), h('small', {}, 'хв'))),
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Обсяг'), h('span', { class: 'b-tile-value' },
       countUp(volEl, st.volume, { format: n => volParts(n)[0] }), h('small', {}, volParts(st.volume)[1]))),
