@@ -78,7 +78,7 @@ function kindFor(route, view, nav) {
 }
 
 function build(view, route) {
-  const el = h('section', { class: 'view ' + (view.className || ''), 'data-route': route.name || '', tabindex: '-1' });
+  const el = h('section', { class: 'view ' + (view.className || '') + (view.footer ? ' has-footer' : ''), 'data-route': route.name || '', tabindex: '-1' });
   el.append(view.node);
   if (view.footer) el.append(h('div', { class: 'footer-bar' }, h('div', { class: 'footer-inner' }, view.footer)));
   return el;

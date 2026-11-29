@@ -95,10 +95,10 @@ export function finishView(wid) {
           oninput: ev => { pendingNote = ev.target.value; clearTimeout(noteTimer); noteTimer = setTimeout(flushNote, 400); },
           onblur: () => flushNote(), onchange: () => flushNote() }, rec.note || '')),
       h('section', { class: 'card rate-card' },
-        h('h2', { class: 'card-title', id: 'rate-label' }, 'Наскільки тренування тобі підійшло?'),
+        h('h2', { class: 'card-title', id: 'rate-label' }, 'Як тобі тренування?'),
         rate, rateLabel),
       h('section', { class: 'card share-card' },
-        h('div', { class: 'min0 grow' }, h('h2', { class: 'card-title' }, 'Поділись результатом'), h('p', { class: 'help' }, 'Картка з підсумком — для сторіз або друзів.'),
+        h('div', { class: 'min0 grow' }, h('h2', { class: 'card-title' }, 'Поділитися'), h('p', { class: 'help' }, 'Картка для сторіз'),
           button('Поділитися', { variant: 'secondary', icon: 'share', onClick: () => shareCard(rec, data) })),
         thumb)));
 

@@ -13,9 +13,9 @@ import { DAY_TYPES } from '../data/splits.js';
 import { sanitize } from '../core/session.js';
 
 const SLIDES = [
-  { kicker: 'Пам’ять', title: ['План, який', 'пам’ятає тебе'], text: 'Ваги з минулого разу вже стоять у плані. Продовжуй з того місця, де зупинилися минулого разу.' },
+  { kicker: 'Пам’ять', title: ['План, який', 'пам’ятає тебе'], text: 'Ваги з минулого тренування вже в плані. Продовжуй з того самого місця.' },
   { kicker: 'Самопочуття', title: ['Слухає', 'твоє тіло'], text: 'Сон і енергія перед кожним тренуванням. Мало сил — менше підходів, та сама вага.' },
-  { kicker: 'Заміна', title: ['Болить?', 'Замінимо'], text: 'Інша вправа на той самий м’яз за два дотики. Те, що болить, не повернеться в план.' },
+  { kicker: 'Заміна', title: ['Болить?', 'Замінимо'], text: 'Заміна на той самий м’яз за два дотики. Те, що болить, не повернеться в план.' },
 ];
 
 export function privacySheet() {
@@ -46,7 +46,8 @@ export function welcomeView() {
     slides.forEach((el, k) => { el.classList.toggle('active', k === i); el.setAttribute('aria-hidden', String(k !== i)); });
     texts.forEach((el, k) => { el.classList.toggle('active', k === i); el.setAttribute('aria-hidden', String(k !== i)); });
     bars.forEach((b, k) => { b.classList.toggle('done', k < i); b.classList.toggle('now', k === i); });
-    const fill = bars[i].firstChild; fill.getAnimations().forEach(a => a.cancel());
+    bars.forEach(b => b.firstChild.getAnimations().forEach(a => a.cancel()));
+    const fill = bars[i].firstChild;
     if (!reduced()) animate(fill, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 5000, easing: 'linear', fill: 'forwards', force: true });
     clearTimeout(timer);
     timer = setTimeout(() => show(i + 1), 5000);

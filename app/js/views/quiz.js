@@ -13,6 +13,7 @@ import { SPLITS, DAY_TYPES, splitById, splitFits } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
 import { ctxFor, adaptationLines } from '../core/session.js';
 import { muscleTile } from '../ui/components.js';
+import { injuryMap } from '../ui/bodymap.js';
 
 // Quiz answers survive a reload (sessionStorage), so a refresh mid-quiz never yields a plan without a goal.
 const QUIZ_KEY = 'spotter.quiz';
@@ -49,26 +50,30 @@ function shell(n, { title, sub, content, footer, err }) {
 }
 
 const next = n => go(`#/quiz/${n + 1}`, { dir: 'push' });
-const nextBtn = (n, ok, msg, label = 'Далі') => button(label, { size: 'lg', cls: 'q-next', onClick: () => {
-  if (ok()) next(n); else { quizError = msg; keep(); refresh(); }
-} });
+// «Продовжити» looks disabled (.is-off) until the step has an answer; a tap then still explains what is missing.
+let nextSync = () => {};
+const nextBtn = (n, ok, msg, label = 'Продовжити') => {
+  const b = button(label, { size: 'lg', cls: 'q-next', onClick: () => {
+    if (ok()) next(n); else { quizError = msg; keep(); refresh(); }
+  } });
+  nextSync = () => b.classList.toggle('is-off', !ok());
+  nextSync();
+  return b;
+};
 
-// Single choice with 250 ms confirm animation, then auto-advance.
+// Single choice: select, then the user taps «Продовжити».
 function choiceCards(n, key, options, { photos = false } = {}) {
   const wrap = h('div', { class: 'choices' + (photos ? ' choices-photo' : ''), role: 'radiogroup', 'aria-labelledby': `q${n}-label` });
-  let locked = false;
   const cards = options.map(o => {
     const on = quiz[key] === o.id;
     const el = h('button', { class: 'choice' + (photos ? ' choice-photo' : ''), type: 'button', role: 'radio', 'aria-checked': String(on),
       onclick: () => {
-        if (locked) return;
         quiz[key] = o.id; quizError = null;
         if (key === 'location' && !quiz._eqTouched) quiz.equipment = defaultEquipment(o.id);
         keep(); haptic(8);
         cards.forEach(c => c.setAttribute('aria-checked', String(c === el)));
         document.getElementById('quiz-error')?.remove();
-        locked = true;
-        setTimeout(() => { locked = false; next(n); }, reduced() ? 60 : 260);
+        nextSync();
       } },
       photos && cover({ key: o.photo.replace('_', ':').replace('goal:', 'goal:').replace('loc:', 'loc:'), scrim: 'left', family: 'full' }),
       h('span', { class: 'choice-text' }, h('span', { class: 'choice-label' }, o.label), o.hint && h('span', { class: 'choice-hint' }, o.hint)),
@@ -101,22 +106,33 @@ export function quizView(n) {
 
 function equipmentStep(err) {
   if (!Array.isArray(quiz.equipment)) quiz.equipment = defaultEquipment(quiz.location);
-  const grid = h('div', { class: 'equip-grid', role: 'group', 'aria-labelledby': 'q4-label' },
+  const cells = [];
+  const bwOn = () => quiz.equipment.length === 0;
+  const sync = () => {
+    cells.forEach(([e, b]) => b.setAttribute('aria-checked', String(e ? quiz.equipment.includes(e.id) : bwOn())));
+    hint.textContent = eqHint();
+  };
+  const bw = h('button', { class: 'equip equip-bw', type: 'button', role: 'checkbox', 'aria-checked': String(bwOn()), onclick: () => {
+    quiz.equipment = []; quiz._eqTouched = true; keep(); haptic(6); sync();
+  } },
+  h('span', { class: 'equip-ic' }, icon('profile', 22, { stroke: 1.6 })),
+  h('span', { class: 'equip-txt' }, h('span', { class: 'equip-label' }, 'Тільки власна вага'), h('span', { class: 'equip-hint' }, 'Без нічого або лише килимок')),
+  h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 14, { stroke: 2.8 })));
+  cells.push([null, bw]);
+  const grid = h('div', { class: 'equip-grid', role: 'group', 'aria-labelledby': 'q4-label' }, bw,
     EQUIPMENT.map(e => {
       const on = () => quiz.equipment.includes(e.id);
       const b = h('button', { class: 'equip', type: 'button', role: 'checkbox', 'aria-checked': String(on()), onclick: () => {
         quiz.equipment = on() ? quiz.equipment.filter(x => x !== e.id) : [...quiz.equipment, e.id];
-        quiz._eqTouched = true; keep(); haptic(6);
-        b.setAttribute('aria-checked', String(on()));
-        hint.textContent = eqHint();
+        quiz._eqTouched = true; keep(); haptic(6); sync();
       } },
-      h('span', { class: 'equip-ic' }, icon(e.icon, 30, { stroke: 1.6 })),
-      h('span', { class: 'equip-label' }, e.label),
-      h('span', { class: 'equip-hint' }, e.hint),
+      h('span', { class: 'equip-ic' }, icon(e.icon, 22, { stroke: 1.6 })),
+      h('span', { class: 'equip-txt' }, h('span', { class: 'equip-label' }, e.label), h('span', { class: 'equip-hint' }, e.hint)),
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 14, { stroke: 2.8 })));
+      cells.push([e, b]);
       return b;
     }));
-  const eqHint = () => quiz.equipment.length ? `Обрано: ${quiz.equipment.length} з ${EQUIPMENT.length}. Вправи з власною вагою доступні завжди.` : 'Тільки власна вага. Додай хоча б гантелі, щоб план був повнішим.';
+  const eqHint = () => quiz.equipment.length ? `Обрано: ${quiz.equipment.length} з ${EQUIPMENT.length}. Вправи з власною вагою доступні завжди.` : 'Лише власна вага. З гантелями план буде різноманітнішим.';
   const hint = h('p', { class: 'q-hint', 'aria-live': 'polite' }, eqHint());
   return shell(4, { title: 'Що є під рукою?', sub: quiz.location === 'home' ? 'Познач, що є вдома. Вправи без цього не потраплять у план.' : 'Познач обладнання, яке є у твоєму залі.',
     err, content: [grid, hint], footer: nextBtn(4, () => true, '') });
@@ -131,7 +147,7 @@ function daysStep(err) {
         quiz.days = d; quizError = null; keep(); haptic(8);
         cells.forEach(c => c.setAttribute('aria-checked', String(c === b)));
         week(d);
-        setTimeout(() => next(5), reduced() ? 60 : 420);
+        nextSync();
       } },
     h('span', { class: 'display day-num num' }, String(d)), h('span', { class: 'day-unit' }, plural(d, ['день', 'дні', 'днів'])));
     return b;
@@ -140,7 +156,7 @@ function daysStep(err) {
   const strip = h('div', { class: 'week-strip q-week', 'aria-hidden': 'true' });
   const week = d => strip.replaceChildren(...WEEKDAYS.map((w, k) => h('span', { class: 'ws-day' + (d && WEEK_PATTERN[d].includes(k) ? ' on' : '') }, h('span', { class: 'ws-dot' }), w)));
   week(quiz.days);
-  return shell(5, { title: 'Скільки днів на тиждень?', sub: 'Чесно, без запасу. Змінити можна будь-коли в профілі.', err,
+  return shell(5, { title: 'Скільки днів на тиждень?', sub: 'Реально, а не в ідеальний тиждень. Змінити можна будь-коли в профілі.', err,
     content: [wrap, strip], footer: nextBtn(5, () => quiz.days, 'Обери кількість днів') });
 }
 
@@ -159,8 +175,15 @@ function injuriesStep(err) {
         keep(); haptic(6); refresh();
       } }, h('span', { class: 'area-dot', 'aria-hidden': 'true' }), a.label);
     }));
+  const map = injuryMap({ selected: quiz.injuries, size: 320, onToggle: id => {
+    quiz._noneTapped = false; quizError = null;
+    quiz.injuries = quiz.injuries.includes(id) ? quiz.injuries.filter(x => x !== id) : [...quiz.injuries, id];
+    keep(); haptic(6); refresh();
+  } });
   return shell(6, { title: 'Що треба берегти?', sub: 'Вправи з вільною вагою, які навантажують ці зони, не потраплять у план. Тренажери залишаться.', err,
-    content: h('div', { class: 'stack-lg' }, none, h('div', { class: 'stack' }, h('p', { class: 'kicker' }, 'Або обери зони'), chips)),
+    content: h('div', { class: 'stack-lg' }, none,
+      h('div', { class: 'stack' }, h('p', { class: 'kicker' }, 'Торкнись зон на тілі'), map, h('p', { class: 'inj-cap' }, 'Ліва й права сторона разом')),
+      h('div', { class: 'stack' }, h('p', { class: 'kicker' }, 'Або обери зі списку'), chips)),
     footer: nextBtn(6, () => quiz.injuries.length || quiz._noneTapped, 'Обери зони або «Нічого не турбує»') });
 }
 
@@ -173,7 +196,7 @@ function nickStep() {
       av.textContent = (quiz.nick.trim()[0] || 'S').toUpperCase();
     } });
   const av = avatar(quiz.nick, { size: 'lg', cls: 'q-avatar' });
-  return shell(7, { title: 'Як до тебе звертатися?', sub: 'Ім’я або нікнейм. Команда бачить його лише поруч з анонімним кодом.',
+  return shell(7, { title: 'Як до тебе звертатися?', sub: 'Ім’я або нікнейм. Його бачить лише команда, разом з анонімним кодом.',
     content: h('form', { class: 'nick-form', onsubmit: e => { e.preventDefault(); next(7); } }, av, input), footer: btn });
 }
 
@@ -184,7 +207,6 @@ export function splitCard(sp, { selected, userDays, onPick }) {
   const on = selected === sp.id;
   const fits = splitFits(sp, userDays);
   return h('button', { class: 'split' + (on ? ' on' : '') + (fits ? ' fits' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), onclick: () => onPick(sp.id) },
-    fits && h('span', { class: 'fit-badge' }, icon('check', 12, { stroke: 3 }), `Під твої ${pl(userDays, ['день', 'дні', 'днів'])}`),
     h('span', { class: 'split-head' },
       h('span', { class: 'split-name display' }, sp.name),
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 16, { stroke: 2.6 }))),
@@ -224,34 +246,48 @@ function splitStep(err) {
     resetQuiz();
     go('#/building', { dir: 'fade', replace: true });
   };
-  return shell(8, { title: 'Як розбити тиждень?', sub: 'Спліт — це які м’язи в який день. Дні йдуть по колу, тож працює будь-який; зверху ті, що збігаються з твоїм графіком.', err,
+  return shell(8, { title: 'Як розбити тиждень?', sub: 'Спліт — це розклад м’язів по днях. Зверху ті, що пасують до твоїх днів.', err,
     content: list, footer: button('Створити план', { size: 'lg', onClick: create }) });
 }
 
 // ---------- building moment ----------
+// ~3.6 s: plates slide on, plan facts tick in one by one, captions rotate. Reduced motion: static, ~0.9 s.
+const BUILD_CAPTIONS = ['Підбираємо вправи під мету…', 'Враховуємо, що берегти…', 'Розставляємо підходи…'];
 export function buildingView() {
   const s = load();
   if (!s.profile) { go('#/welcome', { replace: true }); return null; }
   const eq = (s.profile.equipment || []).map(id => EQUIPMENT.find(e => e.id === id)?.label).filter(Boolean);
+  const inj = (s.profile.injuries || []).map(id => AREAS.find(a => a.id === id)?.label.toLowerCase()).filter(Boolean);
   const lines = [
     `Мета: ${GOALS.find(g => g.id === s.profile.goal)?.label.toLowerCase()}`,
     eq.length ? `Обладнання: ${eq.slice(0, 3).join(', ')}${eq.length > 3 ? ' +' + (eq.length - 3) : ''}` : 'Тільки власна вага',
+    inj.length ? `Бережемо: ${inj.join(', ')}` : 'Без обмежень',
     `Спліт: ${splitById(s.settings.split)?.name}`,
+    `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень`,
   ];
-  const list = h('ul', { class: 'build-lines' }, lines.map(l => h('li', {}, icon('check', 16, { stroke: 2.6 }), l)));
-  let t;
+  const still = reduced();
+  const items = lines.map(l => h('li', { class: 'build-line' + (still ? ' done' : '') },
+    h('span', { class: 'build-mark', 'aria-hidden': 'true' }, h('i', { class: 'build-spin' }), icon('check', 14, { stroke: 2.8 })), h('span', {}, l)));
+  const list = h('ul', { class: 'build-lines' }, items);
+  const caption = h('p', { class: 'build-caption', role: 'status', 'aria-live': 'polite' }, still ? 'План готовий' : BUILD_CAPTIONS[0]);
+  const timers = [];
   return {
     title: 'Складаємо план', chrome: 'none', className: 'full-bleed view-building',
     node: h('div', { class: 'building' },
       h('div', { class: 'build-glow', 'aria-hidden': 'true' }),
       plateLoader(),
       h('h1', { class: 'display build-title' }, 'Складаємо', h('br'), 'твій план'),
+      h('div', { class: 'build-status' }, !still && h('i', { class: 'build-spin big', 'aria-hidden': 'true' }), caption),
       list),
     onMount: () => {
-      stagger(list.children, { delay: 350, step: 380, y: 8 });
-      t = setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), reduced() ? 400 : 1900);
+      if (still) { timers.push(setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), 900)); return; }
+      stagger(items, { delay: 300, step: 120, y: 8 });
+      items.forEach((li, i) => timers.push(setTimeout(() => li.classList.add('done'), 700 + i * 520)));
+      BUILD_CAPTIONS.slice(1).forEach((c, i) => timers.push(setTimeout(() => { caption.textContent = c; }, 1200 * (i + 1))));
+      timers.push(setTimeout(() => { caption.textContent = 'План готовий'; }, 3200));
+      timers.push(setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), 3700));
     },
-    onLeave: () => clearTimeout(t),
+    onLeave: () => timers.forEach(clearTimeout),
   };
 }
 

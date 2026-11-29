@@ -98,6 +98,8 @@
 /* ---------- charts ---------- */
 .ch { position: relative; width: 100%; }
 .ch-svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ch-heat .ch-svg { max-height: 150px; }
+.ch-bar .ch-svg { max-height: 150px; }
 .ch-grid { stroke: var(--line); stroke-width: 1; }
 .ch-tick, .ch-axis { fill: var(--text-3); font-size: var(--fs-12); font-weight: 500; font-variant-numeric: tabular-nums; }
 .ch-axis.cur { fill: var(--text); font-weight: 700; }
@@ -188,7 +190,7 @@
 .b-streak.sm .b-streak-n { font-size: 24px; }
 .b-minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); padding-top: var(--s4); border-top: 0.5px solid var(--line); }
 .b-mini { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.b-mini-v { font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 1; letter-spacing: -0.01em; }
+.b-mini-v { font-variant-numeric: tabular-nums; font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 1; letter-spacing: -0.01em; }
 .b-mini-of { color: var(--text-3); font-size: 20px; }
 .b-mini-l { font-size: var(--fs-13); font-weight: 600; color: var(--text-2); white-space: nowrap; }
 .b-chart { padding: var(--s4) var(--s4) var(--s4); display: flex; flex-direction: column; gap: var(--s3); }

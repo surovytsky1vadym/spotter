@@ -23,7 +23,7 @@ export const EQUIPMENT = [
   { id: 'bench', label: 'Bench', hint: 'Лава', icon: 'bench' },
   { id: 'pullup_bar', label: 'Pull-up bar', hint: 'Турнік', icon: 'pullup' },
   { id: 'machines', label: 'Machines', hint: 'Тренажери', icon: 'machine' },
-  { id: 'cables', label: 'Cables', hint: 'Блоки, кросовер', icon: 'cable' },
+  { id: 'cables', label: 'Cables', hint: 'Блочні тренажери', icon: 'cable' },
 ];
 export const EQUIPMENT_IDS = EQUIPMENT.map(e => e.id);
 // Sensible starting set for a training location.
@@ -51,8 +51,8 @@ export const AREAS = [
 ];
 export const SWAP_REASONS = [
   { id: 'pain', label: 'Болить', icon: 'pain' },
-  { id: 'busy', label: 'Тренажер зайнятий', icon: 'clock' },
-  { id: 'no_equipment', label: 'Немає обладнання', icon: 'dumbbell' },
+  { id: 'busy', label: 'Тренажер зайнятий', icon: 'clock', gymOnly: true },
+  { id: 'no_equipment', label: 'Немає обладнання', icon: 'dumbbell', needsEquipment: true },
   { id: 'dislike', label: 'Не хочу цю вправу', icon: 'thumbDown' },
 ];
 export const ENERGY = ['Сил немає', 'Втома', 'Нормально', 'Бадьоро', 'На максимум'];

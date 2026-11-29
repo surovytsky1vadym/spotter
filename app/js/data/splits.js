@@ -1,19 +1,19 @@
 // Day types: which muscles fill the 5 slots, plus colour family. Names are English proper names.
 export const DAY_TYPES = {
-  full:      { name: 'Full Body',        title: 'Full Body',        short: 'FB',    color: 'full', slots: ['quads', 'chest', 'back', 'hamstrings', 'shoulders'] },
-  upper:     { name: 'Upper',            title: 'Upper Body',       short: 'UP',    color: 'pull', slots: ['chest', 'back', 'shoulders', 'lats', 'biceps'] },
-  lower:     { name: 'Lower',            title: 'Lower Body',       short: 'LOW',   color: 'legs', slots: ['quads', 'hamstrings', 'glutes', 'calves', 'core'] },
-  push:      { name: 'Push',             title: 'Push Day',         short: 'Push',  color: 'push', slots: ['chest', 'shoulders', 'chest', 'side_delts', 'triceps'] },
-  pull:      { name: 'Pull',             title: 'Pull Day',         short: 'Pull',  color: 'pull', slots: ['lats', 'back', 'rear_delts', 'biceps', 'back'] },
-  legs:      { name: 'Legs',             title: 'Leg Day',          short: 'Legs',  color: 'legs', slots: ['quads', 'hamstrings', 'glutes', 'quads', 'calves'] },
-  push_full: { name: 'Push + Legs',      title: 'Push + Legs',      short: 'PS+L',  color: 'push', slots: ['quads', 'chest', 'shoulders', 'triceps', 'calves'] },
-  pull_full: { name: 'Pull + Legs',      title: 'Pull + Legs',      short: 'PL+L',  color: 'pull', slots: ['hamstrings', 'lats', 'back', 'biceps', 'core'] },
-  chest_back:{ name: 'Chest & Back',     title: 'Chest & Back',     short: 'C+B',   color: 'push', slots: ['chest', 'back', 'chest', 'lats', 'core'] },
-  arms_delts:{ name: 'Shoulders & Arms', title: 'Shoulders & Arms', short: 'S+A',   color: 'arms', slots: ['shoulders', 'side_delts', 'biceps', 'triceps', 'rear_delts'] },
-  chest:     { name: 'Chest',            title: 'Chest Day',        short: 'CHST',  color: 'push', slots: ['chest', 'chest', 'triceps', 'side_delts', 'core'] },
-  back:      { name: 'Back',             title: 'Back Day',         short: 'Back',  color: 'pull', slots: ['lats', 'back', 'rear_delts', 'biceps', 'core'] },
-  delts:     { name: 'Shoulders',        title: 'Shoulder Day',     short: 'DLTS',  color: 'arms', slots: ['shoulders', 'side_delts', 'rear_delts', 'triceps', 'core'] },
-  arms:      { name: 'Arms',             title: 'Arm Day',          short: 'Arms',  color: 'arms', slots: ['biceps', 'triceps', 'biceps', 'triceps', 'core'] },
+  full:      { name: 'Full Body',        title: 'Full Body',        short: 'Все тіло',    color: 'full', slots: ['quads', 'chest', 'back', 'hamstrings', 'shoulders'] },
+  upper:     { name: 'Upper',            title: 'Upper Body',       short: 'Верх',    color: 'pull', slots: ['chest', 'back', 'shoulders', 'lats', 'biceps'] },
+  lower:     { name: 'Lower',            title: 'Lower Body',       short: 'Низ',   color: 'legs', slots: ['quads', 'hamstrings', 'glutes', 'calves', 'core'] },
+  push:      { name: 'Push',             title: 'Push Day',         short: 'Жим',  color: 'push', slots: ['chest', 'shoulders', 'chest', 'side_delts', 'triceps'] },
+  pull:      { name: 'Pull',             title: 'Pull Day',         short: 'Тяга',  color: 'pull', slots: ['lats', 'back', 'rear_delts', 'biceps', 'back'] },
+  legs:      { name: 'Legs',             title: 'Leg Day',          short: 'Ноги',  color: 'legs', slots: ['quads', 'hamstrings', 'glutes', 'quads', 'calves'] },
+  push_full: { name: 'Push + Legs',      title: 'Push + Legs',      short: 'Жим + ноги',  color: 'push', slots: ['quads', 'chest', 'shoulders', 'triceps', 'calves'] },
+  pull_full: { name: 'Pull + Legs',      title: 'Pull + Legs',      short: 'Тяга + ноги',  color: 'pull', slots: ['hamstrings', 'lats', 'back', 'biceps', 'core'] },
+  chest_back:{ name: 'Chest & Back',     title: 'Chest & Back',     short: 'Груди + спина',   color: 'push', slots: ['chest', 'back', 'chest', 'lats', 'core'] },
+  arms_delts:{ name: 'Shoulders & Arms', title: 'Shoulders & Arms', short: 'Плечі + руки',   color: 'arms', slots: ['shoulders', 'side_delts', 'biceps', 'triceps', 'rear_delts'] },
+  chest:     { name: 'Chest',            title: 'Chest Day',        short: 'Груди',  color: 'push', slots: ['chest', 'chest', 'triceps', 'side_delts', 'core'] },
+  back:      { name: 'Back',             title: 'Back Day',         short: 'Спина',  color: 'pull', slots: ['lats', 'back', 'rear_delts', 'biceps', 'core'] },
+  delts:     { name: 'Shoulders',        title: 'Shoulder Day',     short: 'Плечі',  color: 'arms', slots: ['shoulders', 'side_delts', 'rear_delts', 'triceps', 'core'] },
+  arms:      { name: 'Arms',             title: 'Arm Day',          short: 'Руки',  color: 'arms', slots: ['biceps', 'triceps', 'biceps', 'triceps', 'core'] },
 };
 
 // Splits the user chooses from. No default — the choice itself is research data.

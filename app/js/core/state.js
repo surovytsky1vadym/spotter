@@ -21,6 +21,8 @@ export const fresh = () => ({
   rotation: 0,          // index into the split's day list
   painful: {},          // exId -> ISO date it was tagged painful (skipped in future plans)
   disliked: {},         // exId -> ISO date the user removed it ("don't want")
+  subs: {},             // exId -> exId: «Завжди Y замість X» (editable in settings)
+  swapCounts: {},       // 'from>to' -> { n, wid }: swaps seen across workouts
   prefs: {},            // muscle -> preferred exId (ranked first when available)
   lastWeights: {},      // exId -> { w, r, date }
   history: [],          // saved workouts, newest last
@@ -38,6 +40,7 @@ export function migrate(st) {
   st.settings = { days: null, split: null, restSec: 90, location: null, ...obj(st.settings) };
   if (!REST_OPTIONS.includes(st.settings.restSec)) st.settings.restSec = 90;
   st.painful = obj(st.painful); st.disliked = obj(st.disliked); st.prefs = obj(st.prefs);
+  st.subs = obj(st.subs); st.swapCounts = obj(st.swapCounts);
   st.lastWeights = obj(st.lastWeights);
   if (!Array.isArray(st.history)) st.history = [];
   if (!Array.isArray(st.queue)) st.queue = [];

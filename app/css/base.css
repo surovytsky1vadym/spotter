@@ -30,7 +30,7 @@ input { min-width: 0; }
 @media (display-mode: standalone) {
   html, body { height: 100lvh; }
   #app { bottom: auto; height: 100lvh; }
-  .tabbar { bottom: auto; top: calc(100lvh - var(--tabbar-h) - max(12px, calc(var(--safe-b) - 6px))); }
+  .tabbar { bottom: auto; top: calc(100lvh - var(--tabbar-h) - var(--safe-b)); }
 }
 #stage { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
 .view {
@@ -69,6 +69,7 @@ input { min-width: 0; }
   padding: var(--s6) var(--gutter) calc(var(--s4) + var(--safe-b));
   background: linear-gradient(to bottom, transparent, var(--bg) 38%);
 }
+.view.has-footer > :not(.footer-bar) { padding-bottom: var(--s6); } /* nothing ends behind the sticky CTA */
 .footer-inner { display: flex; flex-direction: column; gap: var(--s2); }
 .view.with-tabs .footer-bar { bottom: calc(var(--tabbar-h) + var(--safe-b) + 24px); }
 
@@ -83,3 +84,7 @@ input { min-width: 0; }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-fade-in { from { opacity: 0; } }
 .tabbar { view-transition-name: tabbar; }
+
+/* no visible scrollbars; scrolling still works */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }

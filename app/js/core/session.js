@@ -5,6 +5,7 @@ import { splitById } from '../data/splits.js';
 import { AREAS } from '../data/labels.js';
 import { buildDay, checkinRules, swapCandidate, exById, exName } from '../domain/plan.js';
 import { plural } from './format.js';
+import { recordSwap } from '../domain/swapmemory.js';
 import { cleanNote, EX_NOTE_MAX } from '../domain/history.js';
 
 const S = () => load();
@@ -18,6 +19,7 @@ export const ctxFor = where => {
     injuries: s.profile.injuries,
     equipment: new Set(s.profile.equipment || []),
     prefs: s.prefs || {},
+    subs: s.subs || {},
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
   };
 };
@@ -135,9 +137,10 @@ export function quickSwap(i, reason) {
   if (reason === 'dislike') s.disliked[from] = now;
   // slotFor starts with note '' on purpose: a note belongs to the exercise it was written for, so a swap clears it.
   Object.assign(x, slotFor(alt.id, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: reason });
+  delete x.warm; // warm-up rows belong to the replaced exercise's ramp; syncWarmups rebuilds them if needed
   save();
   track('swap', { wid: w.wid, slot: i, from, to: alt.id, reason, attempt: history.length });
-  return { ok: true, to: alt.id };
+  return { ok: true, to: alt.id, offer: swapOffer(w, x, reason) };
 }
 
 // Manual pick from the exercise picker (logged as swap reason 'manual' + exercise_picked).
@@ -147,9 +150,20 @@ export function pickExercise(i, toId, source) {
   const from = x.id;
   const history = [...x.history, from];
   Object.assign(x, slotFor(toId, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: 'manual' });
+  delete x.warm;
   save();
   track('swap', { wid: w.wid, slot: i, from, to: toId, reason: 'manual', attempt: history.length });
   track('exercise_picked', { wid: w.wid, slot: i, from, to: toId, source });
+  return { to: toId, offer: swapOffer(w, x, 'manual') };
+}
+
+// After a non-pain swap, count original -> final; returns {from,to} once it happened in 2 workouts.
+function swapOffer(w, x, reason) {
+  if (reason === 'pain' || reason === 'dislike') return null;
+  const from = x.swappedFrom;
+  const hit = recordSwap(S(), from, x.id, w.wid);
+  save();
+  return hit ? { from, to: x.id } : null;
 }
 
 export function skipSlot(i, { viaSwap = false } = {}) {
@@ -196,6 +210,8 @@ export function commitWorkout() {
       id: x.id, name: exName(x.id), muscle: x.muscle, pain: x.pain, skipped: x.skipped, swappedFrom: x.swappedFrom,
       ...(cleanNote(x.note, EX_NOTE_MAX) ? { note: cleanNote(x.note, EX_NOTE_MAX) } : {}),
       sets: x.skipped ? [] : x.log.filter(l => l.done).map(l => ({ w: parseWeight(l.w), r: Number.isNaN(parseReps(l.r)) ? x.reps : parseReps(l.r) })),
+      // Warm-up ramp is kept apart from `sets`: never counted in volume, PRs or suggestions.
+      ...(!x.skipped && (x.warm || []).some(l => l.done) ? { warmups: x.warm.filter(l => l.done).map(l => ({ w: parseWeight(l.w) || 0, r: parseReps(l.r) || 0 })) } : {}),
     })),
   };
   for (const x of record.exercises) {
@@ -222,6 +238,8 @@ export function sanitize(st, DAY_TYPES) {
   const d = Number(out.settings.days); out.settings.days = d >= 1 && d <= 6 ? d : 3;
   out.history = Array.isArray(st.history) ? st.history.filter(w => w && Array.isArray(w.exercises) && DAY_TYPES[w.dayType]) : [];
   out.painful = obj(st.painful); out.lastWeights = obj(st.lastWeights); out.disliked = obj(st.disliked); out.prefs = obj(st.prefs);
+  out.subs = Object.fromEntries(Object.entries(obj(st.subs)).filter(([a, b]) => typeof b === 'string' && exById(a) && exById(b)));
+  out.swapCounts = {};
   out.rotation = Number.isInteger(st.rotation) && st.rotation >= 0 ? st.rotation : 0;
   out.active = null;
   out.nick = typeof st.nick === 'string' ? st.nick.slice(0, 24) : '';

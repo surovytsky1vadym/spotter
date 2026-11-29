@@ -1,0 +1,105 @@
+// Plate calculator (F12) and warm-up ramp (F13): plate maths, ramp rounding, and that warm-up sets never count.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const store = {};
+globalThis.addEventListener = () => {};
+globalThis.document = { addEventListener() {}, visibilityState: 'visible' };
+globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
+const { platesPerSide, warmupRamp, firstCompoundIndex, syncWarmups, usesPlates, PLATES, BAR_KG } = await import('../app/js/domain/barbell.js');
+const { replace, fresh, load } = await import('../app/js/core/state.js');
+const session = await import('../app/js/core/session.js');
+const { volume, prs } = await import('../app/js/domain/progress.js');
+const { lastSession } = await import('../app/js/domain/suggest.js');
+const { exById } = await import('../app/js/domain/plan.js');
+
+const sum = r => r.perSide.reduce((a, p) => a + p.kg * p.count, 0);
+const count = r => r.perSide.reduce((a, p) => a + p.count, 0);
+
+test('plates per side: bar 20 kg, standard plates, fewest plates', () => {
+  assert.deepEqual(PLATES, [25, 20, 15, 10, 5, 2.5, 1.25]);
+  assert.deepEqual(platesPerSide(20).perSide, []);                         // empty bar
+  assert.deepEqual(platesPerSide(60).perSide, [{ kg: 20, count: 1 }]);
+  assert.deepEqual(platesPerSide(100).perSide.map(p => p.kg * p.count).reduce((a, b) => a + b), 40);
+  assert.equal(count(platesPerSide(100)), 2);                              // 25+15 or 20+20, never 4 plates
+  assert.deepEqual(platesPerSide(62.5).perSide, [{ kg: 20, count: 1 }, { kg: 1.25, count: 1 }]);
+  assert.deepEqual(platesPerSide(140).perSide, [{ kg: 25, count: 2 }, { kg: 10, count: 1 }]);
+  for (const t of [30, 42.5, 55, 77.5, 97.5, 142.5, 200]) {
+    const r = platesPerSide(t);
+    assert.equal(r.ok, true);
+    assert.equal(20 + 2 * sum(r), t, `plates add up for ${t}`);
+    assert.equal(r.remainder, 0);
+  }
+});
+
+test('plates: lighter than the bar and unmakeable weights', () => {
+  assert.equal(platesPerSide(15).ok, false);
+  assert.equal(platesPerSide('abc').ok, false);
+  const r = platesPerSide(61);                                              // 1 kg is below the smallest pair
+  assert.equal(r.ok, true);
+  assert.equal(r.remainder, 1);
+  assert.equal(20 + 2 * sum(r), 60);
+});
+
+test('usesPlates: barbell lifts only', () => {
+  assert.equal(usesPlates(exById('bench_press')), true);
+  assert.equal(usesPlates(exById('squat')), true);
+  assert.equal(usesPlates({ equip: 'dumbbell', id: 'x' }), false);
+  assert.equal(usesPlates(exById('t_bar_row')), false);
+  assert.equal(usesPlates(null), false);
+});
+
+test('warm-up ramp: ~50% x 8 then ~70% x 5, 2,5 kg steps, never under the bar', () => {
+  assert.deepEqual(warmupRamp(80), [{ w: 40, r: 8 }, { w: 55, r: 5 }]);
+  assert.deepEqual(warmupRamp(100), [{ w: 50, r: 8 }, { w: 70, r: 5 }]);
+  assert.deepEqual(warmupRamp(62.5), [{ w: 32.5, r: 8 }, { w: 45, r: 5 }]);
+  assert.deepEqual(warmupRamp(40), [{ w: 20, r: 8 }, { w: 27.5, r: 5 }]);
+  for (const kg of [35, 47.5, 72.5, 120, 187.5]) for (const s of warmupRamp(kg)) { assert.ok(s.w >= BAR_KG && s.w < kg && s.w % 2.5 === 0); }
+  assert.deepEqual(warmupRamp(30), []);                                     // already light: nothing to ramp
+  assert.deepEqual(warmupRamp(20), []);
+  assert.deepEqual(warmupRamp(''), []);
+});
+
+const slot = (id, w = '') => ({ id, muscle: 'x', sets: 4, reps: 10, skipped: false, prefill: null, log: Array.from({ length: 4 }, () => ({ w, r: '10', done: false })) });
+
+test('only the first barbell compound gets warm-ups, and they follow its first working weight', () => {
+  const ex = [slot('db_curl'), slot('bench_press', '80'), slot('squat', '100')];
+  assert.equal(firstCompoundIndex(ex), 1);
+  syncWarmups(ex);
+  assert.deepEqual(ex[1].warm.map(r => [r.w, r.r]), [['40', '8'], ['55', '5']]);
+  assert.equal(ex[0].warm, undefined);
+  assert.equal(ex[2].warm, undefined);
+  ex[1].log[0].w = '100'; syncWarmups(ex);
+  assert.deepEqual(ex[1].warm.map(r => r.w), ['50', '70']);                 // auto rows follow
+  ex[1].warm[0].w = '45'; ex[1].warm[0].auto = false; ex[1].log[0].w = '60'; syncWarmups(ex);
+  assert.deepEqual(ex[1].warm.map(r => r.w), ['45', '42.5']);               // edited row stays, auto row follows
+  ex[1].skipped = true; syncWarmups(ex);                                    // skip moves the ramp to the next compound
+  assert.equal(ex[1].warm, undefined);
+  assert.ok(ex[2].warm);
+});
+
+test('warm-up sets stay out of volume, PRs and suggestions', () => {
+  const st = fresh();
+  st.profile = { goal: 'gain', level: 'intermediate', location: 'gym', injuries: [], equipment: ['barbell', 'dumbbells', 'bench', 'pullup_bar', 'machines', 'cables'] };
+  st.settings.split = 'fb3'; st.rotation = 0;
+  replace(st);
+  const w = session.startWorkout({ sleep: 8, energy: 4, pains: [], where: 'gym' });
+  const i = firstCompoundIndex(w.exercises);
+  assert.ok(i >= 0, 'plan has a compound');
+  const x = w.exercises[i];
+  x.log.forEach(l => { l.w = '80'; l.r = '10'; l.done = true; });
+  syncWarmups(w.exercises);
+  assert.equal(x.warm.length, 2);
+  x.warm.forEach(l => { l.done = true; });
+  const rec = session.commitWorkout();
+  const re = rec.exercises[i];
+  assert.equal(re.sets.length, 4, 'only working sets recorded as sets');
+  assert.ok(re.sets.every(s => s.w === 80));
+  assert.deepEqual(re.warmups, [{ w: 40, r: 8 }, { w: 55, r: 5 }]);
+  const own = re.sets.reduce((a, s) => a + s.w * s.r, 0);
+  const others = rec.exercises.filter((_, k) => k !== i).reduce((a, y) => a + y.sets.reduce((b, s) => b + s.w * s.r, 0), 0);
+  assert.equal(volume(rec), own + others, 'volume ignores warm-ups');
+  assert.equal(prs(load()).find(p => p.id === x.id).weight.w, 80, 'PR is the working weight');
+  assert.equal(lastSession(load().history, x.id).w, 80);
+  assert.equal(load().lastWeights[x.id].w, 80);
+});

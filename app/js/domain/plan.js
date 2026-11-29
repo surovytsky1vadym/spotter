@@ -18,6 +18,12 @@ const REGION = {
 };
 const regionOf = m => Object.keys(REGION).find(r => REGION[r].includes(m));
 const GUIDED = new Set(['machine', 'cable']);
+// Elbow or wrist flagged: these stay out even though a machine or bodyweight version looks gentle.
+// Preacher curls fix the elbow at end range, skull crushers and dips load it under body weight or a bar over the face.
+const HARD_ELBOW_WRIST = /^(preacher_curl|skull_crusher)$|(^|_)dips?($|_)/;
+export const blockedByInjury = (e, protect) => (protect.has('elbow') || protect.has('wrist')) && HARD_ELBOW_WRIST.test(e.id);
+// Beginners open the day with a guided lift in slot 1 (where equipment allows), not a barbell.
+const BEGINNER_OPENER = { quads: ['leg_press', 'goblet_squat'], chest: ['chest_press_machine'] };
 const EASE = { machine: 0, cable: 1, dumbbell: 2, bodyweight: 2, barbell: 3 };
 // Timed holds: reps mean seconds.
 const TIMED_V1 = { plank: 30 };
@@ -66,6 +72,7 @@ export function candidates(muscle, ctx) {
     .filter(e => e.level <= max)
     // Injured areas: free weights that load the area are out; guided machines and cables stay (adjustable range).
     .filter(e => GUIDED.has(e.equip) || !e.loads.some(a => protect.has(a)))
+    .filter(e => !blockedByInjury(e, protect))
     .filter(e => !(ctx.exclude && ctx.exclude.has(e.id)))
     .sort((a, b) => {
       const pa = protect.size && a.loads.some(x => protect.has(x)) ? 1 : 0;
@@ -74,9 +81,21 @@ export function candidates(muscle, ctx) {
     });
 }
 
-function pick(muscle, ctx, used, dayMuscles, avoid) {
+function pick(muscle, ctx, used, dayMuscles, avoid, first = false) {
   const free = m => candidates(m, ctx).filter(e => !used.has(e.id));
   let list = free(muscle);
+  // B20: slot 1 for returners always; for beginners only on B/C days (variant >= 1, avoid is non-empty),
+  // because the A day must stay the A4 plan (S4 starts on Squat for a Gain + Beginner + Gym user).
+  const opener = ctx.level === 'returning' || (ctx.level === 'beginner' && avoid && avoid.size > 0);
+  if (first && opener && BEGINNER_OPENER[muscle] && !(ctx.prefs && ctx.prefs[muscle])) {
+    const open = BEGINNER_OPENER[muscle].map(id => list.find(e => e.id === id)).filter(Boolean);
+    const lead = open.find(e => !(avoid && avoid.has(e.id))) || open[0];
+    if (lead && !(ctx.subs && ctx.subs[lead.id])) return lead;
+  }
+  // Substitution memory: «Завжди Y замість X» puts Y in X's slot when Y is allowed today.
+  const subs = ctx.subs || {};
+  const lead = list[0] && subs[list[0].id] && list.find(e => e.id === subs[list[0].id]);
+  if (lead) return lead;
   // A/B variants: prefer an exercise not used by earlier variants of this day; fall back to the base pick.
   // Anchor lifts (bench press, squat) stay in every variant, so their memory and progression carry across A/B.
   if (avoid && avoid.size && list[0] && (PRIORITY[muscle] || []).includes(list[0].id)) return list[0];
@@ -102,8 +121,8 @@ export function buildDay(dayType, ctx, goal, variant = 0) {
   for (let v = 0; v <= variant; v++) {
     const used = new Set();
     out = [];
-    for (const muscle of day.slots) {
-      const e = pick(muscle, ctx, used, day.slots, avoid);
+    for (const [k, muscle] of day.slots.entries()) {
+      const e = pick(muscle, ctx, used, day.slots, avoid, k === 0);
       if (!e) continue;
       used.add(e.id);
       out.push({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) });

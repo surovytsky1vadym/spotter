@@ -41,8 +41,9 @@
 .wk-row { display: flex; align-items: center; gap: 8px; font-size: var(--fs-15); }
 .wk-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .wk-label { flex: 1 1 auto; color: var(--text-2); font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wk-val { color: var(--text-3); font-size: var(--fs-13); }
-.wk-val b { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 24px; color: var(--text); margin-right: 1px; }
+.wk-val { display: inline-flex; align-items: baseline; justify-content: flex-end; flex: none; color: var(--text-3); font-size: var(--fs-13); font-variant-numeric: tabular-nums; }
+.wk-of { display: inline-block; min-width: 3.4ch; text-align: left; font-variant-numeric: tabular-nums; }
+.wk-val b { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 24px; color: var(--text); margin-right: 1px; display: inline-block; min-width: 2.2ch; text-align: right; font-variant-numeric: tabular-nums; }
 .wk-streak { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-13); font-weight: 700; color: var(--accent-text); }
 
 .recovery-card { display: flex; align-items: center; gap: var(--s4); }

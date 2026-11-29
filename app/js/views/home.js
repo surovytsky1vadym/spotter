@@ -114,19 +114,19 @@ function weekCard(s) {
   const ringsData = [
     { value: ws.workouts, max: ws.workoutsTarget, color: '#FF5A1F', label: 'Тренування' },
     { value: ws.sets, max: ws.setsTarget, color: '#FFB020', label: 'Підходи' },
-    { value: ws.checkins, max: ws.checkinsTarget, color: '#34D399', label: 'Самопочуття' },
+    { value: ws.checkins, max: ws.checkinsTarget, color: '#34D399', label: 'Чек-іни' },
   ];
   const ring = charts?.rings ? charts.rings({ rings: ringsData, size: 128 }) : ringsFallback({ rings: ringsData, size: 128 });
   const streakN = st ? (typeof st === 'number' ? st : st.weeks ?? st.current ?? st.days ?? 0) : 0;
   const legend = ringsData.map(r => h('li', { class: 'wk-row' },
     h('span', { class: 'wk-dot' }), h('span', { class: 'wk-label' }, r.label),
-    h('span', { class: 'wk-val num' }, h('b', {}, String(r.value)), `/${r.max}`)));
+    h('span', { class: 'wk-val num' }, h('b', {}, String(r.value)), h('span', { class: 'wk-of' }, `/${r.max}`))));
   legend.forEach((li, i) => li.querySelector('.wk-dot').style.background = ringsData[i].color);
   return section('Цей тиждень', h('div', { class: 'card week-card' },
     h('div', { class: 'wk-rings' }, ring),
     h('div', { class: 'wk-side' },
       h('ul', { class: 'wk-legend' }, legend),
-      h('p', { class: 'wk-streak' }, icon('flame', 16), streakN ? `Серія: ${pl(streakN, ['тиждень', 'тижні', 'тижнів'])}` : 'Почни серію цього тижня'))));
+      h('p', { class: 'wk-streak' }, icon('flame', 16), streakN ? `Серія: ${pl(streakN, ['тиждень', 'тижні', 'тижнів'])}` : 'Серія: 0 тижнів'))));
 }
 
 function recoveryCard(s) {
@@ -138,8 +138,8 @@ function recoveryCard(s) {
   return section('Відновлення', h('div', { class: 'card recovery-card' },
     h('div', { class: 'rec-map' }, map),
     h('div', { class: 'rec-side' },
-      h('p', { class: 'kicker' }, anyLoad ? 'Готові до роботи' : 'Усе свіже'),
-      h('p', { class: 'rec-ready' }, anyLoad ? ready.map(m => MUSCLE[m]).join(', ') || 'Дай м’язам день' : 'Жодних слідів навантаження. Саме час почати.'),
+      h('p', { class: 'kicker' }, anyLoad ? 'Можна тренувати' : 'Усе свіже'),
+      h('p', { class: 'rec-ready' }, anyLoad ? ready.map(m => MUSCLE[m]).join(', ') || 'Дай м’язам день' : 'Усі м’язи відпочили.'),
       bodymap.heatLegend ? bodymap.heatLegend() : null)),
   { action: h('a', { class: 'sect-link', href: '#/progress', onclick: e => { e.preventDefault(); go('#/progress', { dir: 'fade' }); } }, 'Прогрес') });
 }
@@ -157,7 +157,7 @@ function activity(s) {
   const recs = [...s.history].reverse().slice(0, 3);
   if (!recs.length) {
     return section('Активність', emptyState({ cls: 'memory', title: 'Ще немає збережених результатів',
-      text: 'План складено за твоєю метою, досвідом і обладнанням. Після першого тренування тут з’являться ваги й рекорди.' }));
+      text: 'Після першого тренування тут з’являться ваги й рекорди.' }));
   }
   const cards = recs.map(r => historyMod?.activityCard ? historyMod.activityCard(r, { state: s }) : fallbackCard(r));
   return section('Активність', h('div', { class: 'feed' }, cards),

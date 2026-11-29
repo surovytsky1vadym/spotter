@@ -35,7 +35,7 @@ export function checkinView() {
     range.classList.toggle('untouched', ci.sleep == null);
     big.textContent = sleepText(ci.sleep);
     big.classList.toggle('ghost', ci.sleep == null);
-    sleepNote.textContent = ci.sleep == null ? 'Посунь повзунок' : ci.sleep < 5 ? 'Мало сну — сьогодні по 3 підходи замість 4' : ci.sleep >= 7 ? 'Добре відновився' : 'Нормально';
+    sleepNote.textContent = ci.sleep == null ? 'Посунь повзунок' : ci.sleep < 5 ? 'Мало сну — сьогодні по 3 підходи замість 4' : ci.sleep >= 7 ? 'Сон у нормі' : 'Нормально';
     sleepNote.classList.toggle('warn', ci.sleep != null && ci.sleep < 5);
   };
   let lastInt = null;
@@ -64,7 +64,7 @@ export function checkinView() {
   h('span', { class: 'display num' }, String(v)), h('span', { class: 'energy-bars', 'aria-hidden': 'true' }, Array.from({ length: v }, () => h('i')))));
   const energyNote = h('p', { class: 'ci-note warn' }, ci.energy && ci.energy <= 2 ? 'Сьогодні по 3 підходи замість 4, вага та сама' : '');
   const energyField = h('section', { class: 'ci-card card' + (ci.error ? ' has-error' : ''), 'aria-labelledby': 'energy-label' },
-    h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic c-energy' }, icon('bolt', 18)), h('h2', { class: 'ci-q', id: 'energy-label' }, 'Скільки енергії?')),
+    h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic c-energy' }, icon('bolt', 18)), h('h2', { class: 'ci-q', id: 'energy-label' }, 'Скільки сил сьогодні?')),
     h('div', { class: 'energy', role: 'radiogroup', 'aria-labelledby': 'energy-label', 'aria-describedby': 'energy-error' }, ebtns),
     energyLabel, energyNote, err);
 
@@ -76,8 +76,8 @@ export function checkinView() {
 
   // --- pain ---
   const pains = h('section', { class: 'ci-card card', 'aria-labelledby': 'pain-label' },
-    h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic c-pain' }, icon('pain', 18)), h('h2', { class: 'ci-q', id: 'pain-label' }, 'Щось болить у цих вправах?')),
-    h('p', { class: 'help' }, 'Познач, і ми замінимо вправу іншою на той самий м’яз.'),
+    h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic c-pain' }, icon('pain', 18)), h('h2', { class: 'ci-q', id: 'pain-label' }, 'Щось болить?')),
+    h('p', { class: 'help' }, 'Познач вправу, і ми замінимо її на іншу для того самого м’яза.'),
     h('ul', { class: 'pain-list', role: 'group', 'aria-labelledby': 'pain-label' }, exercises.map(x => {
       const e = exById(x.id);
       const btn = h('button', { type: 'button', class: 'pain-item', role: 'checkbox', 'aria-checked': String(ci.pains.includes(x.id)),
@@ -116,7 +116,7 @@ export function checkinView() {
       h('div', { class: 'ci-hero-body' },
         h('p', { class: 'kicker kicker-light' }, `${dayTitle(dayType, variant)} · ${exercises.length} вправ`),
         h('h1', { class: 'ci-title' }, 'Як ти сьогодні?'),
-        h('p', { class: 'ci-sub' }, 'Три питання — і план підлаштується під тебе.'))),
+        h('p', { class: 'ci-sub' }, 'Три питання, щоб підлаштувати план.'))),
     h('div', { class: 'page ci-page' },
       where,
       h('section', { class: 'ci-card card', 'aria-labelledby': 'sleep-label' },

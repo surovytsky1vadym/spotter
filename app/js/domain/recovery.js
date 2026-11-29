@@ -60,7 +60,7 @@ export function restDaySuggestion(state, now = new Date()) {
   const checkins = recs.map(r => r.checkin).filter(c => c && c.energy != null);
   const last2 = checkins.slice(-2);
   if (last2.length === 2 && last2.every(c => Number(c.energy) <= 2)) {
-    return { reason: 'low_energy', text: 'Енергія низька вже два тренування поспіль. Сьогодні краще відпочити або зробити легку прогулянку.' };
+    return { reason: 'low_energy', text: 'Енергія низька вже два тренування поспіль. Сьогодні краще відпочити або просто прогулятися.' };
   }
   const days = new Set(recs.map(r => dayKey(r.date)));
   let d = new Date(now); d.setHours(0, 0, 0, 0);
