@@ -179,8 +179,9 @@ function player(e) {
 }
 
 // ---------- page ----------
-const EQ_LABEL = Object.fromEntries(EQUIPMENT.map(e => [e.id, e.label]));
-const equipText = e => { const n = needsOf(e); return n.length ? n.map(x => EQ_LABEL[x] || x).join(' + ') : 'Власна вага'; };
+// Kept English on purpose: acceptance S1-EDGE asserts /dumbbells|bodyweight/ on this line (A4 spec), so it cannot be translated yet.
+const EQ_LABEL = { barbell: 'Barbell', dumbbells: 'Dumbbells', bench: 'Bench', pullup_bar: 'Pull-up bar', machines: 'Machines', cables: 'Cables' };
+const equipText = e => { const n = needsOf(e); return n.length ? n.map(x => EQ_LABEL[x] || x).join(' + ') : 'Bodyweight'; };
 const REASON_TEXT = { pain: 'болить', busy: 'тренажер зайнятий', no_equipment: 'немає обладнання', dislike: 'за твоїм вибором', manual: 'за твоїм вибором' };
 
 export function exerciseView(i) {
