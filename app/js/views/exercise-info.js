@@ -139,7 +139,7 @@ export function exerciseInfoView(id) {
     if (preferred) delete s.prefs[e.muscle]; else { s.prefs[e.muscle] = e.id; if (s.disliked) delete s.disliked[e.id]; }
     save();
     track('settings_changed', { field: 'prefs', from, to: preferred ? null : e.id });
-    toast(preferred ? 'Більше не в пріоритеті' : `Тепер першою для ${muscleName}`);
+    toast(preferred ? 'Пріоритет знято' : `Головна для ${muscleName}`);
     refresh();
   };
   const setRemoved = () => {
@@ -164,7 +164,7 @@ export function exerciseInfoView(id) {
         (e.secondary || []).map(m => h('span', { class: 'b-mchip' }, MUSCLE[m] || m)),
         h('span', { class: 'b-mchip eq' }, equipLine(e)),
         timed && h('span', { class: 'b-mchip eq' }, `${timed} с утримання`))),
-    painful && h('p', { class: 'b-banner warn' }, icon('pain', 18), 'Ти позначав біль у цій вправі, тому її немає в плані. Повернути можна в профілі.'),
+    painful && h('p', { class: 'b-banner warn' }, icon('pain', 18), 'Тут була позначка «Біль», тому вправи немає в плані. Повернути можна в профілі.'),
     !avail && !painful && !removed && h('p', { class: 'b-banner' }, icon('info', 18), 'З твоїм обладнанням чи місцем ця вправа зараз не потрапить у план.'),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Техніка'),
       lookCard(e),
@@ -174,7 +174,7 @@ export function exerciseInfoView(id) {
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Твій прогрес'), historyBlock(s, e)),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'У плані'),
       h('div', { class: 'b-card b-list' },
-        toggleRow({ ico: 'sparkle', title: `Перша для ${muscleName}`, sub: 'План ставитиме її першою, коли вона доступна', on: preferred, onToggle: setPref }),
-        toggleRow({ ico: 'thumbDown', title: 'Прибрати з плану', sub: removed ? 'Прибрано. Повернути можна тут або в профілі' : 'Більше не з’являтиметься в тренуваннях', on: removed, onToggle: setRemoved, danger: true }))));
+        toggleRow({ ico: 'sparkle', title: `Головна для ${muscleName}`, sub: 'Ставити в план першою', on: preferred, onToggle: setPref }),
+        toggleRow({ ico: 'thumbDown', title: 'Прибрати з плану', sub: removed ? 'Прибрано. Повернути можна тут або в профілі' : 'Не з’являтиметься в плані', on: removed, onToggle: setRemoved, danger: true }))));
   return { title: e.nameEn || e.name, node, chrome: 'back', back: '#/library', className: 'b-view b-view-hero', onMount: el => wireHero(el, 300) };
 }

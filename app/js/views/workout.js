@@ -90,9 +90,9 @@ function mountRest() {
     const arc = svg('circle', { cx: 18, cy: 18, r: R, class: 'rest-arc', 'stroke-dasharray': `${C} ${C}`, transform: 'rotate(-90 18 18)' });
     const ring = svg('svg', { viewBox: '0 0 36 36', class: 'rest-ring', 'aria-hidden': 'true' }, svg('circle', { cx: 18, cy: 18, r: R, class: 'rest-track' }), arc);
     const time = h('span', { class: 'rest-time num display' }, '');
-    rest.el = h('div', { class: 'rest-pill', role: 'timer', 'aria-label': 'Відпочинок' },
+    rest.el = h('div', { class: 'rest-pill', role: 'timer', 'aria-label': 'Пауза між підходами' },
       h('span', { class: 'rest-ring-wrap' }, ring, icon('timer', 14)),
-      h('span', { class: 'rest-text' }, h('span', { class: 'rest-label' }, 'Відпочинок'), time),
+      h('span', { class: 'rest-text' }, h('span', { class: 'rest-label' }, 'Пауза'), time),
       h('button', { type: 'button', class: 'rest-btn', 'aria-label': 'Додати 15 секунд', onclick: () => {
         rest.endAt += 15000; rest.total += 15; track('rest_timer', { action: 'extend', sec: 15 }); haptic(6);
       } }, '+15'),
@@ -139,7 +139,7 @@ function videoBlock(e) {
     const img = h('img', { src: `https://i.ytimg.com/vi/${e.video}/hqdefault.jpg`, alt: '', width: 480, height: 360, decoding: 'async', referrerpolicy: 'no-referrer', onerror: fail });
     box.replaceChildren(h('button', { type: 'button', class: 'video-poster', 'aria-label': `Відео: ${exName(e)}`, onclick: () => player(e) },
       h('span', { class: 'vp-media' }, img, h('span', { class: 'video-play' }, icon('play', 20))),
-      h('span', { class: 'vp-text' }, h('span', { class: 'vp-title' }, 'Подивись техніку'), h('span', { class: 'video-len' }, 'до 60 с')),
+      h('span', { class: 'vp-text' }, h('span', { class: 'vp-title' }, 'Техніка'), h('span', { class: 'video-len' }, 'до 60 с')),
       icon('chevron', 18)));
   }
   poster();
@@ -162,7 +162,7 @@ function player(e) {
 // ---------- page ----------
 const EQ_LABEL = Object.fromEntries(EQUIPMENT.map(e => [e.id, e.label]));
 const equipText = e => { const n = needsOf(e); return n.length ? n.map(x => EQ_LABEL[x] || x).join(' + ') : 'Bodyweight'; };
-const REASON_TEXT = { pain: 'бо боліла', busy: 'тренажер був зайнятий', no_equipment: 'не було обладнання', dislike: 'на твоє прохання', manual: 'твій вибір' };
+const REASON_TEXT = { pain: 'болить', busy: 'тренажер зайнятий', no_equipment: 'немає обладнання', dislike: 'за твоїм вибором', manual: 'за твоїм вибором' };
 
 export function exerciseView(i) {
   const s = load(); const w = s.active;
@@ -191,7 +191,7 @@ export function exerciseView(i) {
     h('div', { class: 'wk-bar' },
       h('button', { class: 'icon-btn icon-btn-soft wk-x', type: 'button', 'aria-label': 'Закрити тренування', onclick: closeMenu }, icon('close', 18)),
       h('div', { class: 'wk-clock' }, h('span', { class: 'wk-of' }, `Вправа ${i + 1} з ${n}`), elapsed),
-      h('button', { class: 'icon-btn icon-btn-soft', type: 'button', 'aria-label': 'Назад', title: 'Огляд тренування', onclick: () => go('#/workout', { dir: 'pop', replace: true }) }, icon('list', 18))),
+      h('button', { class: 'icon-btn icon-btn-soft', type: 'button', 'aria-label': 'Назад', title: 'Сьогодні', onclick: () => go('#/workout', { dir: 'pop', replace: true }) }, icon('list', 18))),
     h('div', { class: 'wk-segs' }, segs));
 
   // sets
@@ -338,7 +338,7 @@ export function exerciseView(i) {
   const noteIn = h('input', { class: 'input ex-note-in', type: 'text', maxlength: EX_NOTE_MAX, value: x.note || '', placeholder: 'Нотатка до вправи', 'aria-label': 'Нотатка до вправи',
     enterkeyhint: 'done', oninput: ev => { x.note = ev.target.value.slice(0, EX_NOTE_MAX); noteDirty = true; clearTimeout(noteTimer); noteTimer = setTimeout(flushNote, 400); },
     onblur: () => flushNote(), onchange: () => flushNote() });
-  const swappedLine = x.swappedFrom && h('p', { class: 'ex-swapped' }, `Замість ${exName(x.swappedFrom)}${x.swapReason ? ', ' + REASON_TEXT[x.swapReason] : ''}`);
+  const swappedLine = x.swappedFrom && h('p', { class: 'ex-swapped' }, `Замість ${exName(x.swappedFrom)}${x.swapReason ? ': ' + REASON_TEXT[x.swapReason] : ''}`);
   const node = h('div', { class: `live c-${fam}` },
     top,
     h('div', { class: 'live-page' },

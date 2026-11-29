@@ -106,7 +106,7 @@ function equipmentSection(s) {
       s.profile.equipment = next; save();
       track('equipment_set', { items: next });
       track('settings_changed', { field: 'equipment', from: cur.join(',') || null, to: next.join(',') || null });
-      toast('Обладнання збережено. План підлаштується', { tone: 'success' });
+      toast('Обладнання збережено', { tone: 'success' });
     }
     go('#/profile', { dir: 'pop' });
   };

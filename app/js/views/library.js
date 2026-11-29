@@ -136,7 +136,7 @@ export function libraryView() {
   const listBox = h('div', { class: 'b-llist' });
   const filters = h('div', { class: 'b-chips b-filterrow', role: 'group', 'aria-label': 'Фільтри' });
   const renderChips = () => filters.replaceChildren(
-    filterChip(h('span', { class: 'chip-ico' }, libState.mine && icon('check', 14, { stroke: 2.6 }), 'Доступні мені'), libState.mine, () => { libState.mine = !libState.mine; update(); }),
+    filterChip(h('span', { class: 'chip-ico' }, libState.mine && icon('check', 14, { stroke: 2.6 }), 'Мені доступні'), libState.mine, () => { libState.mine = !libState.mine; update(); }),
     filterChip(libState.muscle ? MUSCLE[libState.muscle] : 'Мʼязи', !!libState.muscle,
       () => muscleSheet(m => { libState.muscle = m; update(); }), { caret: true }),
     filterChip(libState.equip ? EQUIP_LABEL_F(libState.equip) : 'Обладнання', !!libState.equip,

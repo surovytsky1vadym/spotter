@@ -23,7 +23,7 @@ export const EQUIPMENT = [
   { id: 'bench', label: 'Bench', hint: 'Лава', icon: 'bench' },
   { id: 'pullup_bar', label: 'Pull-up bar', hint: 'Турнік', icon: 'pullup' },
   { id: 'machines', label: 'Machines', hint: 'Тренажери', icon: 'machine' },
-  { id: 'cables', label: 'Cables', hint: 'Блоки, кросовер', icon: 'cable' },
+  { id: 'cables', label: 'Cables', hint: 'Блочні тренажери', icon: 'cable' },
 ];
 export const EQUIPMENT_IDS = EQUIPMENT.map(e => e.id);
 // Sensible starting set for a training location.

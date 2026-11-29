@@ -28,7 +28,7 @@ function emptyState() {
   img.style.objectPosition = focusOf(PHOTOS.empty);
   return h('div', { class: 'b-emptyhero' }, img, h('span', { class: 'b-hero-scrim' }),
     h('div', { class: 'b-emptyhero-text' },
-      h('p', { class: 'b-display sm' }, 'Перша сторінка'),
+      h('p', { class: 'b-display sm' }, 'Тут буде твій прогрес'),
       h('p', { class: 'b-emptyhero-p' }, 'Ще немає збережених результатів'),
       h('p', { class: 'b-emptyhero-sub' }, 'Після першого тренування тут з’являться обсяг, рекорди й карта м’язів.'),
       button('Почати тренування', { onClick: () => go('#/checkin') })));
@@ -83,7 +83,7 @@ function musclesCard(s) {
       h('span', { class: 'b-mlist-name' }, h('i', { class: `b-dot c-${MUSCLE_FAMILY[m] || 'full'}` }), MUSCLE[m] || m),
       h('span', { class: 'b-mlist-bar', 'aria-hidden': 'true' }, h('i', { class: `b-mlist-fill c-${MUSCLE_FAMILY[m] || 'full'}`, style: { width: `${Math.round(v / max * 100)}%` } })),
       h('span', { class: 'b-mlist-v num' }, `${fmtNum(v)}`)))) : null,
-    fresh.length > 0 && top.length > 0 && h('p', { class: 'b-muscles-note' }, `Цього тижня без роботи: ${fresh.map(m => MUSCLE[m]).join(', ')}.`));
+    fresh.length > 0 && top.length > 0 && h('p', { class: 'b-muscles-note' }, `Цього тижня не тренувались: ${fresh.map(m => MUSCLE[m]).join(', ')}.`));
 }
 
 function prList(s) {
@@ -135,7 +135,7 @@ function overview(s) {
   return [
     heroStats(s),
     sec('Обсяг за тиждень', h('div', { class: 'b-card b-chart' },
-      h('p', { class: 'b-chart-sub' }, mean ? `У середньому ${fmtVolume(mean)} на тиждень` : 'Вага × повторення за кожен тиждень'),
+      h('p', { class: 'b-chart-sub' }, mean ? `У середньому ${fmtVolume(mean)} на тиждень` : ''),
       barChart(vol, { color: ACCENT, height: 172 }))),
     sec('Календар', h('div', { class: 'b-card b-chart' },
       h('p', { class: 'b-chart-sub' }, `${active} ${plural(active, ['тренування', 'тренування', 'тренувань'])} за 12 тижнів`),

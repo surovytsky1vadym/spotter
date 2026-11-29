@@ -120,7 +120,7 @@ function equipmentStep(err) {
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 14, { stroke: 2.8 })));
       return b;
     }));
-  const eqHint = () => quiz.equipment.length ? `Обрано: ${quiz.equipment.length} з ${EQUIPMENT.length}. Вправи з власною вагою доступні завжди.` : 'Тільки власна вага. Додай хоча б гантелі, щоб план був повнішим.';
+  const eqHint = () => quiz.equipment.length ? `Обрано: ${quiz.equipment.length} з ${EQUIPMENT.length}. Вправи з власною вагою доступні завжди.` : 'Лише власна вага. З гантелями план буде різноманітнішим.';
   const hint = h('p', { class: 'q-hint', 'aria-live': 'polite' }, eqHint());
   return shell(4, { title: 'Що є під рукою?', sub: quiz.location === 'home' ? 'Познач, що є вдома. Вправи без цього не потраплять у план.' : 'Познач обладнання, яке є у твоєму залі.',
     err, content: [grid, hint], footer: nextBtn(4, () => true, '') });
@@ -144,7 +144,7 @@ function daysStep(err) {
   const strip = h('div', { class: 'week-strip q-week', 'aria-hidden': 'true' });
   const week = d => strip.replaceChildren(...WEEKDAYS.map((w, k) => h('span', { class: 'ws-day' + (d && WEEK_PATTERN[d].includes(k) ? ' on' : '') }, h('span', { class: 'ws-dot' }), w)));
   week(quiz.days);
-  return shell(5, { title: 'Скільки днів на тиждень?', sub: 'Чесно, без запасу. Змінити можна будь-коли в профілі.', err,
+  return shell(5, { title: 'Скільки днів на тиждень?', sub: 'Реально, а не в ідеальний тиждень. Змінити можна будь-коли в профілі.', err,
     content: [wrap, strip], footer: nextBtn(5, () => quiz.days, 'Обери кількість днів') });
 }
 
@@ -177,7 +177,7 @@ function nickStep() {
       av.textContent = (quiz.nick.trim()[0] || 'S').toUpperCase();
     } });
   const av = avatar(quiz.nick, { size: 'lg', cls: 'q-avatar' });
-  return shell(7, { title: 'Як до тебе звертатися?', sub: 'Ім’я або нікнейм. Команда бачить його лише поруч з анонімним кодом.',
+  return shell(7, { title: 'Як до тебе звертатися?', sub: 'Ім’я або нікнейм. Його бачить лише команда, разом з анонімним кодом.',
     content: h('form', { class: 'nick-form', onsubmit: e => { e.preventDefault(); next(7); } }, av, input), footer: btn });
 }
 
@@ -228,7 +228,7 @@ function splitStep(err) {
     resetQuiz();
     go('#/building', { dir: 'fade', replace: true });
   };
-  return shell(8, { title: 'Як розбити тиждень?', sub: 'Спліт — це які м’язи в який день. Дні йдуть по колу, тож працює будь-який; зверху ті, що збігаються з твоїм графіком.', err,
+  return shell(8, { title: 'Як розбити тиждень?', sub: 'Спліт — це розклад м’язів по днях. Зверху ті, що пасують до твоїх днів.', err,
     content: list, footer: button('Створити план', { size: 'lg', onClick: create }) });
 }
 
