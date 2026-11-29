@@ -41,15 +41,37 @@ export function availableSet(s = load()) {
   return out;
 }
 
-// Vertical Shorts thumbnail, centre-cropped (hqdefault has pillarbox bars).
+// Best available YouTube still for a Short: vertical oardefault (1080×1920) → maxres 16:9 → hq 4:3.
+// The class says how the 9:16 frame sits inside, so CSS can crop the pillarbox bars away.
+const YT = { oar: 'oardefault', max: 'maxresdefault', hq: 'hqdefault' };
+// Manifest from tests/yt-stills.mjs (probing at runtime would log 404s in the console).
+const YT_OAR = new Set(["Qu7-ceCvq7w","R9kv8-l7STM","a9vQ_hwIksU","phVtqawIgbk","wAU8VdcRAMQ","2ByilQ4NaAs","WkFX6_GxAs8","ha3CnSZheb4","8pR3JoZ0iBU","bNmvKpJSWKM","ZPG8OsHKXLw","lnec6DdscJU","4LBVP2Oe7fg","6v4nrRVySj0","YHAQ3x19kOU","E7ngsffMPR0","lMYs7FY8os4","JlT2xB92lY8","wRe2-fwSE_Y","H5UxZFl0lgk","LsT-bR_zxLo","FeERX9UwspY","54x2WF1_Suc","CrbTqNOlFgE","S4dDLfp3e8w","uH3eBjuvhvI","-PqzEk57xiw","RetiLFQobXU","b_r_LW4HEcM","NTk0Igxqcsk","dW3zj79xfrc","EotSw18oR9w","uM86QE59Tgc","7-80HiXX1K8","Cow3ESXmrTU","eFEVKmp3M4g","q9vTsNHhTlQ","hu3jRvTc_po","0jB1ZWv9Gy8","5T2-sL81fMU","-GEVlyzVbcg","2aSf_yYjT4E","KJ6p9yG_4aA","tu4o4quPv2k","baEXLy09Ncc","C8gR_i25oI0","nVIeqNLGLa0","twDnCxAx9LM","ByZJuk85YuE","BtM0a9x1F5o","Fl8rJJ7mZJM"]);
+const YT_NO_MAX = new Set(["jjSaYXeKiNk","PymKj8hi-Ks","zZm6sxq5s8E","UFh1v8Gbnyg","TtCGepVWDQc"]);
+export function ytImg(id, { chain = ['max', 'hq'], lazy = true, onFail } = {}) {
+  chain = chain.filter(k => (k === 'oar' ? YT_OAR.has(id) : k === 'max' ? !YT_NO_MAX.has(id) : true));
+  if (!chain.length) chain = ['hq'];
+  let i = 0;
+  const img = h('img', { alt: '', decoding: 'async', referrerpolicy: 'no-referrer', draggable: 'false', loading: lazy ? 'lazy' : null, class: 'yt' });
+  const next = () => {
+    if (i >= chain.length) { onFail?.(); return; }
+    img.src = `https://i.ytimg.com/vi/${id}/${YT[chain[i++]]}.jpg`;
+  };
+  img.addEventListener('load', () => {
+    const w = img.naturalWidth, hh = img.naturalHeight;
+    if (w <= 120) { next(); return; } // YouTube's 404 placeholder
+    img.classList.add(w < hh ? 'yt-v' : w / hh > 1.6 ? 'yt-w' : 'yt-h', 'in');
+  });
+  img.addEventListener('error', next);
+  next();
+  return img;
+}
+
+// Vertical Shorts thumbnail, centre-cropped.
 export function thumb(e, { size = 'md', play = false } = {}) {
   const box = h('span', { class: `b-thumb b-thumb-${size}`, 'aria-hidden': 'true' });
   const fallback = () => box.replaceChildren(h('span', { class: 'b-thumb-none' }, icon('dumbbell', size === 'sm' ? 20 : 28)));
   if (!e?.video) { fallback(); return box; }
-  const img = h('img', { src: thumbUrl(e.video), alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer', draggable: 'false' });
-  img.addEventListener('error', fallback);
-  img.addEventListener('load', () => img.classList.add('in'));
-  box.append(img);
+  box.append(ytImg(e.video, { chain: size === 'sm' ? ['hq'] : ['max', 'hq'], onFail: fallback }));
   if (play) box.append(h('span', { class: 'b-thumb-play' }, icon('play', 14)));
   return box;
 }
@@ -145,7 +167,7 @@ export function exercisePicker({ muscle, exclude = [], ctx, current, onPick, tit
     e.id === current ? h('span', { class: 'b-pick-cur' }, 'Зараз') : avail ? icon('plus', 20) : h('span', { class: 'b-pick-cur' }, 'Недоступна'));
   const render = () => {
     const nq = norm(q);
-    const muscles = all ? MUSCLES : [muscle];
+    const muscles = all ? [muscle, ...MUSCLES.filter(m => m !== muscle)].filter(Boolean) : [muscle];
     const groups = muscles.map(m => {
       const ok = candidates(m, { ...base, exclude: new Set([...(base.exclude || []), ...ex]) }).filter(e => matches(e, nq));
       return [m, ok];

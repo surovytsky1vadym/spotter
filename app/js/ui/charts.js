@@ -167,7 +167,8 @@ export function lineChart(points, { color = '#FF5A1F', height = 180, width = 335
     return svg('text', { x, y: above ? y - 10 : y + 18, 'text-anchor': anchor, class: 'ch-val' }, format(data[i].y));
   };
   const labels = [lab(iMax, true)];
-  if (data[iMin].y !== data[iMax].y && iMin !== data.length - 1) labels.push(lab(iMin, false));
+  // Min label only when it sits mid-chart (at the edges the axis ticks/dates already carry it).
+  if (data[iMin].y !== data[iMax].y && iMin > 0 && iMin < data.length - 1 && pts[iMin][1] < padT + ih - 20) labels.push(lab(iMin, false));
   const dots = data.length <= 16 ? pts.slice(0, -1).map(([x, y]) => svg('circle', { cx: x, cy: y, r: 2.5, class: 'ch-dot' })) : [];
   const [lx, ly] = pts[pts.length - 1];
   const last = svg('g', { class: 'ch-last' },

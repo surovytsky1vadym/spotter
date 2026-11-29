@@ -77,7 +77,8 @@ export function activityCard(rec, { state = load(), compact = false } = {}) {
   const prs = newPRs(state, rec);
   const vol = st.volume;
   const tags = recordTags(st);
-  const when = `${relDay(rec.date)}, ${fmtTime(rec.date)}`;
+  const rel = relDay(rec.date), date = fmtDate(rec.date);
+  const when = rel === date ? `${date}, ${fmtTime(rec.date)}` : `${rel}, ${date}, ${fmtTime(rec.date)}`;
   const label = `${dayTitle(rec.dayType)}, ${when}. ${st.minutes} хв, ${st.sets} ${plural(st.sets, ['підхід', 'підходи', 'підходів'])}, обсяг ${fmtVolume(vol)}` +
     (prs.length ? `, ${prs.length} ${plural(prs.length, ['рекорд', 'рекорди', 'рекордів'])}` : '') + '.';
   return h('a', { class: `b-act${compact ? ' compact' : ''}`, href: `#/history/${rec.wid}`, 'aria-label': label,
@@ -107,7 +108,8 @@ export function historyDetailView(wid) {
   const prs = newPRs(s, rec);
   const prIds = new Set(prs.map(p => p.id));
   const date = new Date(rec.date);
-  const dateLine = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
+  const dl = new Intl.DateTimeFormat('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
+  const dateLine = dl.charAt(0).toUpperCase() + dl.slice(1);
 
   const volEl = h('span', { class: 'num' });
   const stats = h('div', { class: 'b-grid4' },

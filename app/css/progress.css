@@ -190,7 +190,7 @@
 .b-mlist-fill { display: block; height: 100%; border-radius: 3px; background: var(--fam, var(--accent)); }
 .b-mlist-v { text-align: right; font-size: var(--fs-13); color: var(--text-2); font-weight: 650; }
 .b-muscles-note { width: 100%; font-size: var(--fs-13); color: var(--text-3); line-height: 1.45; padding: 0 var(--s1); }
-.b-emptyhero { position: relative; overflow: hidden; border-radius: var(--r-hero); min-height: 440px; display: flex; align-items: flex-end; background: var(--surface-2); }
+.b-emptyhero { position: relative; overflow: hidden; border-radius: var(--r-hero); min-height: 360px; display: flex; align-items: flex-end; background: var(--surface-2); }
 .b-emptyhero-text { position: relative; padding: var(--s6); display: flex; flex-direction: column; gap: var(--s2); color: #fff; align-items: flex-start; }
 .b-emptyhero-p { font-size: var(--fs-17); font-weight: 700; margin-top: var(--s2); }
 .b-emptyhero-sub { font-size: var(--fs-15); color: rgba(255,255,255,.78); line-height: 1.45; max-width: 32ch; margin-bottom: var(--s3); }

@@ -58,7 +58,7 @@ function heroStats(s) {
       h('div', {},
         h('p', { class: 'b-kicker' }, 'Обсяг цього тижня'),
         h('p', { class: 'b-bignum' }, big, h('span', { class: 'b-bignum-u' }, tonnes ? 'т' : 'кг')),
-        delta != null && h('p', { class: 'b-delta' + (delta >= 0 ? ' up' : ' down') }, `${delta >= 0 ? '+' : '−'}${Math.abs(delta)}% до цього ж часу минулого тижня`)),
+        delta != null && h('p', { class: 'b-delta' + (delta >= 0 ? ' up' : ' down') }, `${delta >= 0 ? '+' : '−'}${Math.abs(delta)}% до минулого тижня`)),
       st.weeks > 0 && h('div', { class: 'b-streak', 'aria-label': `${st.weeks} ${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль` },
         icon('flame', 22), h('span', { class: 'b-streak-n num' }, String(st.weeks)), h('span', { class: 'b-streak-l' }, plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])))),
     h('div', { class: 'b-minis' },

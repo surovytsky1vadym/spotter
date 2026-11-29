@@ -10,7 +10,7 @@ import { exById, timedSec } from '../domain/plan.js';
 import { exerciseSeries, prs } from '../domain/progress.js';
 import { lineChart, fmtNum } from '../ui/charts.js';
 import { bodyMap } from '../ui/bodymap.js';
-import { openSheet, thumbUrl, equipLine, availableSet } from './library.js';
+import { openSheet, equipLine, availableSet, ytImg } from './library.js';
 
 import { toast, sheetHead, segmented } from '../ui/components.js';
 import { heroBar, wireHero } from './history.js';
@@ -42,10 +42,10 @@ function videoHero(e) {
       return;
     }
     if (!navigator.onLine) return fail();
-    const img = h('img', { src: thumbUrl(e.video), alt: '', decoding: 'async', referrerpolicy: 'no-referrer', onerror: fail, draggable: 'false' });
-    img.addEventListener('load', () => img.classList.add('in'));
+    const img = ytImg(e.video, { chain: ['oar', 'max', 'hq'], lazy: false, onFail: fail });
+    const blur = ytImg(e.video, { chain: ['hq'], lazy: false });
     box.replaceChildren(h('button', { type: 'button', class: 'b-video-poster', 'aria-label': `Дивитися відео: ${e.nameEn || e.name}`, onclick: () => videoPlayer(e) },
-      h('span', { class: 'b-video-blur', 'aria-hidden': 'true' }, img.cloneNode()),
+      h('span', { class: 'b-video-blur', 'aria-hidden': 'true' }, blur),
       img,
       h('span', { class: 'b-video-scrim', 'aria-hidden': 'true' }),
       h('span', { class: 'b-video-play', 'aria-hidden': 'true' }, icon('play', 26)),
