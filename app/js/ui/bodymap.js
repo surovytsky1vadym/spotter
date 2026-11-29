@@ -21,7 +21,7 @@ export function heatColor(t) {
   return STOPS[STOPS.length - 1][1];
 }
 
-function figure(view, heat, size, mini, crop, flat) {
+function figure(view, heat, size, mini, crop, flat, tint) {
   const id = `bm${++n}`;
   const body = BODY[view];
   const defs = svg('defs', {},
@@ -36,7 +36,10 @@ function figure(view, heat, size, mini, crop, flat) {
   for (const [m, paths] of Object.entries(body.muscles || {})) {
     const t = heat[m] || 0;
     for (const d of paths) {
-      if (t > 0.02) {
+      if (t > 0.02 && tint) {
+        // tile: one family colour (var(--fam)); secondary = lighter tint of it, never the green→red scale
+        parts.append(svg('path', { d, class: `bm-m bm-hot bm-tint-${tint[m] === 'secondary' ? 2 : 1}`, 'data-m': m }));
+      } else if (t > 0.02) {
         const c = heatColor(t);
         parts.append(svg('path', { d, fill: c, 'fill-opacity': (0.55 + 0.45 * t).toFixed(2), class: 'bm-m bm-hot', 'data-m': m }));
         if (t > 0.45 && !flat) glow.append(svg('path', { d, fill: c, 'fill-opacity': ((t - 0.45) * 0.9).toFixed(2) }));
@@ -75,7 +78,8 @@ export function muscleTile(muscle, { secondary = [], size = 48, family = 'full',
   const heat = { [muscle]: 0.72, ...Object.fromEntries(secondary.filter(m => m !== muscle).map(m => [m, 0.3])) };
   const box = h('span', { class: `bm-tile c-${family} ${cls}`.trim(), 'aria-hidden': 'true' });
   box.style.width = box.style.height = `${size}px`;
-  box.append(figure(viewFor(muscle), heat, size, true, REGION_CROP[MUSCLE_REGION[muscle] || 'upper'], true));
+  const tint = { [muscle]: 'primary', ...Object.fromEntries(secondary.filter(m => m !== muscle).map(m => [m, 'secondary'])) };
+  box.append(figure(viewFor(muscle), heat, size, true, REGION_CROP[MUSCLE_REGION[muscle] || 'upper'], true, tint));
   return box;
 }
 
