@@ -1,7 +1,7 @@
 # Spotter — shared contract (all agents read this first)
 
 App: vanilla JS ES modules PWA in ~/spotter/app (no build step, no frameworks, no external runtime deps).
-UI language: Ukrainian. Brand name "Spotter" (never translated). Spec source: ~/Downloads/Team6_A4.pdf (S1–S6, 19 ACs).
+UI language: Ukrainian. Brand name "Spotter" (never translated). Spec source: ~/Downloads/Team6_A4.pdf (S1–S6, 22 ACs).
 
 ## Exercise library — app/js/exercises.js
 `export const EXERCISES = [ {...}, ... ]` — ~52 items. Each:

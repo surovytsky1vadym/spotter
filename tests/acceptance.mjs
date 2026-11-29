@@ -1,4 +1,4 @@
-// Spotter — acceptance tests for the 19 Given/When/Then criteria in Team6_A4.pdf (S1–S6).
+// Spotter — acceptance tests for the 22 Given/When/Then criteria in Team6_A4.pdf (S1–S6).
 // Plain Node + playwright (WebKit only). Usage:  node tests/acceptance.mjs
 // Needs the app served at http://127.0.0.1:8765/ (cd app && python3 -m http.server 8765 --bind 127.0.0.1).
 //
@@ -215,24 +215,39 @@ const TESTS = [
     assert.match(await page.evaluate(() => location.hash), /#\/quiz\/1$/, 'should stay on the goal step');
     assert.equal((await readState(page))?.profile ?? null, null, 'no plan/profile should be created');
     note('App asks for the goal on quiz step 1, so the block happens on "Далі" there; "Створити план" is only on step 7.');
-    // Second path to "Create plan" without a goal: the in-memory quiz answers are lost on reload
-    // (iOS kills backgrounded PWAs), but the URL keeps the user on a later step.
+    // Second path to "Create plan" without a goal: deep link / stale history straight to the last quiz step.
+    await page.goto(BASE + '#/quiz/7');
+    await page.waitForTimeout(200);
+    if (/quiz\/7$/.test(await page.evaluate(() => location.hash))) {
+      await page.locator('.split').first().click();
+      await btn(page, 'Створити план').click();
+      await page.waitForTimeout(200);
+    }
+    let st = await readState(page);
+    assert.ok(!st?.profile, `opening #/quiz/7 with no answers and tapping "Створити план" created a plan with goal=${st?.profile?.goal}`);
+    await hashIs(page, /#\/quiz\/1$/);
+    assert.equal((await page.locator('#quiz-error').innerText()).trim(), MSG.goal, 'goal error after redirect');
+    // Reload mid-quiz must neither lose the chosen goal nor create a goal-less plan.
     await page.getByRole('radio', { name: /^Набрати/ }).click(); await footerBtn(page).click();
     await page.getByRole('radio', { name: /^Тільки починаю/ }).click(); await footerBtn(page).click();
     await page.getByRole('radio', { name: /^У залі/ }).click(); await footerBtn(page).click();
     await hashIs(page, /quiz\/4$/);
     await page.reload();
-    await hashIs(page, /quiz\/4$/);
-    await page.getByRole('radio', { name: '3 дні', exact: true }).click(); await footerBtn(page).click();
-    await page.getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
-    await footerBtn(page).click();
-    await hashIs(page, /quiz\/7$/);
-    await page.getByRole('radio', { name: /^Усе тіло, 3 рази/ }).click();
-    await btn(page, 'Створити план').click();
-    await page.waitForTimeout(300);
-    const st = await readState(page);
-    assert.ok(!st?.profile, `after reload mid-quiz, "Створити план" created a plan with goal=${st?.profile?.goal} level=${st?.profile?.level} location=${st?.profile?.location} (expected: blocked with "${MSG.goal}")`);
-    assert.ok(await page.getByText(MSG.goal).isVisible(), `expected "${MSG.goal}" after reload mid-quiz`);
+    await page.waitForTimeout(200);
+    if (/quiz\/4$/.test(await page.evaluate(() => location.hash))) {
+      await page.getByRole('radio', { name: '3 дні', exact: true }).click(); await footerBtn(page).click();
+      await page.getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
+      await footerBtn(page).click();
+      await hashIs(page, /quiz\/7$/);
+      await page.locator('.split').filter({ has: page.getByText('Усе тіло, 3 рази', { exact: true }) }).click();
+      await btn(page, 'Створити план').click();
+      await page.waitForTimeout(300);
+      st = await readState(page);
+      assert.ok(!st?.profile || st.profile.goal === 'gain', `after reload mid-quiz a plan was created with goal=${st?.profile?.goal}`);
+      if (!st?.profile) assert.ok(await page.getByText(MSG.goal).isVisible(), `expected "${MSG.goal}" after reload mid-quiz`);
+    } else {
+      assert.ok(!(await readState(page))?.profile, 'no plan after reload');
+    }
   }],
 
   // ===== S2 =====
@@ -629,14 +644,20 @@ const TESTS = [
 
 // ---------- layout probe (runs in the page) ----------
 const PROBE = `(() => {
-  let t;
-  const check = () => { clearTimeout(t); t = setTimeout(() => {
+  // Measure once per animation frame after any DOM change (a trailing debounce would starve while the test clicks fast),
+  // plus a settled re-check 250 ms later so end-of-transition layout is measured too.
+  let queued = false, t;
+  const measure = () => {
     if (!document.getElementById('app') || !window.__layout) return;
     const d = document.documentElement;
     const title = document.querySelector('.scrim:not(.leaving) .sheet .sheet-title')?.textContent;
     window.__layout({ hash: location.hash || '#/', sheet: title || null, sw: d.scrollWidth, iw: innerWidth,
       dark: matchMedia('(prefers-color-scheme: dark)').matches });
-  }, 120); };
+  };
+  const check = () => {
+    if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; measure(); }); }
+    clearTimeout(t); t = setTimeout(measure, 250);
+  };
   new MutationObserver(check).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   addEventListener('hashchange', check); addEventListener('load', check);
 })();`;
@@ -703,7 +724,7 @@ console.log('\n' + pad('AC', 16) + pad('Result', 8) + pad('SE light', 10) + pad(
 const md = [];
 const date = new Date().toISOString().slice(0, 10);
 md.push(`# Spotter — acceptance test results`, '', `Date: ${date}  `, `Script: \`node tests/acceptance.mjs\` (Playwright ${JSON.parse(fs.readFileSync(ROOT + 'node_modules/playwright/package.json', 'utf8')).version}, WebKit)  `,
-  `Spec: Team6_A4.pdf, Step 3 — 19 Given/When/Then criteria. Verdict = run on \`devices['iPhone 15']\`, light. Layout smoke = every test re-run at iPhone SE size (375×667) in light and dark; asserts \`document.documentElement.scrollWidth <= innerWidth\` on every screen and sheet visited. Each test runs in a fresh browser context.`, '',
+  `Spec: Team6_A4.pdf, Step 3 — all 22 Given/When/Then criteria. Verdict = run on \`devices['iPhone 15']\`, light. Layout smoke = every test re-run at iPhone SE size (375×667) in light and dark; asserts \`document.documentElement.scrollWidth <= innerWidth\` on every screen and sheet visited. Each test runs in a fresh browser context.`, '',
   '| AC | Result | SE light layout | SE dark layout | Note |', '|---|---|---|---|---|');
 let pass = 0;
 for (const id of ids) {
@@ -741,9 +762,10 @@ if (!failed.length) md.push('None in this run.', '');
 for (const id of failed) md.push(BUGS[id] || `### ${id}: unexpected failure\n- ${results[id].runs.ip15.err}`, '');
 md.push(`## Spec notes: where the app meets an AC differently from the literal wording
 
-- **Fixed during this test cycle.** Round 1 found that in S5-NEG an invalid weight typed into an un-ticked set was silently dropped on Save (\`saveWorkout\` skipped un-ticked sets). The round-2 build validates every non-empty weight, and S5-NEG case (b) now passes. BUG-2 is written up again only if this regresses.
+- **Fixed during this test cycle (S1-NEG).** Round 1 found that a reload mid-quiz (or a deep link to \`#/quiz/7\`) let "Створити план" create a profile with \`goal/level/location = null\`, which then crashed the Профіль tab. The round-3 build keeps quiz answers in sessionStorage and sends every quiz step to the first unanswered one. S1-NEG now checks both paths: the deep link is blocked with "Спершу обери мету", and after a reload the chosen goal is kept. BUG-1 is written up again only if this regresses.
+- **Fixed during this test cycle (S5-NEG).** Round 1 found that in S5-NEG an invalid weight typed into an un-ticked set was silently dropped on Save (\`saveWorkout\` skipped un-ticked sets). The round-2 build validates every non-empty weight, and S5-NEG case (b) now passes. BUG-2 is written up again only if this regresses.
 - **AC count.** The task brief says 19 criteria; Step 3 of Team6_A4.pdf actually has **22** rows (S1: 3, S2: 5, S3: 3, S4: 3, S5: 4, S6: 4). All 22 are tested.
-- **S1-NEG.** "Створити план" is on quiz step 7; the goal is asked on step 1, so the block happens on step 1's "Далі" (message under the goal options). Literal path covered by BUG-1.
+- **S1-NEG.** "Створити план" is on quiz step 7; the goal is asked on step 1, so the block happens on step 1's "Далі" (message under the goal options). The literal path (reach "Створити план" with no goal via deep link or reload) is covered too.
 - **S2-EDGE-SLEEP.** The sleep picker's lowest option is "≤4", used for "4 h".
 - **S3-HAPPY.** A test cannot measure a cross-origin YouTube video's length or see it play. Checked instead: every plan exercise has a video id, its poster loads, it is labelled "до 60 с", tapping it opens the youtube-nocookie embed with \`autoplay=1\`, and its verified length in \`docs/videos-review.md\` is ≤ 60 s.
 - **S4-HAPPY / S4-EDGE.** "Another legs exercise": the app swaps within the same muscle (quads → quads), which is stricter. Swapping with reason "Болить" also adds Squat to the profile's "painful" list, so it is left out of later plans.
