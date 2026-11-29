@@ -9,6 +9,7 @@ import { longDate, fmtVolume, fmtKg, plural, pl, fmtDate } from '../core/format.
 import { stagger } from '../core/motion.js';
 import { MUSCLE, MUSCLE_FAMILY } from '../data/labels.js';
 import { exById, exName, dayColor, dayTitle, estMinutes } from '../domain/plan.js';
+import { splitLabel } from '../data/splits.js';
 import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines } from '../core/session.js';
 
 const opt = p => import(p).catch(() => null);
@@ -38,7 +39,7 @@ function heroCard(s) {
     cover({ key: `day:${active ? active.dayType : dt}`, family: fam, kenBurns: true, scrim: 'bottom', vt: 'hero-cover' }),
     h('div', { class: 'hero-top' },
       h('span', { class: 'chip chip-glass' }, active ? h('span', { class: 'live-dot', 'aria-hidden': 'true' }) : null,
-        active ? 'Тренування триває' : `День ${cycleIndex()} з ${sp.days.length} · ${sp.name}`)),
+        active ? 'Тренування триває' : `День ${cycleIndex()} з ${sp.days.length} · ${splitLabel(sp)}`)),
     h('div', { class: 'hero-body' },
       h('p', { class: 'kicker kicker-light' }, active ? 'Продовжуй' : 'Наступне тренування'),
       h('h1', { class: 'display hero-title', id: 'hero-title' }, dayTitle(active ? active.dayType : dt, active ? active.variant : variant)),
@@ -165,6 +166,16 @@ function activity(s) {
 }
 const fallbackCard = r => h('a', { class: 'card hist-row', href: `#/history/${r.wid}` }, h('p', { class: 'card-title' }, dayTitle(r.dayType)), h('p', { class: 'hist-sub muted' }, fmtDate(r.date)));
 
+// Keep the hero meta on one line: drop trailing muscle chips until the row fits.
+function fitMeta(el) {
+  const run = () => {
+    const m = el.querySelector('.hero-meta'); if (!m) return;
+    const kids = [...m.children]; kids.forEach(k => { k.hidden = false; });
+    for (let i = kids.length - 1; i >= 2 && m.scrollWidth > m.clientWidth + 0.5; i--) kids[i].hidden = true;
+  };
+  run(); document.fonts?.ready?.then(run);
+}
+
 export function homeView() {
   const s = load();
   const doneRec = s.active ? null : todayRec(s);
@@ -181,7 +192,7 @@ export function homeView() {
       activity(s)));
   return {
     title: 'Головна', tab: 'home', chrome: 'tabs', className: 'view-home tab-root', node,
-    onMount: el => { hd.onMount(el); stagger(el.querySelectorAll('.home-page > *'), { step: 60, y: 16, dur: 520 }); },
+    onMount: el => { hd.onMount(el); fitMeta(el); stagger(el.querySelectorAll('.home-page > *'), { step: 60, y: 16, dur: 520 }); },
   };
 }
 

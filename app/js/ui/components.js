@@ -239,7 +239,7 @@ export function ringsFallback({ rings, size = 120 }) {
     const rad = size / 2 - stroke / 2 - i * (stroke + gap);
     const c = 2 * Math.PI * rad;
     const p = Math.min(1, r.max ? r.value / r.max : 0);
-    kids.push(svg('circle', { cx: size / 2, cy: size / 2, r: rad, fill: 'none', stroke: r.color, 'stroke-opacity': .18, 'stroke-width': stroke }));
+    kids.push(svg('circle', { cx: size / 2, cy: size / 2, r: rad, fill: 'none', stroke: r.color, 'stroke-opacity': .3, 'stroke-width': stroke }));
     const arc = svg('circle', { cx: size / 2, cy: size / 2, r: rad, fill: 'none', stroke: r.color, 'stroke-width': stroke, 'stroke-linecap': 'round',
       'stroke-dasharray': `${c} ${c}`, 'stroke-dashoffset': String(c * (1 - p)), transform: `rotate(-90 ${size / 2} ${size / 2})`, class: 'ring-arc' });
     kids.push(arc);
