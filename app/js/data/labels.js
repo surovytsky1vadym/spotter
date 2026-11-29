@@ -51,8 +51,8 @@ export const AREAS = [
 ];
 export const SWAP_REASONS = [
   { id: 'pain', label: 'Болить', icon: 'pain' },
-  { id: 'busy', label: 'Тренажер зайнятий', icon: 'clock' },
-  { id: 'no_equipment', label: 'Немає обладнання', icon: 'dumbbell' },
+  { id: 'busy', label: 'Тренажер зайнятий', icon: 'clock', gymOnly: true },
+  { id: 'no_equipment', label: 'Немає обладнання', icon: 'dumbbell', needsEquipment: true },
   { id: 'dislike', label: 'Не хочу цю вправу', icon: 'thumbDown' },
 ];
 export const ENERGY = ['Сил немає', 'Втома', 'Нормально', 'Бадьоро', 'На максимум'];

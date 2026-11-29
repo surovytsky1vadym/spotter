@@ -8,6 +8,7 @@ import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
 import { fmtKg, plural, clock } from '../core/format.js';
 import { haptic, animate, EASE, reduced } from '../core/motion.js';
+import { reasonsFor, acceptSub } from '../domain/swapmemory.js';
 import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT } from '../data/labels.js';
 import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
 import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
@@ -25,9 +26,16 @@ export const totals = w => ({
   total: w.exercises.filter(x => !x.skipped).reduce((a, x) => a + x.sets, 0),
 });
 
+// «Завжди Y замість X?» after the same swap in two workouts.
+export function offerSub(offer) {
+  if (!offer) return;
+  setTimeout(() => confirmSheet({ title: `Завжди ${exName(offer.to)} замість ${exName(offer.from)}?`, text: 'Наступні плани братимуть цю вправу. Змінити це можна в профілі.', ok: 'Так, завжди', cancel: 'Ні, дякую', ic: 'swap' })
+    .then(ok => { if (!ok) return; const s = load(); acceptSub(s, offer.from, offer.to); save(); track('settings_changed', { field: 'sub', from: offer.from, to: offer.to }); toast('Запам’ятали заміну', { tone: 'ok' }); }), 450);
+}
+
 export function openPicker(i, source) {
   const s = load(); const w = s.active; const x = w.exercises[i];
-  const onPick = e => { pickExercise(i, e.id, source); toast(`${exName(e)} у плані`, { tone: 'ok' }); refresh(); };
+  const onPick = e => { const r = pickExercise(i, e.id, source); toast(`${exName(e)} у плані`, { tone: 'ok' }); refresh(); offerSub(r?.offer); };
   if (lib?.exercisePicker) {
     lib.exercisePicker({ muscle: x.muscle, exclude: w.exercises.filter(y => y !== x).map(y => y.id), ctx: ctxFor(w.where), current: x.id, onPick, title: 'Обрати вправу' });
   } else toast('Список вправ ще завантажується');
@@ -292,10 +300,11 @@ export function exerciseView(i) {
       haptic(10);
       toast(`${exName(r.to)} замість ${exName(x.history[x.history.length - 1])}`, { tone: 'ok', ms: 2000 });
       refresh();
+      offerSub(r.offer);
     };
     close = sheet(h('div', { class: 'sheet-body' },
       sheetHead('Чому замінюємо?', { sub: `Буде інша вправа на ${MUSCLE[x.muscle]} з тими ж ${x.sets}×${x.reps}.` }),
-      h('div', { class: 'reason-list' }, SWAP_REASONS.map(r => h('button', { type: 'button', class: 'reason', onclick: () => choose(r.id) },
+      h('div', { class: 'reason-list' }, reasonsFor(SWAP_REASONS, e, w.where).map(r => h('button', { type: 'button', class: 'reason', onclick: () => choose(r.id) },
         h('span', { class: 'reason-ic' }, icon(r.icon, 20)), h('span', { class: 'grow' }, r.label), icon('chevron', 16)))),
       h('button', { type: 'button', class: 'btn btn-quiet btn-lg', onclick: () => { close(); openPicker(i, 'workout'); } }, icon('list', 18), h('span', {}, 'Обрати вправу самостійно'))),
     { label: 'Швидка заміна' });

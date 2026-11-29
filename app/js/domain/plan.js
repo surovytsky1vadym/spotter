@@ -77,6 +77,10 @@ export function candidates(muscle, ctx) {
 function pick(muscle, ctx, used, dayMuscles, avoid) {
   const free = m => candidates(m, ctx).filter(e => !used.has(e.id));
   let list = free(muscle);
+  // Substitution memory: «Завжди Y замість X» puts Y in X's slot when Y is allowed today.
+  const subs = ctx.subs || {};
+  const lead = list[0] && subs[list[0].id] && list.find(e => e.id === subs[list[0].id]);
+  if (lead) return lead;
   // A/B variants: prefer an exercise not used by earlier variants of this day; fall back to the base pick.
   // Anchor lifts (bench press, squat) stay in every variant, so their memory and progression carry across A/B.
   if (avoid && avoid.size && list[0] && (PRIORITY[muscle] || []).includes(list[0].id)) return list[0];

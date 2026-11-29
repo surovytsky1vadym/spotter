@@ -11,6 +11,7 @@ import { SPLITS, DAY_TYPES, splitById, splitFits } from '../data/splits.js';
 import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
+import { clearSub } from '../domain/swapmemory.js';
 import { weekStrip, navHeader, wireHeader, toast, confirmSheet, button, sheet, sheetHead } from '../ui/components.js';
 import { exTile } from './library.js';
 import { splitCard } from './quiz.js';
@@ -20,7 +21,7 @@ const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 
 
 export const SECTION_TITLES = {
   days: 'Днів на тиждень', split: 'Спліт', equipment: 'Обладнання', location: 'Де тренуєшся', rest: 'Пауза між підходами',
-  removed: 'Прибрані вправи', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
+  removed: 'Прибрані вправи', subs: 'Постійні заміни', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
 };
 
 function screen(section, body, { footer, sub } = {}) {
@@ -172,6 +173,22 @@ function removedSection(s) {
       h('p', { class: 'b-empty-text' }, 'Вправи з позначкою «Біль» або прибрані вручну з’являться тут. Повернути можна будь-коли.')));
 }
 
+// ---------- always-substitutions (swap memory) ----------
+function subsSection(s) {
+  const items = Object.entries(s.subs || {}).filter(([a, b]) => exById(a) && exById(b));
+  const clear = (from, to) => { clearSub(s, from); save(); track('settings_changed', { field: 'sub_clear', from, to: null }); toast('Заміну скасовано', { tone: 'success' }); refresh(); };
+  return screen('subs', items.length
+    ? [h('ul', { class: 'b-card b-list' }, items.map(([a, b]) => {
+      const e = exById(b);
+      return h('li', { class: 'b-row' }, exTile(e, 48),
+        h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.nameEn || e.name),
+          h('span', { class: 'b-row-sub' }, `Замість ${exById(a).nameEn || exById(a).name}`)),
+        button('Скасувати', { variant: 'secondary', size: 'sm', onClick: () => clear(a, b) }));
+    })), h('p', { class: 'b-help pad' }, 'У плані ці вправи стоять замість початкових, коли доступні.')]
+    : h('div', { class: 'b-empty' }, icon('swap', 28), h('p', { class: 'b-empty-title' }, 'Постійних замін немає'),
+      h('p', { class: 'b-empty-text' }, 'Якщо двічі замінити одну вправу іншою, Spotter запропонує робити так завжди.')));
+}
+
 // ---------- theme ----------
 function themeSection(s) {
   const cur = s.theme || 'system';
@@ -275,7 +292,7 @@ function dataSection(s) {
   ]);
 }
 
-const SECTIONS = { days: daysSection, split: splitSection, equipment: equipmentSection, location: locationSection, rest: restSection, removed: removedSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
+const SECTIONS = { days: daysSection, split: splitSection, equipment: equipmentSection, location: locationSection, rest: restSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
 
 export function settingsView(section) {
   const s = load();
