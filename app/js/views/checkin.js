@@ -1,7 +1,7 @@
 // Check-in (A4 S2): sleep, energy (required), where (if both), pain per exercise.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { button, segmented, fieldError, ytThumb, cover } from '../ui/components.js';
+import { button, segmented, fieldError, muscleTile, cover } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load } from '../core/state.js';
 import { track } from '../core/events.js';
@@ -19,7 +19,7 @@ export function checkinView() {
   const s = load();
   if (s.active) { go('#/workout', { replace: true }); return null; }
   if (!ci.where) ci.where = defaultWhere();
-  const { dayType, exercises } = planPreview(ci.where);
+  const { dayType, exercises, variant } = planPreview(ci.where);
   ci.pains = ci.pains.filter(id => exercises.some(x => x.id === id));
   const fam = dayColor(dayType);
 
@@ -86,7 +86,7 @@ export function checkinView() {
           ci.pains = on ? ci.pains.filter(p => p !== x.id) : [...ci.pains, x.id];
           btn.setAttribute('aria-checked', String(!on)); haptic(6);
         } },
-      ytThumb(e.video, { cls: 'pain-thumb' }),
+      muscleTile(e, 40, { cls: 'pain-thumb' }),
       h('span', { class: 'min0 grow pain-name' }, exName(e)),
       h('span', { class: 'pain-tag' }, icon('pain', 14), 'Болить'));
       return h('li', {}, btn);
@@ -114,7 +114,7 @@ export function checkinView() {
       h('div', { class: 'ci-top' },
         h('button', { class: 'icon-btn icon-btn-glass', type: 'button', 'aria-label': 'Закрити', onclick: () => go('#/home', { dir: 'down', replace: true }) }, icon('close', 20))),
       h('div', { class: 'ci-hero-body' },
-        h('p', { class: 'kicker kicker-light' }, `${dayTitle(dayType)} · ${exercises.length} вправ`),
+        h('p', { class: 'kicker kicker-light' }, `${dayTitle(dayType, variant)} · ${exercises.length} вправ`),
         h('h1', { class: 'ci-title' }, 'Як ти сьогодні?'),
         h('p', { class: 'ci-sub' }, 'Три питання — і план підлаштується під тебе.'))),
     h('div', { class: 'page ci-page' },

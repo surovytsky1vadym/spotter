@@ -1,7 +1,7 @@
 // Workout preview / overview (#/workout): cover, adapted notes, exercise rows with Change, Go / Save.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { cover, button, ytThumb, tag } from '../ui/components.js';
+import { cover, button, muscleTile, tag } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { fmtKg, plural, pl, clock } from '../core/format.js';
@@ -27,7 +27,7 @@ export function previewView() {
     const pct = x.skipped ? 0 : d / x.sets;
     const row = h('button', { type: 'button', class: 'ex-row' + (x.skipped ? ' skipped' : d === x.sets ? ' complete' : ''),
       onclick: () => { if (!w.began) { w.began = new Date().toISOString(); save(); } go(`#/ex/${i}`, { dir: 'push' }); } },
-      h('span', { class: 'ex-row-thumb' }, ytThumb(e.video, { cls: 'row-thumb' }), h('span', { class: 'ex-row-ring', 'aria-hidden': 'true' }),
+      h('span', { class: 'ex-row-thumb' }, muscleTile(e, 56, { cls: 'row-thumb' }), h('span', { class: 'ex-row-ring', 'aria-hidden': 'true' }),
         d === x.sets && !x.skipped ? h('span', { class: 'ex-row-done' }, icon('check', 16, { stroke: 3 })) : null),
       h('span', { class: 'ex-row-main min0' },
         h('span', { class: 'ex-row-name' }, exName(e)),
@@ -56,7 +56,7 @@ export function previewView() {
         h('span', { class: 'chip chip-glass' }, splitById(w.split)?.name || '')),
       h('div', { class: 'pv-hero-body' },
         h('p', { class: 'kicker kicker-light' }, began ? 'Тренування триває' : 'Сьогодні'),
-        h('h1', { class: 'display pv-title' }, dayTitle(w.dayType)),
+        h('h1', { class: 'display pv-title' }, dayTitle(w.dayType, w.variant)),
         h('div', { class: 'pv-stats' },
           h('span', { class: 'pv-stat' }, h('span', { class: 'pv-stat-v display num' }, String(live.length)), h('span', { class: 'pv-stat-l' }, plural(live.length, ['вправа', 'вправи', 'вправ']))),
           h('span', { class: 'pv-stat workout-count' }, h('span', { class: 'pv-stat-v display num' }, String(done)), h('span', { class: 'pv-stat-l' }, ` з ${total} підходів`)),
@@ -80,7 +80,7 @@ export function previewView() {
     : button('Поїхали', { size: 'lg', icon: 'play', onClick: () => { w.began = new Date().toISOString(); save(); go(`#/ex/${firstOpen()}`, { dir: 'push' }); } });
 
   return {
-    title: dayTitle(w.dayType), chrome: 'none', className: 'full-bleed view-preview', node, footer,
+    title: dayTitle(w.dayType, w.variant), chrome: 'none', className: 'full-bleed view-preview', node, footer,
     onMount: el => {
       stagger(el.querySelectorAll('.ex-li'), { step: 45, y: 10, delay: 80 });
       if (began) tick = setInterval(() => { elapsed.textContent = clock((Date.now() - new Date(w.began || w.startedAt)) / 1000); }, 1000);

@@ -9,8 +9,9 @@ import { MUSCLE, MUSCLE_FAMILY, FAMILY_COLOR } from '../data/labels.js';
 import { exById, timedSec } from '../domain/plan.js';
 import { exerciseSeries, prs } from '../domain/progress.js';
 import { lineChart, fmtNum } from '../ui/charts.js';
-import { bodyMap } from '../ui/bodymap.js';
-import { openSheet, equipLine, availableSet, ytImg } from './library.js';
+import { bodyMap, heatLegend, viewFor } from '../ui/bodymap.js';
+import { exImages } from '../data/ex-images.js';
+import { openSheet, equipLine, availableSet } from './library.js';
 
 import { toast, sheetHead, segmented } from '../ui/components.js';
 import { heroBar, wireHero } from './history.js';
@@ -41,12 +42,9 @@ function videoHero(e) {
       box.replaceChildren(h('div', { class: 'b-video-none' }, icon('dumbbell', 32), h('p', {}, 'Відео для цієї вправи поки немає. Орієнтуйся на підказки нижче.')));
       return;
     }
-    if (!navigator.onLine) return fail();
-    const img = ytImg(e.video, { chain: ['oar', 'max', 'hq'], lazy: false, onFail: fail });
-    const blur = ytImg(e.video, { chain: ['hq'], lazy: false });
-    box.replaceChildren(h('button', { type: 'button', class: 'b-video-poster', 'aria-label': `Дивитися відео: ${e.nameEn || e.name}`, onclick: () => videoPlayer(e) },
-      h('span', { class: 'b-video-blur', 'aria-hidden': 'true' }, blur),
-      img,
+    const heat = { [e.muscle]: 0.8, ...Object.fromEntries((e.secondary || []).filter(m => m !== e.muscle).map(m => [m, 0.35])) };
+    box.replaceChildren(h('button', { type: 'button', class: `b-video-poster c-${MUSCLE_FAMILY[e.muscle] || 'full'}`, 'aria-label': `Дивитися відео: ${e.nameEn || e.name}`, onclick: () => videoPlayer(e) },
+      h('span', { class: 'b-video-fig', 'aria-hidden': 'true' }, bodyMap({ heat, view: viewFor(e.muscle), size: 300, label: '' })),
       h('span', { class: 'b-video-scrim', 'aria-hidden': 'true' }),
       h('span', { class: 'b-video-play', 'aria-hidden': 'true' }, icon('play', 26)),
       h('span', { class: 'b-video-tag', 'aria-hidden': 'true' }, 'Техніка, 60 с')));
@@ -101,6 +99,17 @@ function historyBlock(s, e) {
       h('p', { class: 'b-lastsets-h' }, `Останній раз, ${fmtDate(last.x.toISOString())}`),
       h('div', { class: 'b-sets' }, last.sets.map((t, j) => h('span', { class: 'b-set' },
         h('span', { class: 'b-set-n' }, String(j + 1)), h('span', { class: 'num' }, t.w > 0 ? `${fmtKg(t.w)} кг` : 'Власна вага'), h('span', { class: 'b-set-x' }, '×'), h('span', { class: 'num' }, String(t.r)))))));
+}
+
+// Start / end frames of the movement (free-exercise-db, public domain).
+function lookCard(e) {
+  const src = exImages(e.id);
+  if (!src) return null;
+  const name = e.nameEn || e.name;
+  const frame = (u, cap, i) => h('figure', { class: 'b-look-fig' },
+    h('img', { src: u, alt: `${name}: ${i ? 'кінцеве' : 'початкове'} положення`, width: 480, height: 320, loading: 'lazy', decoding: 'async', onerror: ev => ev.target.closest('.b-look')?.remove() }),
+    h('figcaption', {}, cap));
+  return h('div', { class: 'b-card b-look' }, frame(src[0], 'Старт', 0), frame(src[1], 'Фініш', 1));
 }
 
 function toggleRow({ ico, title, sub, on, onToggle, danger }) {
@@ -158,9 +167,10 @@ export function exerciseInfoView(id) {
     painful && h('p', { class: 'b-banner warn' }, icon('pain', 18), 'Ти позначав біль у цій вправі, тому її немає в плані. Повернути можна в профілі.'),
     !avail && !painful && !removed && h('p', { class: 'b-banner' }, icon('info', 18), 'З твоїм обладнанням чи місцем ця вправа зараз не потрапить у план.'),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Техніка'),
+      lookCard(e),
       h('div', { class: 'b-card b-tech' },
         h('ol', { class: 'b-cues' }, (e.cues || []).map(c => h('li', {}, h('span', { class: 'b-cue-ico' }, icon('check', 14)), h('span', {}, c)))),
-        h('div', { class: 'b-tech-map' }, bodyMap({ heat, view: backHeavy ? 'back' : 'front', size: 150, label: `Працюють: ${[muscleName, ...(e.secondary || []).map(m => MUSCLE[m] || m)].join(', ')}` })))),
+        h('div', { class: 'b-tech-map' }, bodyMap({ heat, view: backHeavy ? 'back' : 'front', size: 150, label: `Працюють: ${[muscleName, ...(e.secondary || []).map(m => MUSCLE[m] || m)].join(', ')}` }), heatLegend('Менше', 'Більше')))),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Твій прогрес'), historyBlock(s, e)),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'У плані'),
       h('div', { class: 'b-card b-list' },

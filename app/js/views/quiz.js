@@ -12,7 +12,7 @@ import { GOALS, LEVELS, LOCATIONS, AREAS, EQUIPMENT, defaultEquipment } from '..
 import { SPLITS, DAY_TYPES, splitById, splitFits } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
 import { ctxFor, adaptationLines } from '../core/session.js';
-import { ytThumb } from '../ui/components.js';
+import { muscleTile } from '../ui/components.js';
 
 // Quiz answers survive a reload (sessionStorage), so a refresh mid-quiz never yields a plan without a goal.
 const QUIZ_KEY = 'spotter.quiz';
@@ -267,7 +267,7 @@ export function revealView() {
       h('div', { class: 'reveal-body' },
         h('p', { class: 'kicker kicker-light' }, `День ${i + 1}`),
         h('h2', { class: 'display reveal-title' }, dayTitle(dt)),
-        h('div', { class: 'reveal-ex' }, ex.slice(0, 5).map(x => h('span', { class: 'reveal-ex-row' }, ytThumb(exById(x.id)?.video, { cls: 'reveal-thumb' }), h('span', { class: 'min0' }, exName(x.id))))),
+        h('div', { class: 'reveal-ex' }, ex.slice(0, 5).map(x => h('span', { class: 'reveal-ex-row' }, muscleTile(exById(x.id), 28, { cls: 'reveal-thumb' }), h('span', { class: 'min0' }, exName(x.id))))),
         h('p', { class: 'reveal-meta num' }, `${ex.length} ${plural(ex.length, ['вправа', 'вправи', 'вправ'])} · ${ex.length ? ex[0].sets : 4}×${ex.length ? ex[0].reps : 10}`)));
   });
   const rail = h('div', { class: 'reveal-rail' }, cards);

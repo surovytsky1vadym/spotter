@@ -288,3 +288,9 @@
 .rate-scale { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-12); font-weight: 600; color: var(--text-3); }
 .rate-now { font-size: var(--fs-13); font-weight: 800; color: var(--accent-text); text-align: center; min-height: 18px; }
 .share-card { display: flex; align-items: center; gap: var(--s3); justify-content: space-between; }
+
+/* ---- exercise note (F7) ---- */
+.ex-prevnote { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.35; color: var(--text-2); overflow-wrap: anywhere; }
+.ex-prevnote svg { flex: none; margin-top: 2px; }
+.ex-note-in { width: 100%; height: 44px; font-size: 15px; padding: 0 12px; }
+.fin-note { width: 100%; min-height: 72px; resize: none; font-size: 15px; padding: 10px 12px; }

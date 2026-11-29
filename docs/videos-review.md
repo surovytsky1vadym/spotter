@@ -11,7 +11,7 @@ Please watch each one once before testers see them. Mark problems in the last co
 | 3 | `chest_press_machine` | Жим від грудей у тренажері | https://youtube.com/shorts/Qu7-ceCvq7w | 10 s | Andrew Kwong (DeltaBolic) | The PERFECT Machine Chest Press |  |
 | 4 | `cable_fly` | Зведення рук у кросовері | https://youtube.com/shorts/R9kv8-l7STM | 20 s | Andrew Kwong (DeltaBolic) | Cable Chest Fly Angles | shows cable angles more than a single full demo |
 | 5 | `push_up` | Віджимання від підлоги | https://youtube.com/shorts/ba8tr1NzwXU | 49 s | SaturnoMovement | The Perfect Push Up! |  |
-| 6 | `db_floor_press` | Жим гантелей лежачи на підлозі | https://youtube.com/shorts/uqA6mNN46ow | 43 s | Total Body Training | How to Dumbbell Floor Press |  |
+| 6 | `db_floor_press` | Жим гантелей лежачи на підлозі | https://youtube.com/shorts/maCG2yJl34o | 25 s | Colossus Fitness | How to PROPERLY Dumbbell Floor Press |  |
 | 7 | `barbell_row` | Тяга штанги в нахилі | https://youtube.com/shorts/phVtqawIgbk | 12 s | Andrew Kwong (DeltaBolic) | ✅ The PERFECT Barbell Row |  |
 | 8 | `seated_cable_row` | Тяга нижнього блока сидячи | https://youtube.com/shorts/wAU8VdcRAMQ | 9 s | Andrew Kwong (DeltaBolic) | The PERFECT Cable Row |  |
 | 9 | `chest_supported_row` | Тяга гантелей лежачи на похилій лаві | https://youtube.com/shorts/2ByilQ4NaAs | 18 s | Andrew Kwong (DeltaBolic) | The PERFECT Chest-Supported Dumbbell Rows |  |
@@ -56,7 +56,7 @@ Please watch each one once before testers see them. Mark problems in the last co
 | 48 | `cable_kickback` | Відведення ноги назад на нижньому блоці | https://youtube.com/shorts/2aSf_yYjT4E | 45 s | Markow Training Systems | Try This Cable Kickback To Feel Your Glutes |  |
 | 49 | `glute_bridge` | Сідничний міст | https://youtube.com/shorts/omXcDmLBtzc | 50 s | Calixpert | How To Do Glute Bridge \| Correct Form |  |
 | 50 | `single_leg_glute_bridge` | Сідничний міст на одній нозі | https://youtube.com/shorts/KJ6p9yG_4aA | 15 s | Thinking Clinically | Single Leg Glute Bridge |  |
-| 51 | `standing_calf_raise` | Підйом на носки стоячи в тренажері | https://youtube.com/shorts/baEXLy09Ncc | 57 s | Jeff Nippard | Get NOTICEABLY BIGGER Calves With This Technique | technique tip, check it shows the machine |
+| 51 | `standing_calf_raise` | Підйом на носки стоячи в тренажері | https://youtube.com/shorts/95itLfMBG40 | 7 s | BrooklynFitness | Standing Calf Raise (Machine) | technique tip, check it shows the machine |
 | 52 | `seated_calf_raise` | Підйом на носки сидячи в тренажері | https://youtube.com/shorts/Vvep_tQLy84 | 45 s | The BeFit Physio Method | Seated Machine Calf Raise: Physio Exercise for Soleus Strength & Achilles Tendon Loading |  |
 | 53 | `db_calf_raise` | Підйом на носки з гантелями | https://youtube.com/shorts/C8gR_i25oI0 | 18 s | Girls Gone Strong \| Women's Health & Fitness | Dumbbell Calf Raise from Deficit |  |
 | 54 | `plank` | Планка | https://youtube.com/shorts/nVIeqNLGLa0 | 49 s | FitnessBlender | Form Review: How to Do a Proper Plank |  |
@@ -86,3 +86,25 @@ Please watch each one once before testers see them. Mark problems in the last co
 | 78 | `leg_press_calf_raise` | Підйом на носки в тренажері для жиму ногами | https://youtube.com/shorts/DvEnixpoSg0 | 15 s | Build Programming | Leg Press Calf Raise |  |
 | 79 | `side_plank` | Бокова планка | https://youtube.com/shorts/BtM0a9x1F5o | 10 s | Nerd Fitness | Side plank proper form #fitness #shorts |  |
 | 80 | `hanging_knee_raise` | Підйом колін у висі | https://youtube.com/shorts/Fl8rJJ7mZJM | 24 s | M0TTA | How To Do Hanging Knee Raises |  |
+
+## Mismatch audit 2026-11-29
+
+Method: oEmbed title and channel for all 80 ids, descriptions for the doubtful ones, plus three storyboard frames (25/50/75 %) of every video to check equipment and movement. Replacements were verified via oEmbed (vertical 113x200) and watch-page duration.
+
+Replaced (2):
+
+| Exercise | Old id | New id | Reason |
+|---|---|---|---|
+| `db_floor_press` | `uqA6mNN46ow` | `maCG2yJl34o` (Colossus Fitness, 25 s) | old Short is a talking head: no dumbbell or floor visible in any sampled frame |
+| `standing_calf_raise` | `baEXLy09Ncc` | `95itLfMBG40` (BrooklynFitness, 7 s) | old Short is a generic calf-technique talk showing a leg-press calf raise; new one shows the standing calf machine |
+
+Still uncertain (not replaced, please watch once):
+
+- `chair_dips`: bodyweight dips on a bench/step with a pet in frame, not strictly a chair.
+- `hip_thrust`: barbell hip thrust, but the sampled frames show the lifter low to the floor; bench contact not visible.
+- `db_calf_raise`: dumbbells on a step ("from deficit"), fine for the exercise, slightly harder variant.
+- `lunges_db`: title says walking lunges, exercise is a stationary lunge.
+- `cable_fly`, `cable_crunch`: titles are about angles / mistakes rather than one clean demo.
+- `machine_lateral_raise`: frames show a bar-like handle; machine type not obvious.
+- `t_bar_row`: landmine/T-bar setup tutorial more than a full rep demo.
+- `hack_squat`, `towel_curl`: small channels / improvised setups.

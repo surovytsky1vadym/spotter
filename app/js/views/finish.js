@@ -10,6 +10,7 @@ import { countUp, confetti, stagger, haptic } from '../core/motion.js';
 import { FAMILY_COLOR } from '../data/labels.js';
 import { splitById } from '../data/splits.js';
 import { exName, dayTitle, dayColor, dayLabel } from '../domain/plan.js';
+import { setWorkoutNote, NOTE_MAX } from '../domain/history.js';
 
 const progress = await import('../domain/progress.js').catch(() => null);
 
@@ -54,6 +55,13 @@ export function finishView(wid) {
       } }, h('span', { class: 'display num' }, String(v)))));
   const rateLabel = h('p', { class: 'rate-now' }, rec.fit ? FIT[rec.fit - 1] : '');
 
+  let noteTimer = 0, pendingNote = null;
+  const flushNote = () => {
+    clearTimeout(noteTimer);
+    if (pendingNote == null) return;
+    const t = pendingNote; pendingNote = null;
+    if (setWorkoutNote(s, wid, t)) { save(); track('workout_edited', { wid, fields: ['note'] }); }
+  };
   const data = { volume, sets, planned, prs: prs.length };
   const thumbImg = h('img', { class: 'share-thumb-img', alt: 'Картка з підсумком тренування', width: 90, height: 160 });
   const thumb = h('button', { type: 'button', class: 'share-thumb', 'aria-label': 'Поділитися карткою', onclick: () => shareCard(rec, data) }, thumbImg);
@@ -63,7 +71,7 @@ export function finishView(wid) {
       canvas,
       h('div', { class: 'fin-glow', 'aria-hidden': 'true' }),
       h('div', { class: 'fin-bar' }, barbell({ planned: Math.min(planned, 4), done: Math.round((sets / Math.max(planned, 1)) * Math.min(planned, 4)), color, colors: tints(color), width: 300 })),
-      h('p', { class: 'kicker accent-text' }, `${dayTitle(rec.dayType)} · ${fmtDate(rec.date)}`),
+      h('p', { class: 'kicker accent-text' }, `${dayTitle(rec.dayType, rec.variant)} · ${fmtDate(rec.date)}`),
       h('h1', { class: 'display fin-title' }, 'Збережено'),
       h('div', { class: 'fin-hero-vol' }, vv, h('span', { class: 'fin-hero-unit' }, volParts(volume)[1])),
       delta != null && h('p', { class: 'fin-delta' + (delta < 0 ? ' neg' : '') }, `${delta >= 0 ? '+' : '−'}${Math.abs(delta)}% до минулого ${dayName}`),
@@ -82,6 +90,11 @@ export function finishView(wid) {
         h('ul', { class: 'card card-list mem-list' }, remembered.map(x => h('li', {}, h('span', { class: 'mem-ic' }, icon('rotate', 16)), h('span', { class: 'min0 grow ellip' }, exName(x.id) || x.name),
           h('span', { class: 'num mem-w' }, `${fmtKg(x.sets[x.sets.length - 1].w)} кг`))))),
       h('section', { class: 'card rate-card' },
+        h('h2', { class: 'card-title', id: 'wnote-label' }, 'Нотатка до тренування'),
+        h('textarea', { class: 'input fin-note', rows: 2, maxlength: NOTE_MAX, 'aria-labelledby': 'wnote-label', placeholder: 'Як пройшло, що змінити наступного разу',
+          oninput: ev => { pendingNote = ev.target.value; clearTimeout(noteTimer); noteTimer = setTimeout(flushNote, 400); },
+          onblur: () => flushNote(), onchange: () => flushNote() }, rec.note || '')),
+      h('section', { class: 'card rate-card' },
         h('h2', { class: 'card-title', id: 'rate-label' }, 'Наскільки тренування тобі підійшло?'),
         rate, rateLabel),
       h('section', { class: 'card share-card' },
@@ -89,7 +102,7 @@ export function finishView(wid) {
           button('Поділитися', { variant: 'secondary', icon: 'share', onClick: () => shareCard(rec, data) })),
         thumb)));
 
-  const footer = h('a', { class: 'btn btn-primary btn-lg', href: '#/home', onclick: e => { e.preventDefault(); go('#/home', { dir: 'down', replace: true }); } }, h('span', { class: 'btn-label' }, 'Готово'));
+  const footer = h('a', { class: 'btn btn-primary btn-lg', href: '#/home', onclick: e => { e.preventDefault(); flushNote(); go('#/home', { dir: 'down', replace: true }); } }, h('span', { class: 'btn-label' }, 'Готово'));
   let stop = () => {};
   return {
     title: 'Тренування збережено', chrome: 'none', className: 'full-bleed view-finish', node, footer,
@@ -100,7 +113,7 @@ export function finishView(wid) {
       renderCard(rec, data).then(b => { if (b) thumbImg.src = URL.createObjectURL(b); }).catch(() => { thumb.hidden = true; });
       stagger(el.querySelectorAll('.fin-page > *'), { step: 80, delay: 200, y: 18, dur: 560 });
     },
-    onLeave: () => stop(),
+    onLeave: () => { stop(); flushNote(); },
   };
 }
 
@@ -130,7 +143,7 @@ async function renderCard(rec, { volume, sets, planned, prs }) {
   g.fillStyle = color; g.font = '700 34px -apple-system, Manrope, sans-serif';
   g.fillText(fmtDate(rec.date, { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase(), 72, 760 + dy);
   g.fillStyle = '#F5F5F4'; g.font = 'italic 900 190px "Sofia Sans Extra Condensed", sans-serif';
-  g.fillText(dayTitle(rec.dayType).toUpperCase(), 64, 930 + dy);
+  g.fillText(dayTitle(rec.dayType, rec.variant).toUpperCase(), 64, 930 + dy);
   const cells = [['Час', `${rec.durationMin}`, 'хв'], ['Обсяг', volParts(volume)[0], volParts(volume)[1]], ['Підходи', `${sets}/${planned}`, ''], ['Рекорди', `${prs}`, 'PR']];
   cells.forEach(([l, v, u], k) => {
     const x = 72 + (k % 2) * 480, y = 1050 + dy + Math.floor(k / 2) * 150;

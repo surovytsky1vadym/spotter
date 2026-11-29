@@ -3,8 +3,9 @@ import { h, svg } from './dom.js';
 import { icon } from './icons.js';
 import { registerSheet } from '../core/router.js';
 import { animate, EASE, reduced, haptic } from '../core/motion.js';
-import { FAMILY_COLOR } from '../data/labels.js';
+import { FAMILY_COLOR, MUSCLE_FAMILY } from '../data/labels.js';
 import { PHOTOS, dayPhoto, focusOf } from '../data/photos.js';
+import { muscleTile as bmTile } from './bodymap.js';
 import { DAY_TYPES } from '../data/splits.js';
 
 // ---------- buttons ----------
@@ -287,6 +288,24 @@ function plateArt() {
     svg('circle', { cx: 320, cy: 90, r: 104, class: 'pa-2' }),
     svg('circle', { cx: 320, cy: 90, r: 26, class: 'pa-3' }),
     svg('circle', { cx: 320, cy: 90, r: 10, class: 'pa-4' }));
+}
+
+// Rendered muscle-map tile for an exercise (critique G1: replaces video stills as UI imagery).
+// The SVG markup is generated once per exercise id + size, then re-instantiated with fresh gradient ids.
+const TILE_CACHE = new Map();
+let tileN = 0;
+export function muscleTile(e, size = 48, { cls = '' } = {}) {
+  if (!e) e = {};
+  const key = `${e.id || e.muscle}:${size}`;
+  let html = TILE_CACHE.get(key);
+  if (!html) {
+    html = bmTile(e.muscle, { secondary: e.secondary || [], size, family: MUSCLE_FAMILY[e.muscle] || 'full' }).innerHTML;
+    TILE_CACHE.set(key, html);
+  }
+  const box = h('span', { class: `bm-tile c-${MUSCLE_FAMILY[e.muscle] || 'full'} ${cls}`.trim(), 'aria-hidden': 'true' });
+  box.style.width = box.style.height = `${size}px`;
+  box.innerHTML = html.replace(/bm\d+(s|g)\b/g, `bmt${++tileN}$1`);
+  return box;
 }
 
 // YouTube Short thumbnail (vertical video inside a 4:3 frame → cropped by CSS).

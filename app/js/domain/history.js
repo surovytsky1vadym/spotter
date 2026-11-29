@@ -3,7 +3,8 @@
 
 export const WEIGHT_MAX = 300;
 export const REPS_MAX = 100;
-export const NOTE_MAX = 280;
+export const NOTE_MAX = 280;      // workout note
+export const EX_NOTE_MAX = 120;   // per-exercise note
 
 const num = v => {
   const t = String(v ?? '').trim().replace(',', '.');
@@ -12,7 +13,7 @@ const num = v => {
 };
 export const parseWeight = v => { const n = num(v); return n >= 0 && n <= WEIGHT_MAX ? n : NaN; };
 export const parseReps = v => { const n = Number(String(v ?? '').trim()); return Number.isInteger(n) && n >= 0 && n <= REPS_MAX ? n : NaN; };
-const cleanNote = t => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
+export const cleanNote = (t, max = NOTE_MAX) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 // Validate a draft without touching state. draft: { note, exercises: [{ sets: [{w, r}], note }] } (index-aligned with the record).
 // → { ok: true } | { ok: false, at: [exIndex, setIndex], field: 'weight'|'reps' }
@@ -37,7 +38,7 @@ export function updateRecord(state, wid, draft, now = new Date()) {
   (draft.exercises || []).forEach((d, i) => {
     const x = rec.exercises[i];
     if (!x) return;
-    const exNote = cleanNote(d.note);
+    const exNote = cleanNote(d.note, EX_NOTE_MAX);
     if (exNote !== (x.note || '')) { if (exNote) x.note = exNote; else delete x.note; changed.add('exercise_note'); }
     if (x.skipped || !Array.isArray(d.sets)) return;
     const sets = d.sets.map(st => ({ w: parseWeight(st.w), r: parseReps(st.r) }));
@@ -47,6 +48,36 @@ export function updateRecord(state, wid, draft, now = new Date()) {
   rec.editedAt = now.toISOString();
   if (changed.has('sets')) syncLastWeights(state);
   return { record: rec, changed: [...changed] };
+}
+
+export const updateWorkout = updateRecord;
+
+// Remove a saved workout. lastWeights are recomputed from what is left; exercises that no longer
+// have any session lose their remembered weight. PRs, volume and charts derive from state.history, so they follow.
+export function deleteRecord(state, wid) {
+  const i = (state.history || []).findIndex(r => r.wid === wid);
+  if (i < 0) return false;
+  const wasLatest = state.history.every((r, k) => k === i || new Date(r.date) <= new Date(state.history[i].date));
+  const [rec] = state.history.splice(i, 1);
+  // Deleting the latest session steps the split rotation back so the cycle and A/B letter stay in step.
+  if (wasLatest && Number.isInteger(state.rotation)) state.rotation = Math.max(0, state.rotation - 1);
+  syncLastWeights(state);
+  const still = new Set();
+  for (const r of state.history) for (const x of r.exercises || []) if (!x.skipped && (x.sets || []).length) still.add(x.id);
+  for (const x of rec.exercises || []) if (!still.has(x.id)) delete state.lastWeights[x.id];
+  return true;
+}
+export const deleteWorkout = deleteRecord;
+
+// Workout note only (finish screen). Returns true when changed.
+export function setWorkoutNote(state, wid, text) {
+  const rec = (state.history || []).find(r => r.wid === wid);
+  if (!rec) return false;
+  const note = cleanNote(text);
+  if (note === (rec.note || '')) return false;
+  if (note) rec.note = note; else delete rec.note;
+  rec.editedAt = new Date().toISOString();
+  return true;
 }
 
 // lastWeights = last set of each exercise's most recent session (what the plan prefills next time).

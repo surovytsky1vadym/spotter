@@ -311,3 +311,25 @@
 .b-act-cover-text .b-act-title { position: static; display: flex; align-items: center; gap: 8px; color: var(--text); white-space: nowrap;
   font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 40px; line-height: .86; letter-spacing: -0.01em; }
 .b-act-cover-text .b-dot { width: 10px; height: 10px; margin-bottom: 4px; }
+
+/* ---- Edit saved workout (sheet) + notes ---- */
+.b-editbtn { height: 36px; padding: 0 14px; border-radius: 999px; font-size: var(--fs-15, 15px); font-weight: 650; color: var(--accent); background: var(--surface-2); }
+.b-editwrap { display: flex; flex-direction: column; gap: var(--s3); }
+.b-edit { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.b-edit-ex { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.b-edit-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.b-edit-sets { display: flex; flex-direction: column; gap: var(--s2); }
+.b-edit-set { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 12px minmax(0, 1fr) 40px; align-items: center; gap: var(--s2); }
+.b-edit-set.bad .input { border-color: var(--danger); }
+.b-edit-in { width: 100%; min-width: 0; height: 44px; text-align: center; padding: 0 8px; font-size: 17px; }
+.b-edit-u { font-size: 13px; color: var(--text-3); }
+.b-edit-del { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--danger); background: var(--surface-2); }
+.b-edit-add { align-self: flex-start; height: 40px; padding: 0 14px; border-radius: 12px; display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: var(--accent); background: var(--surface-2); }
+.b-edit-note { width: 100%; min-height: 44px; resize: none; font-size: 15px; padding: 10px 12px; }
+.b-full { width: 100%; }
+.b-ex-note { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 0 var(--s4) var(--s3) calc(var(--s4) + 28px + var(--s3)); font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+.b-ex-note svg { flex: none; margin-top: 2px; }
+.b-notecard { width: 100%; text-align: left; display: flex; align-items: center; gap: var(--s3); padding: var(--s4); overflow-wrap: anywhere; }
+.b-notecard p { margin: 0; flex: 1; min-width: 0; font-size: 15px; }
+.b-notecard.empty { color: var(--text-2); }
+.b-notecard .grow, .b-notecard span { flex: 1; }
