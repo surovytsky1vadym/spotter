@@ -19,7 +19,7 @@ export function checkinView() {
   const s = load();
   if (s.active) { go('#/workout', { replace: true }); return null; }
   if (!ci.where) ci.where = defaultWhere();
-  const { dayType, exercises } = planPreview(ci.where);
+  const { dayType, exercises, variant } = planPreview(ci.where);
   ci.pains = ci.pains.filter(id => exercises.some(x => x.id === id));
   const fam = dayColor(dayType);
 
@@ -114,7 +114,7 @@ export function checkinView() {
       h('div', { class: 'ci-top' },
         h('button', { class: 'icon-btn icon-btn-glass', type: 'button', 'aria-label': 'Закрити', onclick: () => go('#/home', { dir: 'down', replace: true }) }, icon('close', 20))),
       h('div', { class: 'ci-hero-body' },
-        h('p', { class: 'kicker kicker-light' }, `${dayTitle(dayType)} · ${exercises.length} вправ`),
+        h('p', { class: 'kicker kicker-light' }, `${dayTitle(dayType, variant)} · ${exercises.length} вправ`),
         h('h1', { class: 'ci-title' }, 'Як ти сьогодні?'),
         h('p', { class: 'ci-sub' }, 'Три питання — і план підлаштується під тебе.'))),
     h('div', { class: 'page ci-page' },

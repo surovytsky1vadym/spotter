@@ -5,6 +5,7 @@ import { splitById } from '../data/splits.js';
 import { AREAS } from '../data/labels.js';
 import { buildDay, checkinRules, swapCandidate, exById, exName } from '../domain/plan.js';
 import { plural } from './format.js';
+import { cleanNote, EX_NOTE_MAX } from '../domain/history.js';
 
 const S = () => load();
 
@@ -22,12 +23,21 @@ export const ctxFor = where => {
 };
 export const currentSplit = () => splitById(S().settings.split);
 export const nextDayType = () => { const sp = currentSplit(); return sp ? sp.days[S().rotation % sp.days.length] : null; };
+// A/B variation: occurrence index of today's day type within the week (0 = A). Deterministic, from the rotation only.
+export const nextVariant = () => {
+  const sp = currentSplit(); if (!sp) return 0;
+  const i = S().rotation % sp.days.length;
+  return sp.days.slice(0, i).filter(d => d === sp.days[i]).length;
+};
+// Letter label only when the split repeats this day type; otherwise null.
+export const variantLetter = (sp = currentSplit(), v = nextVariant(), dt = nextDayType()) =>
+  sp && sp.days.filter(d => d === dt).length > 1 ? 'ABC'[v] || null : null;
 export const cycleIndex = () => { const sp = currentSplit(); return sp ? (S().rotation % sp.days.length) + 1 : 1; };
 export const defaultWhere = () => (trainingLocation() === 'both' ? S().lastWhere || 'gym' : trainingLocation());
 
 export function planPreview(where = defaultWhere()) {
   const dt = nextDayType();
-  return { dayType: dt, exercises: dt ? buildDay(dt, ctxFor(where), S().profile.goal) : [] };
+  return { dayType: dt, exercises: dt ? buildDay(dt, ctxFor(where), S().profile.goal, nextVariant()) : [], variant: variantLetter() };
 }
 
 // Honest note when injuries, location or equipment leave fewer than 5 exercises.
@@ -38,13 +48,13 @@ export function shortNote(n) {
 }
 
 // One line per adaptation: injuries (what left the plan and what replaced it) and check-in cuts.
-export function adaptationLines(where = defaultWhere(), dayType = nextDayType(), ci = null) {
+export function adaptationLines(where = defaultWhere(), dayType = nextDayType(), ci = null, variant = nextVariant()) {
   const s = S(); const lines = [];
   const inj = s.profile?.injuries || [];
   if (inj.length && dayType) {
     const ctx = ctxFor(where);
-    const base = buildDay(dayType, { ...ctx, injuries: [] }, s.profile.goal).map(x => x.id);
-    const act = buildDay(dayType, ctx, s.profile.goal).map(x => x.id);
+    const base = buildDay(dayType, { ...ctx, injuries: [] }, s.profile.goal, variant).map(x => x.id);
+    const act = buildDay(dayType, ctx, s.profile.goal, variant).map(x => x.id);
     const removed = base.filter(id => !act.includes(id));
     const added = act.filter(id => !base.includes(id));
     removed.forEach((id, i) => {
@@ -65,7 +75,7 @@ export function slotFor(id, muscle, sets, reps) {
   const e = exById(id);
   const mem = s.lastWeights[id];
   const w = mem ? String(mem.w) : e.bw ? '0' : '';
-  return { id, muscle, sets, reps, history: [], swappedFrom: null, prefill: mem ? mem.w : null, pain: false, skipped: false,
+  return { id, muscle, sets, reps, note: '', history: [], swappedFrom: null, prefill: mem ? mem.w : null, pain: false, skipped: false,
     log: Array.from({ length: sets }, () => ({ w, r: String(mem?.r || reps), done: false })) };
 }
 
@@ -75,11 +85,12 @@ export function startWorkout(ci) {
   const dayType = nextDayType();
   const where = ci.where;
   const ctx = ctxFor(where);
-  const plan = buildDay(dayType, ctx, s.profile.goal);
+  const variantIdx = nextVariant();
+  const plan = buildDay(dayType, ctx, s.profile.goal, variantIdx);
   const { sets, notes } = checkinRules(ci);
-  const adapt = adaptationLines(where, dayType, { sleep: ci.sleep, energy: ci.energy, sets });
+  const adapt = adaptationLines(where, dayType, { sleep: ci.sleep, energy: ci.energy, sets }, variantIdx);
   const wid = 'W' + Date.now().toString(36);
-  const workout = { wid, startedAt: new Date().toISOString(), split: s.settings.split, dayType, where, sets, notes,
+  const workout = { wid, startedAt: new Date().toISOString(), split: s.settings.split, dayType, variant: variantLetter(), where, sets, notes,
     checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, adapt, exercises: [], began: null };
   workout.exercises = plan.map(x => slotFor(x.id, x.muscle, sets, x.reps));
   if (plan.length < 5) (workout.info ||= []).push(shortNote(plan.length));
@@ -166,11 +177,12 @@ export function commitWorkout() {
   untouchedSlots(w).forEach(x => { x.skipped = true; });
   const now = new Date();
   const record = {
-    wid: w.wid, date: now.toISOString(), startedAt: w.startedAt, split: w.split, dayType: w.dayType, where: w.where, checkin: w.checkin, notes: w.notes, adapt: w.adapt || [],
+    wid: w.wid, date: now.toISOString(), startedAt: w.startedAt, split: w.split, dayType: w.dayType, ...(w.variant ? { variant: w.variant } : {}), where: w.where, checkin: w.checkin, notes: w.notes, adapt: w.adapt || [],
     durationMin: Math.max(1, Math.round((now - new Date(w.began || w.startedAt)) / 60000)),
     planned: w.exercises.reduce((a, x) => a + x.sets, 0),
     exercises: w.exercises.map(x => ({
       id: x.id, name: exName(x.id), muscle: x.muscle, pain: x.pain, skipped: x.skipped, swappedFrom: x.swappedFrom,
+      ...(cleanNote(x.note, EX_NOTE_MAX) ? { note: cleanNote(x.note, EX_NOTE_MAX) } : {}),
       sets: x.skipped ? [] : x.log.filter(l => l.done).map(l => ({ w: parseWeight(l.w), r: Number.isNaN(parseReps(l.r)) ? x.reps : parseReps(l.r) })),
     })),
   };

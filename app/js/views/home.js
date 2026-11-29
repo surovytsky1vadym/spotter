@@ -9,7 +9,7 @@ import { longDate, fmtVolume, fmtKg, plural, pl, fmtDate } from '../core/format.
 import { stagger } from '../core/motion.js';
 import { MUSCLE, MUSCLE_FAMILY } from '../data/labels.js';
 import { exById, exName, dayColor, dayTitle, estMinutes } from '../domain/plan.js';
-import { currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines } from '../core/session.js';
+import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines } from '../core/session.js';
 
 const opt = p => import(p).catch(() => null);
 const [charts, bodymap, recovery, progress, historyMod] = await Promise.all([
@@ -30,7 +30,7 @@ const famOf = m => MUSCLE_FAMILY[m] || 'full';
 function heroCard(s) {
   const sp = currentSplit();
   const dt = nextDayType();
-  const { exercises } = planPreview();
+  const { exercises, variant } = planPreview();
   const fam = dayColor(dt);
   const muscles = [...new Set(exercises.map(x => x.muscle))].slice(0, 3);
   const active = s.active;
@@ -41,7 +41,7 @@ function heroCard(s) {
         active ? 'Тренування триває' : `День ${cycleIndex()} з ${sp.days.length} · ${sp.name}`)),
     h('div', { class: 'hero-body' },
       h('p', { class: 'kicker kicker-light' }, active ? 'Продовжуй' : 'Наступне тренування'),
-      h('h1', { class: 'display hero-title', id: 'hero-title' }, dayTitle(active ? active.dayType : dt)),
+      h('h1', { class: 'display hero-title', id: 'hero-title' }, dayTitle(active ? active.dayType : dt, active ? active.variant : variant)),
       h('div', { class: 'hero-meta' },
         h('span', { class: 'hero-stat num' }, icon('list', 16), `${exercises.length} ${plural(exercises.length, ['вправа', 'вправи', 'вправ'])}`),
         h('span', { class: 'hero-stat num' }, icon('clock', 16), `~${estMinutes(exercises, s.settings.restSec)} хв`),
@@ -68,12 +68,12 @@ function doneCard(s, rec) {
       h('div', { class: 'hero-top' }, h('span', { class: 'chip chip-glass' }, 'Сьогодні зроблено'), h('span', { class: 'done-badge', 'aria-label': 'Виконано' }, icon('check', 22, { stroke: 3 }))),
       h('div', { class: 'hero-body' },
         h('p', { class: 'kicker kicker-light' }, 'Готово'),
-        h('h1', { class: 'display hero-title', id: 'hero-title' }, `${dayTitle(rec.dayType)} `, h('span', { class: 'title-check' }, icon('check', 36, { stroke: 3 }))),
+        h('h1', { class: 'display hero-title', id: 'hero-title' }, `${dayTitle(rec.dayType, rec.variant)} `, h('span', { class: 'title-check' }, icon('check', 36, { stroke: 3 }))),
         h('p', { class: 'hero-done-meta num' }, meta),
         h('a', { class: 'btn btn-white btn-lg done-cta', href: `#/history/${rec.wid}`, onclick: e => { e.preventDefault(); go(`#/history/${rec.wid}`, { dir: 'push' }); } },
           h('span', { class: 'btn-label' }, 'Переглянути')))),
     nx && h('button', { type: 'button', class: 'next-row card hero-cta', onclick: startTraining }, h('span', { class: 'next-ic' }, icon('calendar', 18)),
-      h('span', { class: 'min0 grow' }, `Далі: ${dayTitle(nx)}, завтра`), icon('chevron', 18)));
+      h('span', { class: 'min0 grow' }, `Далі: ${dayTitle(nx, variantLetter())}, завтра`), icon('chevron', 18)));
 }
 
 function weekRecap(s) {

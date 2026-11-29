@@ -8,9 +8,11 @@ Spec: Team6_A4.pdf, Step 3 — all 22 Given/When/Then criteria. Verdict = run on
 
 | AC | Result | SE light layout | SE dark layout | Note |
 |---|---|---|---|---|
-| S4-NEG | **PASS** | — | — | App asks for a swap reason first (1 extra tap) before showing the message; "removed" = marked "Пропущено" and excluded from the set count. |
+| S6-HAPPY | **PASS** | — | — | Workout 1 saved with Bench Press 40 kg → check-in for Workout 2 → Bench Press pre-filled with 40 kg |
+| S6-HAPPY-OURS | **PASS** | — | — | Workout 1: Bench Press 40 kg × 4 sets → energy 2/5 for Workout 2 → Bench Press shows 3 sets, still 40 kg |
+| S6-EDGE | **PASS** | — | — | Bench Press marked painful in Workout 1 → check-in for Workout 2 → no Bench Press; another chest exercise instead |
 
-**1/1 PASS** on iPhone 15.
+**3/3 PASS** on iPhone 15.
 
 ## Layout smoke (iPhone SE 375×667)
 
@@ -18,7 +20,9 @@ No horizontal overflow on any visited screen or sheet, light or dark.
 
 ## Screens visited per test
 
-- **S4-NEG**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/4, #/ex/4 [sheet: Чому замінюємо?], #/ex/4 [sheet: Немає альтернативи для цього м’яза вдома. Пропустити?]
+- **S6-HAPPY**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>
+- **S6-HAPPY-OURS**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>
+- **S6-EDGE**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>
 
 ## Bugs found
 

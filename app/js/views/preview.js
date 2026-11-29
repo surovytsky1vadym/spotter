@@ -56,7 +56,7 @@ export function previewView() {
         h('span', { class: 'chip chip-glass' }, splitById(w.split)?.name || '')),
       h('div', { class: 'pv-hero-body' },
         h('p', { class: 'kicker kicker-light' }, began ? 'Тренування триває' : 'Сьогодні'),
-        h('h1', { class: 'display pv-title' }, dayTitle(w.dayType)),
+        h('h1', { class: 'display pv-title' }, dayTitle(w.dayType, w.variant)),
         h('div', { class: 'pv-stats' },
           h('span', { class: 'pv-stat' }, h('span', { class: 'pv-stat-v display num' }, String(live.length)), h('span', { class: 'pv-stat-l' }, plural(live.length, ['вправа', 'вправи', 'вправ']))),
           h('span', { class: 'pv-stat workout-count' }, h('span', { class: 'pv-stat-v display num' }, String(done)), h('span', { class: 'pv-stat-l' }, ` з ${total} підходів`)),
@@ -80,7 +80,7 @@ export function previewView() {
     : button('Поїхали', { size: 'lg', icon: 'play', onClick: () => { w.began = new Date().toISOString(); save(); go(`#/ex/${firstOpen()}`, { dir: 'push' }); } });
 
   return {
-    title: dayTitle(w.dayType), chrome: 'none', className: 'full-bleed view-preview', node, footer,
+    title: dayTitle(w.dayType, w.variant), chrome: 'none', className: 'full-bleed view-preview', node, footer,
     onMount: el => {
       stagger(el.querySelectorAll('.ex-li'), { step: 45, y: 10, delay: 80 });
       if (began) tick = setInterval(() => { elapsed.textContent = clock((Date.now() - new Date(w.began || w.startedAt)) / 1000); }, 1000);

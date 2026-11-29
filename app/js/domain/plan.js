@@ -74,9 +74,13 @@ export function candidates(muscle, ctx) {
     });
 }
 
-function pick(muscle, ctx, used, dayMuscles) {
+function pick(muscle, ctx, used, dayMuscles, avoid) {
   const free = m => candidates(m, ctx).filter(e => !used.has(e.id));
   let list = free(muscle);
+  // A/B variants: prefer an exercise not used by earlier variants of this day; fall back to the base pick.
+  // Anchor lifts (bench press, squat) stay in every variant, so their memory and progression carry across A/B.
+  if (avoid && avoid.size && list[0] && (PRIORITY[muscle] || []).includes(list[0].id)) return list[0];
+  if (avoid && avoid.size) { const alt = list.filter(e => !avoid.has(e.id)); if (alt.length) return alt[0]; }
   if (!list.length) {
     const region = REGION[regionOf(muscle)] || [];
     // Only muscles the day doesn't already train; otherwise the slot is dropped.
@@ -89,13 +93,16 @@ function pick(muscle, ctx, used, dayMuscles) {
 export const repsFor = (e, goal) => timedSec(e) || REPS[goal] || 10;
 
 // Builds today's exercises for a day type (up to 5). Returns [{ id, muscle, sets, reps }].
-export function buildDay(dayType, ctx, goal) {
+// variant 0 = A (base); 1 = B, 2 = C avoid the picks of the earlier variants (deterministic).
+export function buildDay(dayType, ctx, goal, variant = 0) {
   const day = DAY_TYPES[dayType];
   if (!day) return [];
+  const avoid = new Set();
+  for (let v = 0; v < variant; v++) for (const x of buildDay(dayType, ctx, goal, v)) avoid.add(x.id);
   const used = new Set();
   const out = [];
   for (const muscle of day.slots) {
-    const e = pick(muscle, ctx, used, day.slots);
+    const e = pick(muscle, ctx, used, day.slots, avoid);
     if (!e) continue;
     used.add(e.id);
     out.push({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) });
@@ -128,7 +135,7 @@ export function pickOptions(slot, workout, ctx) {
 
 export const dayType = id => DAY_TYPES[id] || null;
 export const dayLabel = id => DAY_TYPES[id]?.name || '';
-export const dayTitle = id => DAY_TYPES[id]?.title || '';
+export const dayTitle = (id, variant) => (DAY_TYPES[id]?.title || '') + (variant && DAY_TYPES[id] ? ' ' + variant : '');
 export const dayColor = id => DAY_TYPES[id]?.color || 'full';
 // Rough duration: 4 sets × (40 s work + rest) per exercise + warm-up.
 export const estMinutes = (exercises, restSec = 90) =>

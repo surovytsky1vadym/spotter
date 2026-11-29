@@ -12,11 +12,11 @@ import { recordStats, newPRs } from '../domain/progress.js';
 import { secondaryOf } from '../domain/recovery.js';
 import { bodyMap } from '../ui/bodymap.js';
 import { countUp } from '../ui/charts.js';
-import { navHeader, tabHeader, wireHeader, sheet, sheetHead, button, toast } from '../ui/components.js';
+import { navHeader, tabHeader, wireHeader, sheet, sheetHead, button, toast, confirmSheet } from '../ui/components.js';
 import { load as loadState, save } from '../core/state.js';
 import { refresh } from '../core/router.js';
 import { track } from '../core/events.js';
-import { validateDraft, updateRecord, NOTE_MAX } from '../domain/history.js';
+import { validateDraft, updateRecord, deleteRecord, NOTE_MAX, EX_NOTE_MAX } from '../domain/history.js';
 
 // Tab-root header: shared component (ui/components.js tabHeader).
 export const largeTitle = (title, opts) => tabHeader({ title, ...opts });
@@ -35,7 +35,7 @@ export const exLabel = x => exById(x.id)?.nameEn || x.nameEn || x.name || x.id;
 // One volume format lives in core/format.js; re-exported so existing imports keep working.
 export { fmtVolume, volParts };
 export const fmtTime = d => new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit' }).format(new Date(d));
-export const dayTitle = t => (DAY_TYPES[t]?.title || DAY_TYPES[t]?.name || 'Workout');
+export const dayTitle = (t, v) => (DAY_TYPES[t]?.title || DAY_TYPES[t]?.name || 'Workout') + (v ? ` ${v}` : '');
 
 export function photo(src, { cls = '', alt = '' } = {}) {
   const img = h('img', { src, alt, class: `b-photo ${cls}`, decoding: 'async', loading: 'lazy', draggable: 'false' });
@@ -98,7 +98,7 @@ export function activityCard(rec, { state = load(), compact = false } = {}) {
   const tags = recordTags(st);
   const rel = relDay(rec.date), date = fmtDate(rec.date);
   const when = rel === date ? `${date}, ${fmtTime(rec.date)}` : `${rel}, ${date}, ${fmtTime(rec.date)}`;
-  const label = `${dayTitle(rec.dayType)}, ${when}. ${st.minutes} хв, ${st.sets} ${plural(st.sets, ['підхід', 'підходи', 'підходів'])}, обсяг ${fmtVolume(vol)}` +
+  const label = `${dayTitle(rec.dayType, rec.variant)}, ${when}. ${st.minutes} хв, ${st.sets} ${plural(st.sets, ['підхід', 'підходи', 'підходів'])}, обсяг ${fmtVolume(vol)}` +
     (prs.length ? `, ${prs.length} ${plural(prs.length, ['рекорд', 'рекорди', 'рекордів'])}` : '') + '.';
   return h('a', { class: `b-act${compact ? ' compact' : ''}`, href: `#/history/${rec.wid}`, 'aria-label': label,
     onclick: e => { e.preventDefault(); go(`#/history/${rec.wid}`); } },
@@ -107,7 +107,7 @@ export function activityCard(rec, { state = load(), compact = false } = {}) {
       prs.length > 0 && h('span', { class: 'b-pr-pill' }, icon('trophy', 14), `${prs.length} PR`),
       h('span', { class: 'b-act-tl' },
         h('span', { class: 'b-act-when' }, when),
-        h('span', { class: 'b-act-title' }, h('i', { class: `b-dot c-${DAY_TYPES[rec.dayType]?.color || 'full'}` }), dayTitle(rec.dayType)))),
+        h('span', { class: 'b-act-title' }, h('i', { class: `b-dot c-${DAY_TYPES[rec.dayType]?.color || 'full'}` }), dayTitle(rec.dayType, rec.variant)))),
     h('div', { class: 'b-act-body', 'aria-hidden': 'true' },
       h('div', { class: 'b-act-stats' },
         stat('Час', String(st.minutes), 'хв'),
@@ -172,13 +172,13 @@ export function historyDetailView(wid) {
   }));
 
   const node = h('div', { class: 'b-page b-detail' },
-    heroBar(dayTitle(rec.dayType), '#/progress/activity', h('button', { type: 'button', class: 'b-editbtn', onclick: () => editSheet(rec.wid) }, 'Змінити')),
+    heroBar(dayTitle(rec.dayType, rec.variant), '#/progress/activity', h('button', { type: 'button', class: 'b-editbtn', onclick: () => editSheet(rec.wid) }, 'Редагувати')),
     h('header', { class: 'b-hero' },
       photo(dayPhoto(rec.dayType), { cls: 'b-hero-img' }),
       h('span', { class: 'b-hero-scrim' }),
       h('div', { class: 'b-hero-text' },
         h('p', { class: 'b-kicker' }, h('i', { class: `b-dot c-${DAY_TYPES[rec.dayType]?.color || 'full'}` }), `${dateLine}, ${fmtTime(rec.date)}`),
-        h('h1', { class: 'b-display' }, dayTitle(rec.dayType)))),
+        h('h1', { class: 'b-display' }, dayTitle(rec.dayType, rec.variant)))),
     h('div', { class: 'b-body' },
       stats,
       prs.length > 0 && h('section', { class: 'b-sec' },
@@ -207,7 +207,7 @@ export function historyDetailView(wid) {
         h('div', { class: 'b-card b-fitrow' },
           h('div', { class: 'b-fit-dots', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map(v => h('i', { class: v <= rec.fit ? 'on' : '' }))),
           h('span', {}, `Оцінка ${rec.fit} з 5`)))));
-  return { title: dayTitle(rec.dayType), node, chrome: 'back', back: '#/progress/activity', className: 'b-view b-view-hero', onMount: el => wireHero(el, 220) };
+  return { title: dayTitle(rec.dayType, rec.variant), node, chrome: 'back', back: '#/progress/activity', className: 'b-view b-view-hero', onMount: el => wireHero(el, 220) };
 }
 
 // ---------- edit sheet: weights, reps, sets, notes ----------
@@ -239,7 +239,7 @@ export function editSheet(wid, focus) {
             const l = draft.exercises[i].sets; const prev = l[l.length - 1] || { w: '', r: '10' };
             l.push({ ...prev }); render();
           } }, icon('plus', 16), 'Додати підхід')),
-        h('textarea', { class: 'input b-edit-note', rows: 1, maxlength: NOTE_MAX, placeholder: 'Нотатка до вправи: побачиш її наступного разу', 'aria-label': `Нотатка: ${exLabel(x)}`,
+        h('textarea', { class: 'input b-edit-note', rows: 1, maxlength: EX_NOTE_MAX, placeholder: 'Нотатка до вправи: побачиш її наступного разу', 'aria-label': `Нотатка: ${exLabel(x)}`,
           oninput: e => { draft.exercises[i].note = e.target.value; } }, draft.exercises[i].note))),
       h('section', { class: 'b-edit-ex' },
         h('p', { class: 'b-edit-name' }, 'Нотатка до тренування'),
@@ -266,9 +266,19 @@ export function editSheet(wid, focus) {
     close();
     refresh();
   };
+  const del = async () => {
+    const ok = await confirmSheet({ title: 'Видалити це тренування?', text: 'Рекорди, обсяг і запам’ятані ваги перерахуються. Це не можна скасувати.', ok: 'Видалити', cancel: 'Залишити', danger: true });
+    if (!ok) return;
+    deleteRecord(s, wid); save();
+    track('workout_deleted', { wid });
+    close();
+    toast('Тренування видалено', { tone: 'success' });
+    go('#/progress/activity', { replace: true });
+  };
   close = sheet(h('div', { class: 'sheet-body b-editwrap' },
-    sheetHead('Змінити тренування', { sub: 'Ваги, повторення й нотатки', close: () => close() }),
+    sheetHead('Редагувати тренування', { sub: 'Ваги, повторення й нотатки', close: () => close() }),
     body, err,
-    button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' })), { label: 'Змінити тренування', detent: 'large', cls: 'b-sheetx' });
+    button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' }),
+    button('Видалити тренування', { variant: 'quiet', size: 'lg', cls: 'btn-danger-text b-full', onClick: del })), { label: 'Редагувати тренування', detent: 'large', cls: 'b-sheetx' });
   if (focus === 'note') requestAnimationFrame(() => document.getElementById('b-edit-wnote')?.focus());
 }

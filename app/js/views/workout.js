@@ -10,6 +10,7 @@ import { fmtKg, plural, clock } from '../core/format.js';
 import { haptic, animate, EASE, reduced } from '../core/motion.js';
 import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT } from '../data/labels.js';
 import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
+import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
 import { suggestWeight, startWeight, adjustAfterFeedback, lastSession, stepFor } from '../domain/suggest.js';
 import { ctxFor, quickSwap, pickExercise, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
 
@@ -321,6 +322,10 @@ export function exerciseView(i) {
         button('Скасувати тренування', { variant: 'quiet', size: 'lg', cls: 'btn-danger-text', onClick: () => { close(); cancelFlow(); } }))), { label: 'Пауза' });
   }
 
+  const prevNote = lastExerciseNote(s, x.id);
+  const prevNoteEl = prevNote && h('p', { class: 'ex-prevnote' }, icon('note', 14), prevNote.text);
+  const noteIn = h('input', { class: 'input ex-note-in', type: 'text', maxlength: EX_NOTE_MAX, value: x.note || '', placeholder: 'Нотатка до вправи', 'aria-label': 'Нотатка до вправи',
+    enterkeyhint: 'done', oninput: ev => { x.note = ev.target.value.slice(0, EX_NOTE_MAX); save(); } });
   const swappedLine = x.swappedFrom && h('p', { class: 'ex-swapped' }, `Замість ${exName(x.swappedFrom)}${x.swapReason ? ', ' + REASON_TEXT[x.swapReason] : ''}`);
   const node = h('div', { class: `live c-${fam}` },
     top,
@@ -329,7 +334,7 @@ export function exerciseView(i) {
         h('div', { class: 'ex-line' },
           h('h1', { class: 'ex-title display' }, exName(e)),
           h('p', { class: 'ex-muscle' }, h('span', { class: `chip chip-dot chip-${fam}` }, MUSCLE[x.muscle]), h('span', { class: 'ex-equip' }, equipText(e)))),
-        swappedLine),
+        swappedLine, prevNoteEl),
       x.skipped
         ? h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('skip', 18)), h('p', {}, 'Вправу пропущено. Вона збережеться в історії з позначкою «Пропущено».'))
         : h('section', { class: 'sets-card', 'aria-labelledby': 'sets-title' },
@@ -341,6 +346,7 @@ export function exerciseView(i) {
           fb,
           barWrap,
           painBtn),
+      !x.skipped && noteIn,
       h('div', { class: 'ex-chips' },
         h('button', { type: 'button', class: 'act-chip', onclick: () => document.getElementById('tech-sec')?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }) }, icon('play', 14), 'Техніка'),
         !x.skipped && h('button', { type: 'button', class: 'act-chip', 'aria-label': 'Швидка заміна', onclick: doQuickSwap }, icon('swap', 14), 'Замінити'),
