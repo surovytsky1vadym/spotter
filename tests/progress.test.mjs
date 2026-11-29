@@ -134,3 +134,21 @@ test('restDaySuggestion: low energy twice, or 4+ days in a row', () => {
   const three = { history: [26, 27, 28].map(d => rec(`2026-11-${d}T18:00`, [], { checkin: { energy: 4 } })) };
   assert.equal(restDaySuggestion(three, NOW), null);
 });
+
+import { achievements, newAchievements } from '../app/js/domain/progress.js';
+test('achievements: earned dates and new ones per record', () => {
+  const a = Object.fromEntries(achievements(S).map(x => [x.id, x]));
+  assert.equal(a.first.date, S.history[0].date);
+  assert.equal(a.s5.date, S.history[4].date);
+  assert.equal(a.s10.date, S.history[9].date);
+  assert.equal(a.s25.date, null);
+  assert.ok(a.first_pr.date);
+  assert.ok(a.streak4.date);
+  assert.ok(a.t10.date);
+  const none = { history: [] };
+  const first = rec(NOW, [ex('bench_press', 'chest', [[40, 10]])]);
+  assert.deepEqual(newAchievements(none, first).map(x => x.id), ['first']);
+  const fifth = { history: S.history.slice(0, 4) };
+  assert.ok(newAchievements(fifth, S.history[4]).some(x => x.id === 's5'));
+  assert.ok(!newAchievements(S, S.history[13]).some(x => x.id === 'first'));
+});

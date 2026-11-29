@@ -7,8 +7,9 @@ import { CONFIG } from '../core/config.js';
 import { plural, isStandalone, fmtKg } from '../core/format.js';
 import { splitById } from '../data/splits.js';
 import { EQUIPMENT, LOCATIONS, GOALS } from '../data/labels.js';
-import { totals, streak } from '../domain/progress.js';
-import { countUp } from '../ui/charts.js';
+import { totals, streak, achievements } from '../domain/progress.js';
+import { countUp, plateBadge } from '../ui/charts.js';
+import { fmtDate } from '../core/format.js';
 import { largeTitle } from './history.js';
 import { avatar } from '../ui/components.js';
 import { weekStrip, invite } from './settings.js';
@@ -26,6 +27,17 @@ function row({ ico, tint, title, value, href, onClick, sub }) {
   return h('button', { type: 'button', class: 'b-row b-row-btn', onclick: onClick }, kids);
 }
 const group = (title, rows) => h('section', { class: 'b-sec tight' }, title && h('h2', { class: 'b-h2 sm' }, title), h('div', { class: 'b-card b-list' }, rows));
+
+function achievementsSection(s) {
+  const list = achievements(s);
+  const got = list.filter(a => a.date).length;
+  return h('section', { class: 'b-sec tight' },
+    h('div', { class: 'b-sec-head' }, h('h2', { class: 'b-h2 sm' }, 'Досягнення'), h('span', { class: 'b-sec-hint' }, `${got} з ${list.length}`)),
+    h('ul', { class: 'b-card b-ach' }, list.map(a => h('li', { class: 'b-ach-item' + (a.date ? '' : ' off'), title: a.date ? '' : a.hint },
+      plateBadge(a, { size: 64 }),
+      h('span', { class: 'b-ach-title' }, a.title),
+      h('span', { class: 'b-ach-date' }, a.date ? fmtDate(a.date, { day: 'numeric', month: 'short' }) : 'Попереду')))));
+}
 
 export function profileView() {
   const s = load();
@@ -62,6 +74,7 @@ export function profileView() {
   const node = h('div', { class: 'b-page b-profile' },
     lt.node,
     head,
+    achievementsSection(s),
     group('Графік', [
       row({ ico: 'calendar', tint: 'n', title: 'Днів на тиждень', value: String(s.settings.days || '—'), href: '#/settings/days' }),
       row({ ico: 'rotate', tint: 'n', title: 'Спліт', value: sp?.name || 'Обери', href: '#/settings/split' }),

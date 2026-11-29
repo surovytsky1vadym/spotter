@@ -135,3 +135,21 @@
 }
 .b-loc-card > .choice-mark { position: absolute; top: var(--s3); right: var(--s3); }
 .b-theme > .choice-mark { margin-top: 2px; }
+
+/* achievements: plate badges */
+.b-ach { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s4) var(--s2); padding: var(--s5) var(--s4); }
+.b-ach-item { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
+.b-ach-title { font-size: var(--fs-12); font-weight: 650; line-height: 1.25; color: var(--text); }
+.b-ach-item.off .b-ach-title { color: var(--text-3); font-weight: 600; }
+.b-ach-date { font-size: var(--fs-12); color: var(--text-3); }
+.plate-badge { color: var(--text); overflow: visible; }
+.plate-badge.on { filter: drop-shadow(0 8px 14px rgba(255,90,31,.35)); }
+.pb-rim { stroke: rgba(255,255,255,.35); }
+.plate-badge:not(.on) .pb-rim { stroke: var(--line-2); stroke-dasharray: 3 4; }
+.pb-ring { stroke: rgba(0,0,0,.22); }
+.plate-badge:not(.on) .pb-ring { stroke: var(--line); }
+.pb-hub { stroke: rgba(0,0,0,.25); }
+.plate-badge:not(.on) .pb-hub { stroke: var(--line-2); }
+.pb-hole { fill: var(--surface); }
+.pb-label { font-family: var(--font-display); font-weight: 900; font-style: italic; fill: #fff; letter-spacing: -0.01em; }
+.plate-badge:not(.on) .pb-label { fill: var(--text-3); }

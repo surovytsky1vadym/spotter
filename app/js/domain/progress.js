@@ -235,3 +235,43 @@ export function lastSession(state, id) {
   const s = exerciseSeries(state, id);
   return s.length ? s[s.length - 1] : null;
 }
+
+// ---------- achievements ----------
+// Plate badges. Each def: id, title (UA), short label on the plate, test over the (sorted) history → date earned | null.
+export const ACHIEVEMENTS = [
+  { id: 'first', title: 'Перше тренування', plate: '1', hint: 'Збережи перше тренування',
+    test: recs => recs[0]?.date || null },
+  { id: 'first_pr', title: 'Перший рекорд', plate: 'PR', hint: 'Побий свою найкращу вагу у вправі',
+    test: recs => { for (let i = 1; i < recs.length; i++) if (newPRs({ history: recs.slice(0, i) }, recs[i]).length) return recs[i].date; return null; } },
+  { id: 's5', title: '5 тренувань', plate: '5', hint: 'Збережи 5 тренувань', test: recs => recs[4]?.date || null },
+  { id: 's10', title: '10 тренувань', plate: '10', hint: 'Збережи 10 тренувань', test: recs => recs[9]?.date || null },
+  { id: 's25', title: '25 тренувань', plate: '25', hint: 'Збережи 25 тренувань', test: recs => recs[24]?.date || null },
+  { id: 'streak4', title: '4 тижні поспіль', plate: '×4', hint: 'Тренуйся хоча б раз на тиждень 4 тижні поспіль',
+    test: recs => {
+      let run = 0, prev = null;
+      for (const r of recs) {
+        const w = weekStart(r.date).getTime();
+        if (w === prev) continue;
+        run = prev != null && w - prev <= 8 * 864e5 ? run + 1 : 1;
+        prev = w;
+        if (run >= 4) return r.date;
+      }
+      return null;
+    } },
+  { id: 't10', title: '10 тонн загалом', plate: '10т', hint: 'Підніми разом 10 000 кг',
+    test: recs => { let acc = 0; for (const r of recs) { acc += volume(r); if (acc >= 10000) return r.date; } return null; } },
+];
+
+// All achievements with earned date (or null), in definition order.
+export function achievements(state) {
+  const recs = history(state);
+  return ACHIEVEMENTS.map(({ test, ...a }) => ({ ...a, date: test(recs) }));
+}
+
+// Achievements unlocked by `record` (compared with history before it). For the Finish screen.
+export function newAchievements(state, record) {
+  if (!record) return [];
+  const before = history(state).filter(r => r.wid !== record.wid && new Date(r.date) <= new Date(record.date || Date.now()));
+  const after = [...before, { ...record, date: record.date || new Date().toISOString() }].sort((a, b) => new Date(a.date) - new Date(b.date));
+  return ACHIEVEMENTS.filter(a => !a.test(before) && a.test(after)).map(({ test, ...a }) => ({ ...a, date: record.date || new Date().toISOString() }));
+}

@@ -364,3 +364,27 @@ export function sparkline(values, { color = '#FF5A1F', width = 64, height = 24 }
     svg('path', { d: monotonePath(pts), fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linecap': 'round', class: 'spark-line' }),
     svg('circle', { cx: lx, cy: ly, r: 2.75, fill: color }));
 }
+
+// ---------- plate badge (achievements) ----------
+// A bumper plate seen face-on: rim highlight, raised inner ring, steel hub, label in display type.
+export function plateBadge(a, { size = 72 } = {}) {
+  const c = size / 2, r = c - 1;
+  const earned = !!a.date;
+  const id = uid('pb');
+  const defs = svg('defs', {},
+    svg('radialGradient', { id: `${id}f`, cx: '38%', cy: '32%', r: '75%' },
+      svg('stop', { offset: '0%', 'stop-color': earned ? '#FF9A5A' : 'currentColor', 'stop-opacity': earned ? 1 : 0.10 }),
+      svg('stop', { offset: '100%', 'stop-color': earned ? '#E0430D' : 'currentColor', 'stop-opacity': earned ? 1 : 0.06 })),
+    svg('linearGradient', { id: `${id}h`, x1: 0, y1: 0, x2: 0, y2: 1 },
+      svg('stop', { offset: '0%', 'stop-color': '#E9E9EC' }), svg('stop', { offset: '100%', 'stop-color': '#8E8E96' })));
+  const label = a.plate || '';
+  return svg('svg', { viewBox: `0 0 ${size} ${size}`, width: size, height: size, class: 'plate-badge' + (earned ? ' on' : ''), role: 'img',
+    'aria-label': `${a.title}: ${earned ? 'отримано' : 'ще попереду'}` },
+    defs,
+    svg('circle', { cx: c, cy: c, r, fill: `url(#${id}f)`, class: 'pb-body' }),
+    svg('circle', { cx: c, cy: c, r: r - 1.5, fill: 'none', class: 'pb-rim', 'stroke-width': 1.5 }),
+    svg('circle', { cx: c, cy: c, r: r * 0.72, fill: 'none', class: 'pb-ring', 'stroke-width': 1 }),
+    svg('circle', { cx: c, cy: c, r: r * 0.2, fill: earned ? `url(#${id}h)` : 'none', class: 'pb-hub', 'stroke-width': 1 }),
+    svg('circle', { cx: c, cy: c, r: r * 0.08, class: 'pb-hole' }),
+    svg('text', { x: c, y: c - r * 0.47, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: 'pb-label', 'font-size': size * (label.length > 2 ? 0.17 : 0.2) }, label));
+}
