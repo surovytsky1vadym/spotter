@@ -43,3 +43,14 @@ test('cool-down is 2-3 minutes of stretches by region', () => {
   assert.ok(coolDown('legs').moves.some(m => /литок|стегна/.test(m.name)));
   assert.equal(coolDown('full').minutes, 3);
 });
+
+test('cool-down tops up to 3 moves, reports spared areas, minutes match the move count', () => {
+  const c = coolDown('legs', ['knee', 'lower_back', 'hip']);
+  assert.ok(c.moves.length >= 3);
+  assert.deepEqual([...c.spared].sort(), ['hip', 'knee', 'lower_back']);
+  assert.deepEqual(coolDown('push', ['knee']).spared, []);
+  for (const d of Object.keys(DAY_TYPES)) {
+    const x = coolDown(d, []);
+    assert.equal(x.minutes, x.moves.length >= 4 ? 3 : 2);
+  }
+});

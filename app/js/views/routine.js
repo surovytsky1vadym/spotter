@@ -6,12 +6,12 @@ import { AREAS } from '../data/labels.js';
 
 const area = id => (AREAS.find(a => a.id === id)?.label || id).toLowerCase();
 
-// state: null | 'done' | 'skipped'. onState(next) persists it. Labels: { title, done, skipped, ok }.
+// state: null | 'done' | 'skipped'. onState(next) persists it. Options: title, ok, hint, doneText, skippedText.
 export function routineCard({ moves, minutes, spared = [], state, onState, title, ok = 'Зроблено', hint = 'без важких ваг', doneText, skippedText }) {
   let cur = state || null, open = false;
   const host = h('section', { class: 'rt-card' });
   const paint = () => {
-    host.className = 'rt-card' + (cur ? ' settled' : '') + (open ? ' open' : '');
+    host.className = 'rt-card' + (cur ? ' settled ' + cur : '') + (open ? ' open' : '');
     const sub = cur === 'done' ? doneText : cur === 'skipped' ? skippedText : `${moves.length} ${moves.length === 1 ? 'рух' : moves.length < 5 ? 'рухи' : 'рухів'}, ${hint}`;
     const head = h('button', { type: 'button', class: 'rt-head', 'aria-expanded': String(open), onclick: () => { open = !open; paint(); } },
       h('span', { class: 'rt-ic' }, icon(cur === 'done' ? 'check' : 'timer', 18, cur === 'done' ? { stroke: 2.6 } : {})),

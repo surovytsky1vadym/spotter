@@ -1,14 +1,14 @@
 // Quiz → split picker → "Building your plan" → plan reveal.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { cover, button, fieldError, chip, weekStrip, avatar, WEEKDAYS, WEEK_PATTERN } from '../ui/components.js';
+import { cover, button, genderPick, fieldError, chip, weekStrip, avatar, WEEKDAYS, WEEK_PATTERN } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track, flush } from '../core/events.js';
 import { plural, pl } from '../core/format.js';
 import { haptic, stagger, animate, EASE, reduced } from '../core/motion.js';
 import { plateLoader } from '../ui/components.js';
-import { GOALS, LEVELS, LOCATIONS, AREAS, GENDERS, EQUIPMENT, defaultEquipment } from '../data/labels.js';
+import { GOALS, LEVELS, LOCATIONS, AREAS, EQUIPMENT, defaultEquipment } from '../data/labels.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
 import { ctxFor, adaptationLines } from '../core/session.js';
@@ -187,20 +187,6 @@ function injuriesStep(err) {
     footer: nextBtn(6, () => quiz.injuries.length || quiz._noneTapped, 'Обери зони або «Нічого не турбує»') });
 }
 
-// Optional, never required: no pick = «Не вказувати». Display only, it does not change the plan.
-export function genderPick({ value = quiz.gender, onPick = id => { quiz.gender = id; keep(); } } = {}) {
-  let cur = value || null;
-  const btns = GENDERS.map(g => {
-    const b = h('button', { class: 'gender-opt', type: 'button', role: 'radio', 'aria-checked': String((g.id || null) === cur), onclick: () => {
-      cur = g.id; onPick(g.id); haptic(6);
-      btns.forEach(x => x.setAttribute('aria-checked', String(x === b)));
-    } }, g.label);
-    return b;
-  });
-  return h('div', { class: 'gender-pick' }, h('p', { class: 'kicker', id: 'gender-label' }, 'Стать (необов’язково)'),
-    h('div', { class: 'gender-row', role: 'radiogroup', 'aria-labelledby': 'gender-label' }, btns));
-}
-
 function nickStep() {
   const btn = button(quiz.nick.trim() ? 'Далі' : 'Пропустити', { size: 'lg', cls: 'q-next', onClick: () => next(7) });
   const input = h('input', { class: 'input input-hero', id: 'nick', name: 'nickname', autocomplete: 'nickname', maxlength: 24, spellcheck: 'false',
@@ -211,7 +197,7 @@ function nickStep() {
     } });
   const av = avatar(quiz.nick, { size: 'lg', cls: 'q-avatar' });
   return shell(7, { title: 'Як до тебе звертатися?', sub: 'Ім’я або нікнейм. Його бачить лише команда, разом з анонімним кодом.',
-    content: [h('form', { class: 'nick-form', onsubmit: e => { e.preventDefault(); next(7); } }, av, input), genderPick()], footer: btn });
+    content: [h('form', { class: 'nick-form', onsubmit: e => { e.preventDefault(); next(7); } }, av, input), genderPick({ value: quiz.gender, onPick: id => { quiz.gender = id; keep(); } })], footer: btn });
 }
 
 // Week strip for a split: training days coloured by day type.

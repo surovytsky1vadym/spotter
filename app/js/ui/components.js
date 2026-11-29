@@ -3,7 +3,7 @@ import { h, svg } from './dom.js';
 import { icon } from './icons.js';
 import { registerSheet } from '../core/router.js';
 import { animate, EASE, reduced, haptic } from '../core/motion.js';
-import { FAMILY_COLOR, MUSCLE_FAMILY } from '../data/labels.js';
+import { FAMILY_COLOR, MUSCLE_FAMILY, GENDERS } from '../data/labels.js';
 import { PHOTOS, dayPhoto, focusOf } from '../data/photos.js';
 import { muscleTile as bmTile } from './bodymap.js';
 import { DAY_TYPES } from '../data/splits.js';
@@ -405,3 +405,17 @@ export function avatar(nick, { size = 'md', onClick, cls = '' } = {}) {
 export const fieldError = (id, text) => h('p', { class: 'field-error', id, role: 'alert' }, text || '');
 
 export { reduced };
+
+// Optional, never required: no pick = «Не вказувати». Display only, it does not change the plan.
+export function genderPick({ value, onPick }) {
+  let cur = value || null;
+  const btns = GENDERS.map(g => {
+    const b = h('button', { class: 'gender-opt', type: 'button', role: 'radio', 'aria-checked': String((g.id || null) === cur), onclick: () => {
+      cur = g.id; onPick(g.id); haptic(6);
+      btns.forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    } }, g.label);
+    return b;
+  });
+  return h('div', { class: 'gender-pick' }, h('p', { class: 'kicker', id: 'gender-label' }, 'Стать (необов’язково)'),
+    h('div', { class: 'gender-row', role: 'radiogroup', 'aria-labelledby': 'gender-label' }, btns));
+}

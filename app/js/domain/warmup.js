@@ -50,6 +50,10 @@ export function generalWarmup(dayType, injuries = []) {
 
 export function coolDown(dayType, injuries = []) {
   const r = regionOf(dayType), hurt = new Set(injuries);
-  const moves = safe(COOL[r], hurt).slice(0, 4);
-  return { minutes: 3, moves: moves.map(({ name, dose }) => ({ name, dose })) };
+  const own = safe(COOL[r], hurt).slice(0, 4);
+  // Top up from the other regions' safe stretches so the block never drops below 3 moves.
+  const extra = safe([...COOL.upper, ...COOL.lower], hurt).filter(m => !own.some(o => o.name === m.name));
+  const moves = own.length >= 3 ? own : [...own, ...extra].slice(0, 3);
+  const spared = [...hurt].filter(a => COOL[r].some(m => m.loads.includes(a)));
+  return { minutes: moves.length >= 4 ? 3 : 2, moves: moves.map(({ name, dose }) => ({ name, dose })), spared };
 }

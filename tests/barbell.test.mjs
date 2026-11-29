@@ -157,3 +157,22 @@ test('warm-ups on every muscle opener still never count as volume, sets or PRs',
   assert.equal(volume(rec), rec.exercises.reduce((a, e) => a + e.sets.reduce((b, s) => b + s.w * s.r, 0), 0));
   assert.ok(prs(load()).every(p => !p.weight || p.weight.w === 40));
 });
+
+test('syncWarmups trims auto rows when the ramp shrinks, keeps manual and ticked ones', () => {
+  const a = [slot('squat', '100')];
+  syncWarmups(a);
+  assert.equal(a[0].warm.length, 2);
+  a[0].log[0].w = '8'; syncWarmups(a);
+  assert.equal(a[0].warm, undefined);                                       // 8 kg: no ramp at all
+  const b = [slot('squat', '100')];
+  syncWarmups(b); b[0].warm.push({ w: '90', r: '3', done: false, auto: true });
+  assert.equal(b[0].warm.length, 3);
+  syncWarmups(b);
+  assert.equal(b[0].warm.length, warmupRamp(100).length);                   // 3 auto rows -> 2-step ramp trims the extra one
+  const c = [slot('squat', '100')];
+  syncWarmups(c); c[0].warm[1].auto = false; c[0].log[0].w = '8'; syncWarmups(c);
+  assert.deepEqual(c[0].warm.map(r => r.auto), [false]);                    // manual row survives, auto row goes
+  const d = [slot('squat', '100')];
+  syncWarmups(d); d[0].warm[1].done = true; d[0].log[0].w = '8'; syncWarmups(d);
+  assert.equal(d[0].warm.length, 1);                                        // ticked row survives
+});

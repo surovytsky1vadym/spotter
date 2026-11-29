@@ -8,12 +8,11 @@ import { applyTheme } from '../core/theme.js';
 import { CONFIG } from '../core/config.js';
 import { plural, isStandalone } from '../core/format.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel } from '../data/splits.js';
-import { genderPick } from './quiz.js';
 import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
 import { clearSub } from '../domain/swapmemory.js';
-import { weekStrip, navHeader, wireHeader, toast, confirmSheet, button, sheet, sheetHead } from '../ui/components.js';
+import { weekStrip, genderPick, navHeader, wireHeader, toast, confirmSheet, button, sheet, sheetHead } from '../ui/components.js';
 import { exTile } from './library.js';
 import { splitCard } from './quiz.js';
 
@@ -138,7 +137,7 @@ function locationSection(s) {
 // ---------- gender (optional, display only) ----------
 function genderSection(s) {
   return screen('gender', [
-    genderPick({ value: s.profile.gender, onPick: id => { const cur = s.profile.gender || null; s.profile.gender = id; save(); changed('gender', cur, id); toast('Збережено', { tone: 'success' }); } }),
+    genderPick({ value: s.profile.gender, onPick: id => { s.profile.gender = id; save(); toast('Збережено', { tone: 'success' }); } }),
     h('p', { class: 'b-help' }, 'Необов’язково. Показується лише в профілі, план від цього не змінюється.'),
   ], { sub: 'Необов’язково' });
 }

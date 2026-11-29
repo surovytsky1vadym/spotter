@@ -86,9 +86,11 @@ export function reset() {
   return cache;
 }
 
-// Snapshot for server backup: everything except the outgoing queue and the secret
+// Snapshot for server backup: everything except the outgoing queue, the secret and profile.gender
 // (the server keeps only its SHA-256; restore() re-attaches the secret the user typed).
 export function snapshot() {
   const { queue, secret, ...rest } = cache;
+  // Gender is optional, display-only and stays on this device: never part of the backup.
+  if (rest.profile) { const { gender, ...profile } = rest.profile; rest.profile = profile; }
   return rest;
 }

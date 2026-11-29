@@ -92,7 +92,7 @@ export function finishView(wid) {
       remembered.length > 0 && h('section', { class: 'sect' }, h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Запам’ятали на наступний раз')),
         h('ul', { class: 'card card-list mem-list' }, remembered.map(x => h('li', {}, h('span', { class: 'mem-ic' }, icon('rotate', 16)), h('span', { class: 'min0 grow ellip' }, exName(x.id) || x.name),
           h('span', { class: 'num mem-w' }, `${fmtKg(x.sets[x.sets.length - 1].w)} кг`))))),
-      routineCard({ title: 'Заминка', minutes: cd.minutes, moves: cd.moves, state: rec.coolDown, hint: 'спокійна розтяжка', ok: 'Зроблено', doneText: 'Зроблено. Гарна робота', skippedText: 'Пропущено',
+      routineCard({ title: 'Заминка', minutes: cd.minutes, moves: cd.moves, spared: cd.spared, state: rec.coolDown, hint: 'спокійна розтяжка', ok: 'Зроблено', doneText: 'Зроблено. Гарна робота', skippedText: 'Пропущено',
         onState: v => { rec.coolDown = v; save(); } }),
       h('section', { class: 'card rate-card' },
         h('h2', { class: 'card-title', id: 'wnote-label' }, 'Нотатка до тренування'),

@@ -83,7 +83,11 @@ export function syncWarmups(exercises, fallback = () => null) {
     const ref = num(x.log[0]?.w) ?? num(x.prefill) ?? fallback(x);
     const ramp = warmupFor(x.id, ref);
     if (!x.warm) x.warm = ramp.map(r => ({ w: String(r.w), r: String(r.r), done: false, auto: true }));
-    else ramp.forEach((r, m) => { const row = x.warm[m]; if (row && row.auto && !row.done) row.w = String(r.w); });
+    else {
+      ramp.forEach((r, m) => { const row = x.warm[m]; if (row && row.auto && !row.done) row.w = String(r.w); });
+      // The ramp shrank (lighter working weight): drop leftover auto rows past it; manual and ticked rows stay.
+      x.warm = x.warm.filter((row, m) => m < ramp.length || !row.auto || row.done);
+    }
     if (!x.warm.length) delete x.warm;
   });
   return firstCompoundIndex(exercises);

@@ -174,7 +174,7 @@ export function historyDetailView(wid) {
     heroBar(dayTitle(rec.dayType, rec.variant), '#/progress/activity', h('button', { type: 'button', class: 'b-editbtn', onclick: () => editSheet(rec.wid) }, 'Редагувати')),
     h('header', { class: 'b-hero' },
       photo(dayPhoto(rec.dayType), { cls: 'b-hero-img' }),
-      h('span', { class: 'b-hero-scrim' }),
+      h('span', { class: 'b-hero-scrim fade' }),
       h('div', { class: 'b-hero-text' },
         h('p', { class: 'b-kicker' }, h('i', { class: `b-dot c-${DAY_TYPES[rec.dayType]?.color || 'full'}` }), `${dateLine}, ${fmtTime(rec.date)}`),
         h('h1', { class: 'b-display' }, dayTitle(rec.dayType, rec.variant)))),

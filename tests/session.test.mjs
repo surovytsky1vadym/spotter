@@ -6,7 +6,7 @@ const store = {};
 globalThis.addEventListener = () => {};
 globalThis.document = { addEventListener() {}, visibilityState: 'visible' };
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
-const { load, save, replace, fresh } = await import('../app/js/core/state.js');
+const { load, save, replace, fresh, snapshot } = await import('../app/js/core/state.js');
 const session = await import('../app/js/core/session.js');
 const { splitById, SPLITS } = await import('../app/js/data/splits.js');
 
@@ -41,4 +41,13 @@ test('variantFor gives the A/B index per day type; single-occurrence types are 0
     }
     assert.equal(session.variantFor(session.nextDayType()), session.nextVariant());
   }
+});
+
+test('backup snapshot never carries profile.gender (it stays on the device)', () => {
+  const s = load();
+  s.profile = { goal: 'muscle', level: 'beginner', location: 'gym', days: 3, injuries: [], equipment: [], gender: 'female' };
+  save();
+  const snap = snapshot();
+  assert.ok(snap.profile && !('gender' in snap.profile));
+  assert.equal(load().profile.gender, 'female');
 });
