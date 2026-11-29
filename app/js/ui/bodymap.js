@@ -136,3 +136,37 @@ export function bodyMap({ heat = {}, view = 'front', size = 280, toggle = false,
 export function heatLegend(lo = 'Відновлено', hi = 'Втома') {
   return h('div', { class: 'bm-legend', 'aria-hidden': 'true' }, h('span', {}, lo), h('i', { class: 'bm-ramp' }), h('span', {}, hi));
 }
+
+// Injury picker: front + back figure with tappable joint hotspots. Area ids match AREAS (knee, lower_back, ...).
+// Left/right are one area (mirrored). The visible list of checkboxes in the quiz stays as the accessible fallback.
+const INJURY_SPOTS = {
+  front: [['neck', 100, 56, 14], ['shoulder', 52, 92, 17, true], ['elbow', 45, 152, 15, true], ['wrist', 40, 206, 14, true], ['hip', 74, 206, 16, true], ['knee', 74, 296, 17, true]],
+  back: [['neck', 100, 56, 14], ['shoulder', 52, 92, 17, true], ['elbow', 45, 152, 15, true], ['lower_back', 100, 172, 22], ['hip', 74, 214, 16, true], ['knee', 74, 296, 17, true]],
+};
+export function injuryMap({ selected = [], size = 320, onToggle } = {}) {
+  const wrap = h('div', { class: 'bm bm-inj' });
+  const stage = h('div', { class: 'bm-stage' });
+  const spots = [];
+  for (const view of ['front', 'back']) {
+    const fig = figure(view, {}, size, false, null, true);
+    const g = svg('g', { class: 'inj-spots' });
+    for (const [id, x, y, r, mirror] of INJURY_SPOTS[view]) {
+      for (const cx of mirror ? [x, 200 - x] : [x]) {
+        const c = svg('g', { class: 'inj-spot', 'data-a': id, transform: `translate(${cx} ${y})` },
+          svg('circle', { class: 'inj-hit', r: r + 4 }), svg('circle', { class: 'inj-halo', r }), svg('circle', { class: 'inj-dot', r: 4.5 }));
+        g.append(c); spots.push(c);
+      }
+    }
+    fig.append(g);
+    stage.append(fig);
+  }
+  const paint = sel => spots.forEach(c => c.classList.toggle('on', sel.includes(c.getAttribute('data-a'))));
+  stage.addEventListener('click', e => {
+    const p = e.target.closest && e.target.closest('[data-a]');
+    if (p) onToggle?.(p.getAttribute('data-a'));
+  });
+  paint(selected);
+  wrap.append(stage);
+  wrap.paint = paint;
+  return wrap;
+}

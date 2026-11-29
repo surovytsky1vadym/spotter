@@ -13,6 +13,7 @@ import { SPLITS, DAY_TYPES, splitById, splitFits } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
 import { ctxFor, adaptationLines } from '../core/session.js';
 import { muscleTile } from '../ui/components.js';
+import { injuryMap } from '../ui/bodymap.js';
 
 // Quiz answers survive a reload (sessionStorage), so a refresh mid-quiz never yields a plan without a goal.
 const QUIZ_KEY = 'spotter.quiz';
@@ -163,8 +164,15 @@ function injuriesStep(err) {
         keep(); haptic(6); refresh();
       } }, h('span', { class: 'area-dot', 'aria-hidden': 'true' }), a.label);
     }));
+  const map = injuryMap({ selected: quiz.injuries, size: 320, onToggle: id => {
+    quiz._noneTapped = false; quizError = null;
+    quiz.injuries = quiz.injuries.includes(id) ? quiz.injuries.filter(x => x !== id) : [...quiz.injuries, id];
+    keep(); haptic(6); refresh();
+  } });
   return shell(6, { title: 'Що треба берегти?', sub: 'Вправи з вільною вагою, які навантажують ці зони, не потраплять у план. Тренажери залишаться.', err,
-    content: h('div', { class: 'stack-lg' }, none, h('div', { class: 'stack' }, h('p', { class: 'kicker' }, 'Або обери зони'), chips)),
+    content: h('div', { class: 'stack-lg' }, none,
+      h('div', { class: 'stack' }, h('p', { class: 'kicker' }, 'Торкнись зон на тілі'), map, h('p', { class: 'inj-cap' }, 'Ліва й права сторона разом')),
+      h('div', { class: 'stack' }, h('p', { class: 'kicker' }, 'Або обери зі списку'), chips)),
     footer: nextBtn(6, () => quiz.injuries.length || quiz._noneTapped, 'Обери зони або «Нічого не турбує»') });
 }
 

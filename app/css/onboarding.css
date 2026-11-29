@@ -174,3 +174,16 @@
 
 .reveal-echo { font-size: var(--fs-15); font-weight: 700; color: var(--accent-text); }
 .reveal-adapt { list-style: none; margin: 0; padding: 0 var(--gutter); display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-13); font-weight: 600; color: var(--text-2); }
+
+/* Injury body map (quiz step 6) */
+.bm-inj { margin: 0 auto; }
+.bm-inj .bm-svg { overflow: visible; }
+.inj-spot { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.inj-hit { fill: transparent; }
+.inj-halo { fill: color-mix(in srgb, var(--text) 8%, transparent); stroke: color-mix(in srgb, var(--text) 38%, transparent); stroke-width: 1.2; stroke-dasharray: 3 3; transition: fill .2s, stroke .2s; }
+.inj-dot { fill: color-mix(in srgb, var(--text) 55%, transparent); transition: fill .2s; }
+.inj-spot.on .inj-halo { fill: color-mix(in srgb, var(--danger) 38%, transparent); stroke: var(--danger); stroke-dasharray: none; stroke-width: 2; }
+.inj-spot.on .inj-dot { fill: var(--danger); }
+.inj-spot:active .inj-halo { fill: color-mix(in srgb, var(--danger) 25%, transparent); }
+.inj-cap { text-align: center; color: var(--text-3); font-size: var(--fs-13); margin: 0; }
+@media (prefers-reduced-motion: reduce) { .inj-halo, .inj-dot { transition: none; } }
