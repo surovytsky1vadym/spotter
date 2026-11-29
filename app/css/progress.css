@@ -40,7 +40,7 @@
 .b-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--fam, var(--accent)); flex: none; }
 .b-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .b-photo-missing { display: none; }
-.b-hero-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.35) 60%, rgba(0,0,0,.86) 100%); }
+.b-hero-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,0) 28%, rgba(10,10,11,.3) 52%, rgba(10,10,11,.78) 78%, var(--bg) 100%); }
 
 /* tags & chips */
 .b-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font-size: var(--fs-12); font-weight: 700; white-space: nowrap; background: var(--surface-3); color: var(--text-2); }
@@ -239,7 +239,8 @@
 /* ---------- workout detail ---------- */
 .view.b-view-hero { padding-top: 0; }
 .b-page > .b-herobar { position: sticky; top: 0; margin: 0 0 calc(-52px - var(--safe-t)); z-index: 20; color: #fff; }
-.b-herobar .nav-back { color: #fff; background: rgba(0,0,0,.34); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); width: 40px; height: 40px; margin-left: 2px; transition: background-color .2s, color .2s; }
+.b-herobar { padding-left: 0; padding-right: 0; } /* back button sits on the content inset, not floating inside the bar */
+.b-herobar .nav-back { color: #fff; background: rgba(0,0,0,.34); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); width: 40px; height: 40px; margin-left: 0; transition: background-color .2s, color .2s; }
 .b-herobar .nav-title { opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .3s var(--ease-out); }
 .b-herobar.solid { color: var(--text); }
 .b-herobar.solid .nav-title { opacity: 1; transform: none; }
@@ -321,7 +322,8 @@
 .b-act-cover-text .b-dot { width: 10px; height: 10px; margin-bottom: 4px; }
 
 /* ---- Edit saved workout (sheet) + notes ---- */
-.b-editbtn { height: 36px; padding: 0 14px; border-radius: 999px; font-size: var(--fs-15, 15px); font-weight: 650; color: var(--accent); background: var(--surface-2); }
+.b-editbtn { height: 34px; padding: 0 14px; border-radius: 999px; font-size: var(--fs-13); font-weight: 600; color: rgba(255,255,255,.82); background: rgba(255,255,255,.12); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14); }
+.b-herobar.solid .b-editbtn { color: var(--text-2); }
 .b-editwrap { display: flex; flex-direction: column; gap: var(--s3); }
 .b-edit { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
 .b-edit-ex { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
@@ -342,3 +344,4 @@
 .b-notecard.empty { color: var(--text-2); }
 .b-notecard .grow, .b-notecard span { flex: 1; }
 .b-settings .large-title { padding-top: var(--s3); }
+.b-prcards > .b-row { padding: var(--s4); }
