@@ -45,6 +45,20 @@ jobs:
           done
           printf '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Spotter A4 docs</title><style>body{font:16px/1.55 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:16px}@media(prefers-color-scheme:dark){body{background:#111;color:#eee}a{color:#8ab4ff}}</style><h1>Spotter: A4 course demo</h1><p><a href=../>Open the A4 demo app</a> (frozen at tag v1-baseline, stories S1 to S6)</p><ul><li><a href=spec-1page.html>1-page spec</a><li><a href=test-results.html>Acceptance test results (22 ACs)</a><li><a href=tester-guide.html>Tester guide</a></ul>' > app/a4/docs/index.html
           rm -rf a4-src
+      - name: Check out the tester version (tag tester-2026-11-29, state after Batch 2)
+        uses: actions/checkout@v4
+        with:
+          ref: tester-2026-11-29
+          path: test-src
+      - name: Publish the tester version at /test/ with its own service-worker cache name
+        run: |
+          mkdir -p app/test
+          cp -R test-src/app/. app/test/
+          sed -i -E "s/const VERSION = '[^']*'/const VERSION = 'spotter-test-v1'/" app/test/sw.js
+          # the tester SW only ever deletes its own old caches, never the other versions'
+          sed -i -E "s/keys\.filter\(k => k !== VERSION\)/keys.filter(k => k !== VERSION \&\& k.startsWith('spotter-test-'))/" app/test/sw.js
+          grep -q "spotter-test-v1" app/test/sw.js && grep -q "startsWith('spotter-test-')" app/test/sw.js
+          rm -rf test-src
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
