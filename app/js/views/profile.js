@@ -83,6 +83,7 @@ export function profileView() {
     group('Тренування', [
       row({ ico: 'dumbbell', tint: 'n', title: 'Обладнання', value: eq.length === EQUIPMENT.length ? 'Усе' : eq.length ? `${eq.length} з ${EQUIPMENT.length}` : 'Немає', href: '#/settings/equipment' }),
       row({ ico: 'location', tint: 'n', title: 'Де тренуєшся', value: loc?.label || '—', href: '#/settings/location' }),
+      row({ ico: 'profile', tint: 'n', title: 'Стать', value: { male: 'Чоловіча', female: 'Жіноча' }[s.profile?.gender] || 'Не вказано', href: '#/settings/gender' }),
       row({ ico: 'timer', tint: 'n', title: 'Пауза між підходами', value: `${s.settings.restSec || 90} с`, href: '#/settings/rest' }),
       row({ ico: 'thumbDown', tint: 'n', title: 'Прибрані вправи', value: removed ? String(removed) : 'Немає', href: '#/settings/removed' }),
       row({ ico: 'swap', tint: 'n', title: 'Постійні заміни', value: Object.keys(s.subs || {}).length ? String(Object.keys(s.subs).length) : 'Немає', href: '#/settings/subs' }),

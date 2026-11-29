@@ -45,6 +45,10 @@ export const LOCATIONS = [
   { id: 'home', label: 'Вдома', hint: 'Гантелі та власна вага', photo: 'loc_home' },
   { id: 'both', label: 'І там, і там', hint: 'Спитаю перед кожним тренуванням', photo: 'loc_both' },
 ];
+// Optional profile question; display only, never changes the plan.
+export const GENDERS = [
+  { id: 'male', label: 'Чоловіча' }, { id: 'female', label: 'Жіноча' }, { id: null, label: 'Не вказувати' },
+];
 export const AREAS = [
   { id: 'knee', label: 'Коліна' }, { id: 'lower_back', label: 'Поперек' }, { id: 'shoulder', label: 'Плечі' },
   { id: 'elbow', label: 'Лікті' }, { id: 'wrist', label: 'Зап’ястя' }, { id: 'neck', label: 'Шия' }, { id: 'hip', label: 'Кульшові суглоби' },

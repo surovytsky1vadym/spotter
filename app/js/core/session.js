@@ -244,6 +244,6 @@ export function sanitize(st, DAY_TYPES) {
   out.active = null;
   out.nick = typeof st.nick === 'string' ? st.nick.slice(0, 24) : '';
   const p = obj(st.profile);
-  out.profile = p.goal && p.level && p.location ? { ...p, injuries: Array.isArray(p.injuries) ? p.injuries : [] } : null;
+  out.profile = p.goal && p.level && p.location ? { ...p, injuries: Array.isArray(p.injuries) ? p.injuries : [], gender: p.gender === 'male' || p.gender === 'female' ? p.gender : null } : null;
   return out;
 }

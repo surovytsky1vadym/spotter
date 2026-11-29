@@ -8,7 +8,7 @@ import { track, flush } from '../core/events.js';
 import { plural, pl } from '../core/format.js';
 import { haptic, stagger, animate, EASE, reduced } from '../core/motion.js';
 import { plateLoader } from '../ui/components.js';
-import { GOALS, LEVELS, LOCATIONS, AREAS, EQUIPMENT, defaultEquipment } from '../data/labels.js';
+import { GOALS, LEVELS, LOCATIONS, AREAS, GENDERS, EQUIPMENT, defaultEquipment } from '../data/labels.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
 import { ctxFor, adaptationLines } from '../core/session.js';
@@ -17,7 +17,7 @@ import { injuryMap } from '../ui/bodymap.js';
 
 // Quiz answers survive a reload (sessionStorage), so a refresh mid-quiz never yields a plan without a goal.
 const QUIZ_KEY = 'spotter.quiz';
-const blank = () => ({ goal: null, level: null, location: null, equipment: null, days: null, injuries: [], nick: '', split: null, _noneTapped: false });
+const blank = () => ({ goal: null, level: null, location: null, equipment: null, days: null, injuries: [], nick: '', gender: null, split: null, _noneTapped: false });
 const quiz = blank();
 try { Object.assign(quiz, JSON.parse(sessionStorage.getItem(QUIZ_KEY) || '{}')); } catch {}
 const keep = () => { try { sessionStorage.setItem(QUIZ_KEY, JSON.stringify(quiz)); } catch {} };
@@ -187,6 +187,20 @@ function injuriesStep(err) {
     footer: nextBtn(6, () => quiz.injuries.length || quiz._noneTapped, 'Обери зони або «Нічого не турбує»') });
 }
 
+// Optional, never required: no pick = «Не вказувати». Display only, it does not change the plan.
+export function genderPick({ value = quiz.gender, onPick = id => { quiz.gender = id; keep(); } } = {}) {
+  let cur = value || null;
+  const btns = GENDERS.map(g => {
+    const b = h('button', { class: 'gender-opt', type: 'button', role: 'radio', 'aria-checked': String((g.id || null) === cur), onclick: () => {
+      cur = g.id; onPick(g.id); haptic(6);
+      btns.forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    } }, g.label);
+    return b;
+  });
+  return h('div', { class: 'gender-pick' }, h('p', { class: 'kicker', id: 'gender-label' }, 'Стать (необов’язково)'),
+    h('div', { class: 'gender-row', role: 'radiogroup', 'aria-labelledby': 'gender-label' }, btns));
+}
+
 function nickStep() {
   const btn = button(quiz.nick.trim() ? 'Далі' : 'Пропустити', { size: 'lg', cls: 'q-next', onClick: () => next(7) });
   const input = h('input', { class: 'input input-hero', id: 'nick', name: 'nickname', autocomplete: 'nickname', maxlength: 24, spellcheck: 'false',
@@ -197,7 +211,7 @@ function nickStep() {
     } });
   const av = avatar(quiz.nick, { size: 'lg', cls: 'q-avatar' });
   return shell(7, { title: 'Як до тебе звертатися?', sub: 'Ім’я або нікнейм. Його бачить лише команда, разом з анонімним кодом.',
-    content: h('form', { class: 'nick-form', onsubmit: e => { e.preventDefault(); next(7); } }, av, input), footer: btn });
+    content: [h('form', { class: 'nick-form', onsubmit: e => { e.preventDefault(); next(7); } }, av, input), genderPick()], footer: btn });
 }
 
 // Week strip for a split: training days coloured by day type.
@@ -234,7 +248,7 @@ function splitStep(err) {
     const s = load();
     const sp = splitById(quiz.split);
     const equipment = Array.isArray(quiz.equipment) ? quiz.equipment : defaultEquipment(quiz.location);
-    s.profile = { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], equipment };
+    s.profile = { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], equipment, gender: quiz.gender === 'male' || quiz.gender === 'female' ? quiz.gender : null };
     s.nick = quiz.nick.trim().slice(0, 24);
     s.settings = { ...s.settings, days: quiz.days, split: sp.id, location: quiz.location };
     s.rotation = 0;
@@ -319,6 +333,7 @@ export function revealView() {
         h('h1', { class: 'display reveal-h1' }, splitLabel(sp)),
         echo && h('p', { class: 'reveal-echo' }, echo),
         h('p', { class: 'lead' }, `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень, по 4 підходи. Перед кожним спитаємо про сон і енергію.`)),
+      h('p', { class: 'health-note' }, icon('info', 18), h('span', {}, 'Spotter не замінює лікаря. Якщо маєш травми чи хронічні захворювання, порадься з фахівцем.')),
       removed.length > 0 && h('ul', { class: 'reveal-adapt' }, removed.map(n => h('li', {}, n))),
       rail),
     footer: button('До першого тренування', { size: 'lg', onClick: () => go('#/home', { dir: 'fade', replace: true }) }),

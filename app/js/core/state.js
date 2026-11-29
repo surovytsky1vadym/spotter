@@ -10,13 +10,13 @@ export function randomCode(n) {
 }
 
 export const fresh = () => ({
-  v: 2,
+  v: 3,
   uid: 'SP-' + randomCode(4),
   secret: randomCode(8),
   createdAt: new Date().toISOString(),
   nick: '',
   ref: null,
-  profile: null,        // quiz answers: { goal, level, location, days, injuries, equipment }
+  profile: null,        // quiz answers: { goal, level, location, days, injuries, equipment, gender }
   settings: { days: null, split: null, restSec: 90, location: null },
   rotation: 0,          // index into the split's day list
   painful: {},          // exId -> ISO date it was tagged painful (skipped in future plans)
@@ -34,9 +34,9 @@ export const fresh = () => ({
 
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
-// v1 → v2: equipment, rest timer, training location, prefs. Idempotent.
+// v1 → v2: equipment, rest timer, training location, prefs. v2 → v3: optional profile.gender (null = not given). Idempotent.
 export function migrate(st) {
-  st.v = 2;
+  st.v = 3;
   st.settings = { days: null, split: null, restSec: 90, location: null, ...obj(st.settings) };
   if (!REST_OPTIONS.includes(st.settings.restSec)) st.settings.restSec = 90;
   st.painful = obj(st.painful); st.disliked = obj(st.disliked); st.prefs = obj(st.prefs);
@@ -47,6 +47,7 @@ export function migrate(st) {
   if (st.profile) {
     const p = st.profile;
     if (!Array.isArray(p.injuries)) p.injuries = [];
+    if (p.gender !== 'male' && p.gender !== 'female') p.gender = null;
     if (!Array.isArray(p.equipment)) p.equipment = defaultEquipment(p.location);
     p.equipment = p.equipment.filter(x => EQUIPMENT_IDS.includes(x));
     if (!st.settings.location) st.settings.location = p.location;
