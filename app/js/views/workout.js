@@ -244,7 +244,7 @@ export function exerciseView(i) {
   const stepper = (label, aria, fn) => h('button', { type: 'button', class: 'step-btn num', 'aria-label': aria, onclick: () => { fn(); haptic(6); } }, label);
   // F12: tap the plate button on a barbell weight -> plates per side.
   const plateBtn = getKg => usesPlates(e) ? h('button', { type: 'button', class: 'plate-btn', 'aria-label': 'Диски на штанзі', onclick: ev => { ev.preventDefault(); ev.stopPropagation(); openPlates(getKg(), exName(e)); } }, icon('barbell', 16, { stroke: 1.8 })) : null;
-  // F13: warm-up ramp rows (first compound only), visibly apart and outside the working-set count.
+  // F13: warm-up rows (opener of each muscle group), visibly apart and outside the working-set count.
   const warmRows = () => (x.warm || []).map((l, m) => {
     const wIn = h('input', { class: 'set-input num', name: `warm-w-${m}`, inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', value: l.w, 'aria-label': `Вага, розминка ${m + 1}, кг`,
       oninput: ev => { l.w = ev.target.value; l.auto = false; save(); } });

@@ -51,20 +51,40 @@ export function warmupRamp(kg) {
 
 export const firstCompoundIndex = exercises => exercises.findIndex(x => !x.skipped && WARMUP_LIFTS.has(x.id));
 
+// Light warm-up for the opener of a muscle group that is not a heavy barbell compound: one set, ~50% x 10 (2,5 kg steps).
+// [] when the work is already light (under 10 kg) or there is no weight (bodyweight).
+export function lightWarmup(kg) {
+  const w = Number(kg);
+  if (!Number.isFinite(w) || w < 10) return [];
+  const v = Math.max(2.5, round25(w * 0.5));
+  return v < w ? [{ w: v, r: 10 }] : [];
+}
+export const warmupFor = (id, kg) => (WARMUP_LIFTS.has(id) ? warmupRamp(kg) : lightWarmup(kg));
+
+// Indexes that carry warm-ups: the first (non-skipped) exercise of every muscle group in the session, plus the
+// first barbell compound (it keeps its ramp even when a lighter exercise opened its muscle).
+export function warmupIndexes(exercises) {
+  const seen = new Set(), out = new Set();
+  exercises.forEach((x, i) => { if (!x.skipped && x.muscle && !seen.has(x.muscle)) { seen.add(x.muscle); out.add(i); } });
+  const k = firstCompoundIndex(exercises);
+  if (k >= 0) out.add(k);
+  return out;
+}
+
 const num = v => { const n = Number(String(v ?? '').trim().replace(',', '.')); return String(v ?? '').trim() === '' || !Number.isFinite(n) ? null : n; };
 
-// Keeps `x.warm` in step with the workout: only the first compound carries warm-up rows (a swap or skip moves them).
+// Keeps `x.warm` in step with the workout: warm-up rows go on the opener of each new muscle group (a swap or skip moves them).
 // Auto rows follow the first working set's weight (or `fallback(x)`) until the user edits them or ticks them off.
 // Warm-up sets live apart from `x.log`, so volume, PRs, set counts and suggestions never see them.
 export function syncWarmups(exercises, fallback = () => null) {
-  const k = firstCompoundIndex(exercises);
+  const idx = warmupIndexes(exercises);
   exercises.forEach((x, i) => {
-    if (i !== k) { if (x.warm && !x.warm.some(r => r.done)) delete x.warm; return; }
+    if (!idx.has(i) || x.skipped) { if (x.warm && !x.warm.some(r => r.done)) delete x.warm; return; }
     const ref = num(x.log[0]?.w) ?? num(x.prefill) ?? fallback(x);
-    const ramp = warmupRamp(ref);
+    const ramp = warmupFor(x.id, ref);
     if (!x.warm) x.warm = ramp.map(r => ({ w: String(r.w), r: String(r.r), done: false, auto: true }));
     else ramp.forEach((r, m) => { const row = x.warm[m]; if (row && row.auto && !row.done) row.w = String(r.w); });
     if (!x.warm.length) delete x.warm;
   });
-  return k;
+  return firstCompoundIndex(exercises);
 }
