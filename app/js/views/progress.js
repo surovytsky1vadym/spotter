@@ -15,7 +15,7 @@ import { bodyMap, heatLegend } from '../ui/bodymap.js';
 import { segmented } from '../ui/components.js';
 import { activityCard, largeTitle, fmtVolume, volParts } from './history.js';
 import { button } from '../ui/components.js';
-import { thumb } from './library.js';
+import { exTile } from './library.js';
 
 const ACCENT = '#FF5A1F';
 let lastTab = 'overview';
@@ -58,14 +58,16 @@ function heroStats(s) {
       h('div', {},
         h('p', { class: 'b-kicker' }, 'Обсяг цього тижня'),
         h('p', { class: 'b-bignum' }, big, h('span', { class: 'b-bignum-u' }, volParts(w.volume)[1])),
-        delta != null && h('p', { class: 'b-delta' + (delta >= 0 ? ' up' : ' down') }, `${delta >= 0 ? '+' : '−'}${Math.abs(delta)}% до минулого тижня`)),
+        // Honest comparison: same point of last week. A drop mid-week isn't a verdict, so show the reference instead.
+        prev > 0 && (delta >= 0
+          ? h('p', { class: 'b-delta up' }, `+${delta}% до цього ж часу минулого тижня`)
+          : h('p', { class: 'b-delta' }, `Минулого тижня на цей час: ${fmtVolume(prev)}`))),
       st.weeks > 0 && h('div', { class: 'b-streak', 'aria-label': `${st.weeks} ${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль` },
         icon('flame', 22), h('span', { class: 'b-streak-n num' }, String(st.weeks)), h('span', { class: 'b-streak-l' }, plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])))),
     h('div', { class: 'b-minis' },
       mini('тренування', w.workouts, w.workoutsTarget),
       mini('підходів', w.sets),
-      mini('хвилин', w.minutes),
-      mini('усього', t.workouts)));
+      mini('хвилин', w.minutes)));
 }
 
 function musclesCard(s) {
@@ -110,9 +112,9 @@ function exerciseList(s) {
     const e = exById(x.id);
     const d = x.delta;
     return h('li', {}, h('a', { class: 'b-row', href: `#/exercise/${x.id}`, onclick: ev => { ev.preventDefault(); go(`#/exercise/${x.id}`); } },
-      thumb(e, { size: 'sm' }),
+      e ? exTile(e, 48) : null,
       h('span', { class: 'b-row-main' },
-        h('span', { class: 'b-row-title' }, e?.nameEn || x.name),
+        h('span', { class: 'b-row-title two' }, e?.nameEn || x.name),
         h('span', { class: 'b-row-sub' }, `${x.sessions} ${plural(x.sessions, ['раз', 'рази', 'разів'])}`,
           d !== 0 && h('span', { class: 'b-row-delta' + (d > 0 ? ' up' : ' down') }, `${d > 0 ? '+' : '−'}${fmtKg(Math.abs(d))} кг`))),
       sparkline(x.tops, { color: ACCENT, width: 56, height: 24 }),

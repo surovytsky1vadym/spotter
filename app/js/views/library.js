@@ -8,15 +8,16 @@ import { plural } from '../core/format.js';
 import { MUSCLE, MUSCLES, MUSCLE_FAMILY } from '../data/labels.js';
 import { EXERCISES, candidates, needsOf, exById } from '../domain/plan.js';
 import { largeTitle } from './history.js';
+import { muscleTile, musclePickerMap } from '../ui/bodymap.js';
 
 import { sheet, sheetHead, button } from '../ui/components.js';
 
 export const EQUIP_FILTERS = [
   { id: 'barbell', label: 'Barbell' }, { id: 'dumbbells', label: 'Dumbbells' }, { id: 'machines', label: 'Machines' },
-  { id: 'cables', label: 'Cables' }, { id: 'pullup_bar', label: 'Pull-up bar' }, { id: 'bench', label: 'Bench' }, { id: 'none', label: 'Bodyweight' },
+  { id: 'cables', label: 'Cables' }, { id: 'pullup_bar', label: 'Pull-up bar' }, { id: 'bench', label: 'Bench' }, { id: 'none', label: 'Власна вага' },
 ];
-const EQUIP_LABEL = { barbell: 'Barbell', dumbbells: 'Dumbbells', machines: 'Machine', cables: 'Cable', pullup_bar: 'Pull-up bar', bench: 'Bench' };
-export const equipLine = e => { const n = needsOf(e); return n.length ? n.map(x => EQUIP_LABEL[x] || x).join(' + ') : 'Bodyweight'; };
+const EQUIP_LABEL = { barbell: 'Barbell', dumbbells: 'Dumbbells', machines: 'Machines', cables: 'Cables', pullup_bar: 'Pull-up bar', bench: 'Bench' };
+export const equipLine = e => { const n = needsOf(e); return n.length ? n.map(x => EQUIP_LABEL[x] || x).join(' + ') : 'Власна вага'; };
 export const thumbUrl = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
 // Plan context for "available to me" (same rules as the plan, so the answer is honest).
@@ -79,37 +80,66 @@ export function thumb(e, { size = 'md', play = false } = {}) {
 const norm = t => String(t || '').toLowerCase().replace(/[’'ʼ`]/g, '').replace(/\s+/g, ' ').trim();
 export const matches = (e, q) => !q || [e.nameEn, e.name, MUSCLE[e.muscle], e.id.replace(/_/g, ' ')].some(x => norm(x).includes(q));
 
-function card(e, { avail, pref }) {
-  return h('a', { class: 'b-lcard', href: `#/exercise/${e.id}`, onclick: ev => { ev.preventDefault(); go(`#/exercise/${e.id}`); } },
-    h('span', { class: 'b-lcard-media' }, thumb(e, { play: true }),
-      pref && h('span', { class: 'b-lcard-badge' }, icon('sparkle', 12), 'Улюблена'),
-      !avail && h('span', { class: 'b-lcard-badge muted' }, 'Немає обладнання')),
-    h('span', { class: 'b-lcard-name' }, e.nameEn || e.name),
-    h('span', { class: 'b-lcard-meta' }, h('i', { class: `b-dot c-${MUSCLE_FAMILY[e.muscle] || 'full'}` }), MUSCLE[e.muscle], h('span', { class: 'b-lcard-eq' }, equipLine(e))));
-}
+// Rendered tile for an exercise (muscle map crop), used everywhere except the video card.
+export const exTile = (e, size = 48) => muscleTile(e.muscle, { secondary: e.secondary || [], size, family: MUSCLE_FAMILY[e.muscle] || 'full' });
+export const exMeta = e => `${MUSCLE[e.muscle]} · ${equipLine(e)}`;
 
-function chip(label, on, onclick, extra = {}) {
-  return h('button', { type: 'button', class: 'b-chip' + (on ? ' on' : ''), 'aria-pressed': String(!!on), onclick, ...extra }, label);
+function row(e, { avail, pref }) {
+  return h('a', { class: 'b-lrow' + (avail ? '' : ' dim'), href: `#/exercise/${e.id}`, onclick: ev => { ev.preventDefault(); go(`#/exercise/${e.id}`); } },
+    exTile(e, 48),
+    h('span', { class: 'b-lrow-main' },
+      h('span', { class: 'b-lrow-name' }, e.nameEn || e.name),
+      h('span', { class: 'b-lrow-sub' }, exMeta(e))),
+    pref && h('span', { class: 'b-lrow-badge' }, 'Головна'),
+    !avail && h('span', { class: 'b-lrow-badge muted' }, 'Не доступна'),
+    icon('chevron', 16));
 }
 
 const libState = { q: '', muscle: null, equip: null, mine: false };
+const EQUIP_LABEL_F = id => EQUIP_FILTERS.find(f => f.id === id)?.label;
+
+function filterChip(label, on, onclick, { caret = false, clearable = false } = {}) {
+  return h('button', { type: 'button', class: 'b-chip' + (on ? ' on' : ''), 'aria-pressed': String(!!on), onclick },
+    label, caret && icon(on && clearable ? 'close' : 'chevronDown', 14, { stroke: 2.2 }));
+}
+
+function muscleSheet(onPick) {
+  let close;
+  const pick = m => { close(); onPick(m); };
+  const content = h('div', { class: 'sheet-body b-msheet' },
+    sheetHead('М’яз', { sub: 'Торкнися м’яза на фігурі або обери зі списку', close: () => close() }),
+    musclePickerMap({ selected: libState.muscle, size: 230, onPick: pick }),
+    h('div', { class: 'b-mgrid' },
+      h('button', { type: 'button', class: 'b-chip' + (!libState.muscle ? ' on' : ''), onclick: () => pick(null) }, 'Усі'),
+      MUSCLES.map(m => h('button', { type: 'button', class: 'b-chip' + (libState.muscle === m ? ' on' : ''), onclick: () => pick(m) },
+        h('i', { class: `b-dot c-${MUSCLE_FAMILY[m] || 'full'}` }), MUSCLE[m]))));
+  close = openSheet(content, { label: 'М’яз', tall: true });
+}
+
+function equipSheet(onPick) {
+  let close;
+  const pick = id => { close(); onPick(id); };
+  const opt = (id, label) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(libState.equip === id), class: 'b-row b-row-btn b-optrow', onclick: () => pick(id) },
+    h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, label)),
+    h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 14, { stroke: 2.8 })));
+  const content = h('div', { class: 'sheet-body' },
+    sheetHead('Обладнання', { close: () => close() }),
+    h('div', { class: 'b-card b-list', role: 'radiogroup', 'aria-label': 'Обладнання' }, opt(null, 'Будь-яке'), EQUIP_FILTERS.map(f => opt(f.id, f.label))));
+  close = openSheet(content, { label: 'Обладнання' });
+}
 
 export function libraryView() {
   const s = load();
   track('library_opened', {});
   const avail = availableSet(s);
-  const grid = h('div', { class: 'b-lgrid' });
-  const count = h('p', { class: 'b-count', 'aria-live': 'polite' });
-  const muscleRow = h('div', { class: 'b-chips', role: 'group', 'aria-label': 'М’яз' });
-  const equipRow = h('div', { class: 'b-chips', role: 'group', 'aria-label': 'Обладнання' });
-
-  const renderChips = () => {
-    muscleRow.replaceChildren(
-      ...[chip(h('span', { class: 'b-chip-ico' }, icon('check', 14), 'Доступні мені'), libState.mine, () => { libState.mine = !libState.mine; update(); }, { class: 'b-chip b-chip-mine' + (libState.mine ? ' on' : '') }),
-      chip('Усі', !libState.muscle, () => { libState.muscle = null; update(); }),
-      ...MUSCLES.map(m => chip(MUSCLE[m], libState.muscle === m, () => { libState.muscle = libState.muscle === m ? null : m; update(); }))]);
-    equipRow.replaceChildren(...EQUIP_FILTERS.map(f => chip(f.label, libState.equip === f.id, () => { libState.equip = libState.equip === f.id ? null : f.id; update(); })));
-  };
+  const listBox = h('div', { class: 'b-llist' });
+  const filters = h('div', { class: 'b-chips b-filterrow', role: 'group', 'aria-label': 'Фільтри' });
+  const renderChips = () => filters.replaceChildren(
+    filterChip(h('span', { class: 'b-chip-ico' }, libState.mine && icon('check', 14, { stroke: 2.6 }), 'Мені доступні'), libState.mine, () => { libState.mine = !libState.mine; update(); }),
+    filterChip(libState.muscle ? MUSCLE[libState.muscle] : 'М’яз', !!libState.muscle,
+      () => (libState.muscle ? (libState.muscle = null, update()) : muscleSheet(m => { libState.muscle = m; update(); })), { caret: true, clearable: true }),
+    filterChip(libState.equip ? EQUIP_LABEL_F(libState.equip) : 'Обладнання', !!libState.equip,
+      () => (libState.equip ? (libState.equip = null, update()) : equipSheet(id => { libState.equip = id; update(); })), { caret: true, clearable: true }));
   const filtered = () => {
     const q = norm(libState.q);
     return EXERCISES.filter(e => matches(e, q))
@@ -120,26 +150,32 @@ export function libraryView() {
   const update = () => {
     renderChips();
     const list = filtered();
-    count.textContent = `${list.length} ${plural(list.length, ['вправа', 'вправи', 'вправ'])}`;
     if (!list.length) {
-      grid.replaceChildren(h('div', { class: 'b-empty' }, icon('search', 28), h('p', { class: 'b-empty-title' }, 'Нічого не знайшли'),
-        h('p', { class: 'b-empty-text' }, 'Спробуй іншу назву або зніми фільтри.'),
-        button('Скинути фільтри', { variant: 'quiet', onClick: () => { Object.assign(libState, { q: '', muscle: null, equip: null, mine: false }); input.value = ''; update(); } })));
+      listBox.replaceChildren(h('div', { class: 'b-empty' },
+        h('p', { class: 'b-empty-title' }, 'Нічого не знайшли'),
+        h('p', { class: 'b-empty-text' }, 'Спробуй інший м’яз: торкнися його на фігурі.'),
+        musclePickerMap({ size: 180, onPick: m => { Object.assign(libState, { q: '', muscle: m, equip: null, mine: false }); input.value = ''; update(); } })));
       return;
     }
     const prefs = new Set(Object.values(s.prefs || {}));
-    grid.replaceChildren(...list.map(e => card(e, { avail: avail.has(e.id), pref: prefs.has(e.id) })));
+    const mk = e => row(e, { avail: avail.has(e.id), pref: prefs.has(e.id) });
+    // Grouped by muscle with sticky headers (Apple Music style) unless a single muscle is chosen.
+    const groups = MUSCLES.map(m => [m, list.filter(e => e.muscle === m)]).filter(([, l]) => l.length);
+    listBox.replaceChildren(...(libState.muscle
+      ? [h('div', { class: 'b-card b-list' }, list.map(mk))]
+      : groups.map(([m, l]) => h('section', { class: 'b-lgroup' },
+        h('h2', { class: 'b-lgroup-h' }, h('i', { class: `b-dot c-${MUSCLE_FAMILY[m] || 'full'}` }), MUSCLE[m], h('span', { class: 'b-lgroup-n' }, String(l.length))),
+        h('div', { class: 'b-card b-list' }, l.map(mk))))));
   };
-  const input = h('input', { class: 'b-search-input', type: 'search', inputmode: 'search', enterkeyhint: 'search', placeholder: 'Пошук вправ', 'aria-label': 'Пошук вправ',
+  const input = h('input', { class: 'b-search-input', type: 'search', inputmode: 'search', enterkeyhint: 'search', placeholder: `Пошук серед ${EXERCISES.length} вправ`, 'aria-label': 'Пошук вправ',
     autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', value: libState.q, oninput: e => { libState.q = e.target.value; update(); } });
   const clear = h('button', { type: 'button', class: 'b-search-clear', 'aria-label': 'Очистити пошук', onclick: () => { input.value = ''; libState.q = ''; update(); input.focus(); } }, icon('close', 16));
   update();
-  const t = largeTitle('Вправи', { kicker: `${EXERCISES.length} вправ з відео` });
+  const t = largeTitle('Вправи', { kicker: 'Техніка й твій прогрес' });
   const node = h('div', { class: 'b-page b-library' },
     t.node,
-    h('div', { class: 'b-search' }, icon('search', 18), input, clear),
-    h('div', { class: 'b-filters' }, muscleRow, equipRow),
-    count, grid);
+    h('div', { class: 'b-lsticky' }, h('div', { class: 'b-search' }, icon('search', 18), input, clear), filters),
+    listBox);
   return { title: 'Вправи', node, tab: 'library', chrome: 'tabs', className: 'b-view', onMount: t.onMount };
 }
 
@@ -160,10 +196,10 @@ export function exercisePicker({ muscle, exclude = [], ctx, current, onPick, tit
   let close;
   const row = (e, avail) => h('button', { type: 'button', class: 'b-pick' + (e.id === current ? ' current' : ''), disabled: !avail || e.id === current,
     onclick: () => { close(); onPick?.(e); } },
-    thumb(e, { size: 'sm' }),
+    exTile(e, 48),
     h('span', { class: 'b-pick-main' },
       h('span', { class: 'b-pick-name' }, e.nameEn || e.name),
-      h('span', { class: 'b-pick-sub' }, h('i', { class: `b-dot c-${MUSCLE_FAMILY[e.muscle] || 'full'}` }), `${MUSCLE[e.muscle]}, ${equipLine(e)}`)),
+      h('span', { class: 'b-pick-sub' }, exMeta(e))),
     e.id === current ? h('span', { class: 'b-pick-cur' }, 'Зараз') : avail ? icon('plus', 20) : h('span', { class: 'b-pick-cur' }, 'Недоступна'));
   const render = () => {
     const nq = norm(q);

@@ -12,7 +12,7 @@ import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/lab
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
 import { navHeader, wireHeader, toast, confirmSheet, button, sheet, sheetHead } from '../ui/components.js';
-import { thumb } from './library.js';
+import { exTile } from './library.js';
 import { splitWeek, splitCard } from './quiz.js';
 
 const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
@@ -164,7 +164,7 @@ function removedSection(s) {
   return screen('removed', items.length
     ? [h('ul', { class: 'b-card b-list' }, items.map(x => {
       const e = exById(x.id);
-      return h('li', { class: 'b-row' }, thumb(e, { size: 'sm' }),
+      return h('li', { class: 'b-row' }, exTile(e, 48),
         h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.nameEn || e.name),
           h('span', { class: 'b-row-sub' }, h('span', { class: 'b-tag ' + (x.key === 'painful' ? 'b-tag-pain' : 'b-tag-skip') }, x.key === 'painful' ? 'Біль' : 'Не хочу'), ` ${MUSCLE[e.muscle]}`)),
         button('Повернути', { variant: 'secondary', size: 'sm', onClick: () => restore(x) }));

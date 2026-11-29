@@ -21,7 +21,7 @@ export function heatColor(t) {
   return STOPS[STOPS.length - 1][1];
 }
 
-function figure(view, heat, size, mini) {
+function figure(view, heat, size, mini, crop, flat) {
   const id = `bm${++n}`;
   const body = BODY[view];
   const defs = svg('defs', {},
@@ -39,14 +39,15 @@ function figure(view, heat, size, mini) {
       if (t > 0.02) {
         const c = heatColor(t);
         parts.append(svg('path', { d, fill: c, 'fill-opacity': (0.55 + 0.45 * t).toFixed(2), class: 'bm-m bm-hot', 'data-m': m }));
-        if (t > 0.45) glow.append(svg('path', { d, fill: c, 'fill-opacity': ((t - 0.45) * 0.9).toFixed(2) }));
+        if (t > 0.45 && !flat) glow.append(svg('path', { d, fill: c, 'fill-opacity': ((t - 0.45) * 0.9).toFixed(2) }));
       } else {
         parts.append(svg('path', { d, class: 'bm-m bm-base', 'data-m': m }));
       }
     }
   }
-  const w = Math.round(size * VW / VH);
-  return svg('svg', { viewBox: VIEWBOX, width: w, height: size, class: `bm-svg bm-${view}`, 'aria-hidden': 'true' }, defs,
+  const [, , cw, ch] = crop ? crop.split(/\s+/).map(Number) : [0, 0, VW, VH];
+  const w = Math.round(size * cw / ch);
+  return svg('svg', { viewBox: crop || VIEWBOX, width: w, height: size, preserveAspectRatio: 'xMidYMid slice', class: `bm-svg bm-${view}`, 'aria-hidden': 'true' }, defs,
     svg('path', { d: body.outline, fill: `url(#${id}s)`, class: 'bm-sil' }),
     svg('path', { d: body.outline, fill: 'none', class: 'bm-rim' }),
     glow, parts);
@@ -55,6 +56,42 @@ function figure(view, heat, size, mini) {
 export function heatSummary(heat, { hotLabel = 'Найбільше навантаження', none = 'Ще без навантаження' } = {}) {
   const hot = Object.entries(heat || {}).filter(([, v]) => v > 0.05).sort((a, b) => b[1] - a[1]).map(([m]) => MUSCLE[m] || m);
   return hot.length ? `${hotLabel}: ${hot.slice(0, 5).join(', ')}.` : `${none}.`;
+}
+
+// Zoomed crops of the 200×420 figure, for small exercise tiles.
+export const REGION_CROP = {
+  upper: '38 52 124 124', arms: '24 62 152 152', core: '58 86 84 84', lower: '40 196 120 120', calves: '52 290 96 96',
+};
+const MUSCLE_REGION = {
+  chest: 'upper', back: 'upper', lats: 'upper', shoulders: 'upper', side_delts: 'upper', rear_delts: 'upper',
+  biceps: 'arms', triceps: 'arms', core: 'core', quads: 'lower', hamstrings: 'lower', glutes: 'lower', calves: 'calves',
+};
+const BACK_MUSCLES = new Set(['back', 'lats', 'rear_delts', 'triceps', 'hamstrings', 'glutes', 'calves']);
+export const viewFor = m => (BACK_MUSCLES.has(m) ? 'back' : 'front');
+
+// Rendered exercise tile: the worked region of the figure, zoomed, primary muscle hot, synergists warm.
+// Neutral surface with a faint family wash (critique G1: replaces YouTube stills as UI imagery).
+export function muscleTile(muscle, { secondary = [], size = 48, family = 'full', cls = '' } = {}) {
+  const heat = { [muscle]: 0.72, ...Object.fromEntries(secondary.filter(m => m !== muscle).map(m => [m, 0.3])) };
+  const box = h('span', { class: `bm-tile c-${family} ${cls}`.trim(), 'aria-hidden': 'true' });
+  box.style.width = box.style.height = `${size}px`;
+  box.append(figure(viewFor(muscle), heat, size, true, REGION_CROP[MUSCLE_REGION[muscle] || 'upper'], true));
+  return box;
+}
+
+// Tappable muscle picker map (front + back). onPick(muscle|null). selected: muscle key.
+export function musclePickerMap({ selected = null, size = 260, onPick } = {}) {
+  const heat = selected ? { [selected]: 1 } : {};
+  const wrap = h('div', { class: 'bm bm-pick' });
+  const stage = h('div', { class: 'bm-stage' }, figure('front', heat, size, false), figure('back', heat, size, false));
+  stage.addEventListener('click', e => {
+    const p = e.target.closest && e.target.closest('[data-m]');
+    if (!p) return;
+    const m = p.getAttribute('data-m');
+    onPick?.(m === selected ? null : m);
+  });
+  wrap.append(stage);
+  return wrap;
 }
 
 export function bodyMap({ heat = {}, view = 'front', size = 280, toggle = false, mini = false, label } = {}) {
