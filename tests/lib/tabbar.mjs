@@ -23,10 +23,7 @@ export async function tabbarProblems(page) {
     const cs = getComputedStyle(pill);
     const m = cs.backgroundColor.match(/[\d.]+/g)?.map(Number) || [0, 0, 0, 0];
     const alpha = m.length > 3 ? m[3] : 1;
-    const bf = cs.backdropFilter || cs.webkitBackdropFilter;
-    const strip = getComputedStyle(pill, '::after').backgroundColor.match(/[\d.]+/g)?.map(Number) || [0, 0, 0, 0];
-    const stripOpaque = (strip.length > 3 ? strip[3] : 1) >= 0.99 && getComputedStyle(pill, '::after').content !== 'none';
-    if (!(alpha >= 0.9 || (bf && bf !== 'none' && stripOpaque))) out.push(`bar background translucent (alpha ${alpha}, backdrop-filter ${bf}, opaque strip ${stripOpaque})`);
+    if (!(alpha >= 0.9)) out.push(`bar background translucent (alpha ${alpha})`);
     // scrolled to the bottom, the last content must end above the bar
     if (v && v.classList.contains('with-tabs')) {
       let lowest = 0;

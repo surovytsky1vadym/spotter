@@ -9,6 +9,8 @@
 // Usage: node tests/layout-lint.mjs   (needs the app at http://127.0.0.1:8765/; BASE env overrides)
 // Also exported: runLayoutLint(browser, base) -> { fails, lines } for tests/acceptance.mjs.
 import { webkit, devices } from 'playwright';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildSeed } from './fixtures/seed.mjs';
 import { tabbarProblems } from './lib/tabbar.mjs';
 
@@ -73,7 +75,7 @@ function lintInPage({ gutter }) {
     if (cr < 4.5) { const k = `${sel(el)}|${fg}|${bg}`; if (!seenC.has(k)) { seenC.add(k); out.push(`low contrast ${cr.toFixed(2)}:1 ${label} rgb(${f.slice(0, 3).map(Math.round)}) on rgb(${bg.slice(0, 3).map(Math.round)})`); } }
   }
   // 6 slash alignment
-  const wk = [...view.querySelectorAll('.wk-val')].filter(visible).map(e => { const b = e.querySelector('b').getBoundingClientRect(), of = e.querySelector('.wk-of').getBoundingClientRect(); return { bEnd: +b.right.toFixed(1), ofL: +of.left.toFixed(1) }; });
+  const wk = [...view.querySelectorAll('.wk-val')].filter(visible).map(e => { const bb = e.querySelector('b'), ofe = e.querySelector('.wk-of'); if (!bb || !ofe) { out.push('stat .wk-val is missing its <b> or .wk-of'); return null; } const b = bb.getBoundingClientRect(), of = ofe.getBoundingClientRect(); return { bEnd: +b.right.toFixed(1), ofL: +of.left.toFixed(1) }; }).filter(Boolean);
   if (wk.length > 1 && (new Set(wk.map(x => x.bEnd)).size > 1 || new Set(wk.map(x => x.ofL)).size > 1)) out.push(`stat columns not aligned on the slash ${JSON.stringify(wk)}`);
   const hd = view.querySelector('.tab-head .lt-text')?.getBoundingClientRect(), tk = view.querySelector('.tab-kicker')?.getBoundingClientRect();
   const sw = document.documentElement.scrollWidth; if (sw > W) out.push(`horizontal overflow ${sw}>${W}`);
@@ -105,7 +107,7 @@ export async function runLayoutLint(browser, base, { log = () => {} } = {}) {
   return { fails, screens, skipped };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const b = await webkit.launch();
   const { fails, screens, skipped } = await runLayoutLint(b, process.env.BASE || 'http://127.0.0.1:8765/', { log: console.log });
   await b.close();

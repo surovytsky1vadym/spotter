@@ -13,7 +13,16 @@ import { tabbarProblems } from './lib/tabbar.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const PLACEHOLDER = 'Цей розділ ще збирається.';
-const PREV = process.env.PREV_REF || 'origin/main';
+// Default: the commit just before the last one that changed `const VERSION` in app/sw.js, i.e. the previously released
+// shell (origin/main stops being a valid "previous version" once this branch is merged). PREV_REF overrides.
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+let PREV = process.env.PREV_REF;
+if (!PREV) {
+  try { const c = git('log', '-1', '--format=%H', '-G', 'const VERSION', '--', 'app/sw.js'); PREV = c ? `${c}^` : ''; } catch {}
+}
+try { if (!PREV) throw 0; git('rev-parse', '--verify', '--quiet', `${PREV}^{commit}`); git('cat-file', '-e', `${PREV}:app/sw.js`); }
+catch { console.error(`upgrade: previous-version ref ${PREV ? `"${PREV}"` : '(none found)'} is missing or has no app/sw.js. Set PREV_REF to a commit/tag of the previous release.`); process.exit(2); }
+console.log(`previous version ref: ${PREV}`);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spotter-prev-'));
 execFileSync('sh', ['-c', `git archive ${PREV} app | tar -x -C "${tmp}"`], { cwd: ROOT });
