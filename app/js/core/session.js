@@ -208,6 +208,8 @@ export function commitWorkout() {
       id: x.id, name: exName(x.id), muscle: x.muscle, pain: x.pain, skipped: x.skipped, swappedFrom: x.swappedFrom,
       ...(cleanNote(x.note, EX_NOTE_MAX) ? { note: cleanNote(x.note, EX_NOTE_MAX) } : {}),
       sets: x.skipped ? [] : x.log.filter(l => l.done).map(l => ({ w: parseWeight(l.w), r: Number.isNaN(parseReps(l.r)) ? x.reps : parseReps(l.r) })),
+      // Warm-up ramp is kept apart from `sets`: never counted in volume, PRs or suggestions.
+      ...(!x.skipped && (x.warm || []).some(l => l.done) ? { warmups: x.warm.filter(l => l.done).map(l => ({ w: parseWeight(l.w) || 0, r: parseReps(l.r) || 0 })) } : {}),
     })),
   };
   for (const x of record.exercises) {
