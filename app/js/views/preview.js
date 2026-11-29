@@ -7,7 +7,7 @@ import { load, save } from '../core/state.js';
 import { fmtKg, plural, pl, clock } from '../core/format.js';
 import { stagger } from '../core/motion.js';
 import { MUSCLE, EQUIPMENT } from '../data/labels.js';
-import { splitById } from '../data/splits.js';
+import { splitById, splitLabel } from '../data/splits.js';
 import { exById, exName, dayTitle, dayColor, estMinutes } from '../domain/plan.js';
 import { saveFlow, cancelFlow, openPicker, totals, doneSets } from './workout.js';
 
@@ -63,7 +63,7 @@ export function previewView() {
       cover({ key: `day:${w.dayType}`, family: fam, scrim: 'bottom', vt: 'hero-cover' }),
       h('div', { class: 'pv-top' },
         h('button', { class: 'icon-btn icon-btn-glass', type: 'button', 'aria-label': 'Згорнути', onclick: () => go('#/home', { dir: 'down' }) }, icon('chevronDown', 22)),
-        h('span', { class: 'chip chip-glass' }, splitById(w.split)?.name || '')),
+        h('span', { class: 'chip chip-glass' }, splitLabel(splitById(w.split)))),
       h('div', { class: 'pv-hero-body' },
         h('p', { class: 'kicker kicker-light' }, began ? 'Тренування триває' : 'Сьогодні'),
         h('h1', { class: 'display pv-title' }, dayTitle(w.dayType, w.variant)),

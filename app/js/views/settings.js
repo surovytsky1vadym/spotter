@@ -7,7 +7,7 @@ import { track, flush } from '../core/events.js';
 import { applyTheme } from '../core/theme.js';
 import { CONFIG } from '../core/config.js';
 import { plural, isStandalone } from '../core/format.js';
-import { SPLITS, DAY_TYPES, splitById, splitFits } from '../data/splits.js';
+import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel } from '../data/splits.js';
 import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
@@ -46,7 +46,7 @@ function daysSection(s) {
       h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === cur), class: 'b-bigpick-btn' + (v === cur ? ' on' : ''), onclick: () => pick(v) },
         h('span', { class: 'b-bigpick-n num' }, String(v)), h('span', { class: 'b-bigpick-l' }, plural(v, ['день', 'дні', 'днів']))))),
     sp && h('div', { class: 'b-card b-pad' },
-      h('p', { class: 'b-row-title' }, sp.name),
+      h('p', { class: 'b-row-title' }, splitLabel(sp)),
       weekStrip(sp, cur),
       h('p', { class: 'b-help' }, splitFits(sp, cur)
         ? 'Спліт якраз під твій графік.'

@@ -126,8 +126,8 @@ function weekCard(s) {
   return section('Цей тиждень', h('div', { class: 'card week-card' },
     h('div', { class: 'wk-rings' }, ring),
     h('div', { class: 'wk-side' },
-      h('ul', { class: 'wk-legend' }, legend),
-      h('p', { class: 'wk-streak' }, icon('flame', 16), streakN ? `Серія: ${pl(streakN, ['тиждень', 'тижні', 'тижнів'])}` : 'Серія: 0 тижнів'))));
+      h('ul', { class: 'wk-legend' }, legend)),
+    h('p', { class: 'wk-streak' }, icon('flame', 16), streakN ? `Серія: ${pl(streakN, ['тиждень', 'тижні', 'тижнів'])}` : 'Серія: 0 тижнів')));
 }
 
 function recoveryCard(s) {
@@ -171,9 +171,15 @@ function fitMeta(el) {
   const run = () => {
     const m = el.querySelector('.hero-meta'); if (!m) return;
     const kids = [...m.children]; kids.forEach(k => { k.hidden = false; });
+    if (!m.clientWidth) return;
     for (let i = kids.length - 1; i >= 2 && m.scrollWidth > m.clientWidth + 0.5; i--) kids[i].hidden = true;
   };
   run(); document.fonts?.ready?.then(run);
+  const m = el.querySelector('.hero-meta');
+  if (m && typeof ResizeObserver !== 'undefined') {
+    let w = m.clientWidth;
+    new ResizeObserver(() => { const nw = m.clientWidth; if (nw && nw !== w) { w = nw; run(); } }).observe(m);
+  }
 }
 
 export function homeView() {
