@@ -1,0 +1,61 @@
+// Display labels. Proper names (muscles, equipment, day types, splits, exercises) are English;
+// sentences, hints and buttons are Ukrainian (DESIGN.md "Language").
+export const MUSCLE = {
+  chest: 'Chest', back: 'Back', lats: 'Lats', shoulders: 'Shoulders',
+  side_delts: 'Side delts', rear_delts: 'Rear delts', biceps: 'Biceps', triceps: 'Triceps',
+  quads: 'Quads', hamstrings: 'Hamstrings', glutes: 'Glutes', calves: 'Calves', core: 'Core',
+};
+export const MUSCLES = Object.keys(MUSCLE);
+// Colour family of each muscle (rings, chips, body map).
+export const MUSCLE_FAMILY = {
+  chest: 'push', shoulders: 'push', triceps: 'push', side_delts: 'arms', rear_delts: 'pull',
+  back: 'pull', lats: 'pull', biceps: 'arms', quads: 'legs', hamstrings: 'legs', glutes: 'legs', calves: 'legs', core: 'core',
+};
+export const FAMILY_COLOR = { push: '#FF5A5F', pull: '#A78BFA', legs: '#FFB020', full: '#34D399', arms: '#2DD4BF', core: '#F472B6' };
+
+// v1 `equip` values (one per exercise) → English label.
+export const EQUIP = { barbell: 'Barbell', dumbbell: 'Dumbbells', machine: 'Machine', cable: 'Cable', bodyweight: 'Bodyweight' };
+
+// Equipment the user can have (quiz step + settings). `needs` on exercises uses these ids.
+export const EQUIPMENT = [
+  { id: 'barbell', label: 'Barbell', hint: 'Штанга й стійка', icon: 'barbell' },
+  { id: 'dumbbells', label: 'Dumbbells', hint: 'Гантелі', icon: 'dumbbell' },
+  { id: 'bench', label: 'Bench', hint: 'Лава', icon: 'bench' },
+  { id: 'pullup_bar', label: 'Pull-up bar', hint: 'Турнік', icon: 'pullup' },
+  { id: 'machines', label: 'Machines', hint: 'Тренажери', icon: 'machine' },
+  { id: 'cables', label: 'Cables', hint: 'Блоки, кросовер', icon: 'cable' },
+];
+export const EQUIPMENT_IDS = EQUIPMENT.map(e => e.id);
+// Sensible starting set for a training location.
+export const defaultEquipment = location => (location === 'home' ? ['dumbbells'] : [...EQUIPMENT_IDS]);
+
+export const GOALS = [
+  { id: 'gain', label: 'Набрати м’язову масу', hint: '10 повторень, більше ваги', photo: 'goal_gain' },
+  { id: 'cut', label: 'Скинути вагу', hint: '12 повторень, вищий темп', photo: 'goal_cut' },
+  { id: 'maintain', label: 'Тримати форму', hint: '10 повторень, рівний ритм', photo: 'goal_maintain' },
+];
+export const LEVELS = [
+  { id: 'beginner', label: 'Тільки починаю', hint: 'Тренуюся менше пів року' },
+  { id: 'intermediate', label: 'Тренуюся регулярно', hint: 'Від пів року до двох років' },
+  { id: 'advanced', label: 'Великий досвід', hint: 'Понад два роки без довгих перерв' },
+  { id: 'returning', label: 'Повертаюся після перерви', hint: 'Була довга перерва, починаю знову' },
+];
+export const LOCATIONS = [
+  { id: 'gym', label: 'У залі', hint: 'Штанга, тренажери, блоки', photo: 'loc_gym' },
+  { id: 'home', label: 'Вдома', hint: 'Гантелі та власна вага', photo: 'loc_home' },
+  { id: 'both', label: 'І там, і там', hint: 'Спитаю перед кожним тренуванням', photo: 'loc_both' },
+];
+export const AREAS = [
+  { id: 'knee', label: 'Коліна' }, { id: 'lower_back', label: 'Поперек' }, { id: 'shoulder', label: 'Плечі' },
+  { id: 'elbow', label: 'Лікті' }, { id: 'wrist', label: 'Зап’ястя' }, { id: 'neck', label: 'Шия' }, { id: 'hip', label: 'Кульшові суглоби' },
+];
+export const SWAP_REASONS = [
+  { id: 'pain', label: 'Болить', icon: 'pain' },
+  { id: 'busy', label: 'Тренажер зайнятий', icon: 'clock' },
+  { id: 'no_equipment', label: 'Немає обладнання', icon: 'dumbbell' },
+  { id: 'dislike', label: 'Не хочу цю вправу', icon: 'thumbDown' },
+];
+export const ENERGY = ['Сил немає', 'Втома', 'Нормально', 'Бадьоро', 'На максимум'];
+export const REST_OPTIONS = [60, 90, 120, 180];
+
+export const PRIVACY = 'Spotter — навчальний прототип команди 6 KSE. Щоб перевірити ідею, ми збираємо події використання: відповіді опитування (мета, досвід, обладнання, дні, травми), сон і енергію перед тренуванням, виконані, замінені й пропущені вправи, ваги та оцінки. Усе прив’язано до випадкового коду SP-XXXX і нікнейму, який ти обираєш сам (не пиши справжнє ім’я). Ми не збираємо ім’я, пошту, телефон чи геолокацію. Травми й біль — це дані про здоров’я: продовжуючи, ти погоджуєшся на їх обробку для курсового дослідження. Дані бачить лише команда, і ми видалимо їх після завершення курсу. Прев’ю й відео вправ вантажаться з YouTube, тож Google бачить твою IP-адресу. Щоб видалити свої дані, надішли команді код із профілю.';

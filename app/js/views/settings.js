@@ -1,0 +1,307 @@
+// Profile settings sections: days, split, equipment, location, rest, removed, theme, invite, install, data.
+import { h } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+import { load, save, reset } from '../core/state.js';
+import { go, refresh } from '../core/router.js';
+import { track, flush } from '../core/events.js';
+import { applyTheme } from '../core/theme.js';
+import { CONFIG } from '../core/config.js';
+import { plural, isStandalone } from '../core/format.js';
+import { SPLITS, DAY_TYPES, splitById, splitFits } from '../data/splits.js';
+import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
+import { PHOTOS, focusOf } from '../data/photos.js';
+import { exById } from '../domain/plan.js';
+import { navHeader, wireHeader, toast, confirmSheet, button, sheet, sheetHead } from '../ui/components.js';
+import { thumb } from './library.js';
+
+const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+
+export const SECTION_TITLES = {
+  days: 'Днів на тиждень', split: 'Спліт', equipment: 'Обладнання', location: 'Де тренуєшся', rest: 'Відпочинок між підходами',
+  removed: 'Прибрані вправи', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
+};
+
+function screen(section, body, { footer, sub } = {}) {
+  const node = h('div', { class: 'b-page b-settings' }, navHeader({ title: SECTION_TITLES[section], sub, back: '#/profile' }), body);
+  return { title: SECTION_TITLES[section], node, footer, chrome: 'back', back: '#/profile', className: 'b-view', onMount: el => wireHeader(el) };
+}
+
+const changed = (field, from, to) => { if (from !== to) track('settings_changed', { field, from, to }); };
+
+// Week strip: which weekdays train and with which day type (one pass of the rotation).
+export function weekStrip(split, days) {
+  const slots = SPREAD[Math.max(1, Math.min(7, days || split.days.length))];
+  let k = 0;
+  return h('span', { class: 'b-week-strip', 'aria-hidden': 'true' }, DAYS_SHORT.map((d, i) => {
+    const on = slots.includes(i);
+    const dt = on ? split.days[k++ % split.days.length] : null;
+    return h('span', { class: 'b-wd' + (on ? ` on c-${DAY_TYPES[dt]?.color || 'full'}` : '') },
+      h('span', { class: 'b-wd-d' }, d), h('span', { class: 'b-wd-t' }, on ? DAY_TYPES[dt]?.short || '' : ''));
+  }));
+}
+
+// ---------- days ----------
+function daysSection(s) {
+  const cur = s.settings.days;
+  const sp = splitById(s.settings.split);
+  const pick = v => {
+    if (v === cur) return;
+    s.settings.days = v; save(); changed('days', cur, v); refresh();
+  };
+  return screen('days', [
+    h('div', { class: 'b-bigpick', role: 'radiogroup', 'aria-label': 'Днів на тиждень' }, [1, 2, 3, 4, 5, 6].map(v =>
+      h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === cur), class: 'b-bigpick-btn' + (v === cur ? ' on' : ''), onclick: () => pick(v) },
+        h('span', { class: 'b-bigpick-n num' }, String(v)), h('span', { class: 'b-bigpick-l' }, plural(v, ['день', 'дні', 'днів']))))),
+    sp && h('div', { class: 'b-card b-pad' },
+      h('p', { class: 'b-row-title' }, sp.name),
+      weekStrip(sp, cur),
+      h('p', { class: 'b-help' }, splitFits(sp, cur)
+        ? 'Спліт якраз під твій графік.'
+        : `У спліті ${sp.days.length} ${plural(sp.days.length, ['день', 'дні', 'днів'])} у циклі, а ти тренуєшся ${cur}. Дні просто йтимуть по колу.`),
+      !splitFits(sp, cur) && button('Підібрати спліт', { variant: 'secondary', size: 'sm', onClick: () => go('#/settings/split') })),
+  ], { sub: 'Скільки разів на тиждень плануєш тренуватися' });
+}
+
+// ---------- split ----------
+let pendingSplit = null;
+function splitSection(s) {
+  const days = s.settings.days;
+  const selected = pendingSplit ?? s.settings.split;
+  const groups = {};
+  for (const sp of SPLITS) (groups[sp.days.length] ||= []).push(sp);
+  const order = Object.keys(groups).map(Number).sort((a, b) => (a === days ? -1 : b === days ? 1 : a - b));
+  const card = sp => {
+    const on = selected === sp.id;
+    const isCur = s.settings.split === sp.id;
+    return h('button', { type: 'button', role: 'radio', 'aria-checked': String(on), class: 'b-split' + (on ? ' on' : ''), onclick: () => { pendingSplit = sp.id; refresh(); } },
+      h('span', { class: 'b-split-head' },
+        h('span', { class: 'b-split-name' }, sp.name),
+        isCur && h('span', { class: 'b-badge' }, 'Зараз'),
+        h('span', { class: 'b-radio' + (on ? ' on' : ''), 'aria-hidden': 'true' }, on ? icon('check', 14, { stroke: 2.6 }) : null)),
+      weekStrip(sp, days),
+      h('span', { class: 'b-split-about' }, sp.about));
+  };
+  const saveSplit = () => {
+    const id = pendingSplit;
+    pendingSplit = null;
+    if (!id || id === s.settings.split) { go('#/profile', { dir: 'pop' }); return; }
+    const from = s.settings.split;
+    const sp = splitById(id);
+    s.settings.split = id; s.rotation = 0; save();
+    changed('split', from, id);
+    track('split_chosen', { split: id, splitDays: sp.days.length, userDays: days, fits: splitFits(sp, days), first: false });
+    flush({ backup: true });
+    toast('Спліт змінено. Історія й ваги збережені', { tone: 'success' });
+    go('#/profile', { dir: 'pop' });
+  };
+  return screen('split', [
+    h('p', { class: 'b-lead' }, `Дні йдуть по колу, тож підходить будь-який спліт. Під твої ${days} ${plural(days, ['день', 'дні', 'днів'])} на тиждень — варіанти зверху.`),
+    h('div', { role: 'radiogroup', 'aria-label': 'Спліт', class: 'b-split-groups' }, order.map(n => h('section', { class: 'b-sec tight' },
+      h('div', { class: 'b-sec-head' }, h('h2', { class: 'b-h2' }, `${n} ${plural(n, ['день', 'дні', 'днів'])} у циклі`),
+        n === days && h('span', { class: 'b-fit' }, icon('check', 12, { stroke: 2.6 }), `Під твої ${days} ${plural(days, ['день', 'дні', 'днів'])}`)),
+      groups[n].map(card)))),
+  ], { footer: button(pendingSplit && pendingSplit !== s.settings.split ? 'Зберегти спліт' : 'Готово', { size: 'lg', onClick: saveSplit, cls: 'b-full' }) });
+}
+
+// ---------- equipment ----------
+let pendingEq = null;
+function equipmentSection(s) {
+  const cur = s.profile.equipment || [];
+  const set = new Set(pendingEq ?? cur);
+  const tiles = EQUIPMENT.map(eq => {
+    const on = set.has(eq.id);
+    return h('button', { type: 'button', role: 'checkbox', 'aria-checked': String(on), class: 'b-eq' + (on ? ' on' : ''),
+      onclick: () => { on ? set.delete(eq.id) : set.add(eq.id); pendingEq = [...set]; refresh(); } },
+      h('span', { class: 'b-eq-ico' }, icon(eq.icon, 28)),
+      h('span', { class: 'b-eq-name' }, eq.label),
+      h('span', { class: 'b-eq-hint' }, eq.hint),
+      h('span', { class: 'b-radio sq' + (on ? ' on' : ''), 'aria-hidden': 'true' }, on ? icon('check', 14, { stroke: 2.6 }) : null));
+  });
+  const commit = () => {
+    const next = EQUIPMENT.map(e => e.id).filter(id => set.has(id));
+    pendingEq = null;
+    if (next.join() !== cur.join()) {
+      s.profile.equipment = next; save();
+      track('equipment_set', { items: next });
+      track('settings_changed', { field: 'equipment', from: cur.join(',') || null, to: next.join(',') || null });
+      toast('Обладнання збережено. План підлаштується', { tone: 'success' });
+    }
+    go('#/profile', { dir: 'pop' });
+  };
+  return screen('equipment', [
+    h('div', { class: 'b-eqgrid', role: 'group', 'aria-label': 'Обладнання' }, tiles),
+    h('p', { class: 'b-help pad' }, set.size ? 'План братиме лише вправи, для яких усе це є. Вправи з власною вагою доступні завжди.' : 'Без обладнання план складатиметься з вправ із власною вагою.'),
+  ], { sub: 'Що є там, де ти тренуєшся', footer: button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' }) });
+}
+
+// ---------- location ----------
+function locationSection(s) {
+  const cur = s.settings.location || s.profile.location;
+  const pick = id => {
+    if (id === cur) return;
+    s.settings.location = id; save(); changed('location', cur, id);
+    toast('Місце збережено', { tone: 'success' }); refresh();
+  };
+  return screen('location', h('div', { class: 'b-loc', role: 'radiogroup', 'aria-label': 'Де тренуєшся' }, LOCATIONS.map(l => {
+    const on = l.id === cur;
+    const img = h('img', { src: PHOTOS.location[l.id], alt: '', class: 'b-photo', decoding: 'async' });
+    img.style.objectPosition = focusOf(PHOTOS.location[l.id]);
+    return h('button', { type: 'button', role: 'radio', 'aria-checked': String(on), class: 'b-loc-card' + (on ? ' on' : ''), onclick: () => pick(l.id) },
+      img, h('span', { class: 'b-hero-scrim' }),
+      h('span', { class: 'b-loc-text' }, h('span', { class: 'b-loc-name' }, l.label), h('span', { class: 'b-loc-hint' }, l.hint)),
+      h('span', { class: 'b-radio' + (on ? ' on' : ''), 'aria-hidden': 'true' }, on ? icon('check', 14, { stroke: 2.6 }) : null));
+  })), { sub: 'Від цього залежать вправи в плані' });
+}
+
+// ---------- rest ----------
+function restSection(s) {
+  const cur = s.settings.restSec || 90;
+  const pick = v => { if (v === cur) return; s.settings.restSec = v; save(); changed('restSec', cur, v); refresh(); };
+  const fmt = v => (v % 60 === 0 ? `${v / 60}:00` : `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`);
+  const hint = { 60: 'Легкі вправи й ізоляція', 90: 'Золота середина для більшості', 120: 'Важкі базові вправи', 180: 'Силові підходи з великою вагою' };
+  return screen('rest', [
+    h('div', { class: 'b-bigpick cols2', role: 'radiogroup', 'aria-label': 'Відпочинок' }, REST_OPTIONS.map(v =>
+      h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === cur), class: 'b-bigpick-btn wide' + (v === cur ? ' on' : ''), onclick: () => pick(v) },
+        h('span', { class: 'b-bigpick-n num' }, fmt(v)), h('span', { class: 'b-bigpick-l' }, hint[v])))),
+    h('p', { class: 'b-help pad' }, 'Таймер стартує, щойно ти позначаєш підхід. Його можна подовжити на 15 секунд або пропустити.'),
+  ], { sub: 'Таймер після кожного підходу' });
+}
+
+// ---------- removed ----------
+function removedSection(s) {
+  const items = [
+    ...Object.entries(s.painful || {}).map(([id, d]) => ({ id, key: 'painful', why: 'Боліла', d })),
+    ...Object.entries(s.disliked || {}).map(([id, d]) => ({ id, key: 'disliked', why: 'Прибрана тобою', d })),
+  ].filter(x => exById(x.id));
+  const restore = x => {
+    delete s[x.key][x.id]; save();
+    track('settings_changed', { field: x.key + '_restore', from: x.id, to: null });
+    toast('Вправа знову в плані', { tone: 'success' });
+    refresh();
+  };
+  return screen('removed', items.length
+    ? [h('ul', { class: 'b-card b-list' }, items.map(x => {
+      const e = exById(x.id);
+      return h('li', { class: 'b-row' }, thumb(e, { size: 'sm' }),
+        h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.nameEn || e.name),
+          h('span', { class: 'b-row-sub' }, h('span', { class: 'b-tag ' + (x.key === 'painful' ? 'b-tag-pain' : 'b-tag-skip') }, x.key === 'painful' ? 'Біль' : 'Не хочу'), ` ${MUSCLE[e.muscle]}`)),
+        button('Повернути', { variant: 'secondary', size: 'sm', onClick: () => restore(x) }));
+    })), h('p', { class: 'b-help pad' }, 'Ці вправи не з’являються в плані. Поверни, коли захочеш.')]
+    : h('div', { class: 'b-empty' }, icon('check', 28), h('p', { class: 'b-empty-title' }, 'Нічого не прибрано'),
+      h('p', { class: 'b-empty-text' }, 'Вправи, які боліли або які ти прибрав з плану, з’являться тут. Їх можна повернути будь-коли.')));
+}
+
+// ---------- theme ----------
+function themeSection(s) {
+  const cur = s.theme || 'system';
+  const opts = [['system', 'Як у системі'], ['dark', 'Темна'], ['light', 'Світла']];
+  const pick = v => { if (v === cur) return; s.theme = v; save(); applyTheme(); changed('theme', cur, v); refresh(); };
+  return screen('theme', h('div', { class: 'b-themes', role: 'radiogroup', 'aria-label': 'Тема' }, opts.map(([v, l]) =>
+    h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === cur), class: 'b-theme' + (v === cur ? ' on' : ''), onclick: () => pick(v) },
+      h('span', { class: `b-theme-prev t-${v}`, 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
+      h('span', { class: 'b-theme-l' }, l),
+      h('span', { class: 'b-radio' + (v === cur ? ' on' : ''), 'aria-hidden': 'true' }, v === cur ? icon('check', 14, { stroke: 2.6 }) : null)))));
+}
+
+// ---------- invite ----------
+export const refLink = s => `${location.origin}${location.pathname}?ref=${s.uid}`;
+export async function invite(s = load()) {
+  const link = refLink(s);
+  const text = 'Я тренуюся зі Spotter: план, який пам’ятає ваги й підлаштовується під самопочуття. Спробуй:';
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Spotter', text, url: link }); track('invite_shared', { method: 'share' }); return; }
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  await copy(link); track('invite_shared', { method: 'copy' });
+}
+export async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast('Скопійовано', { tone: 'success' }); } catch { toast(text); }
+}
+function inviteSection(s) {
+  const link = refLink(s);
+  return screen('invite', [
+    h('div', { class: 'b-invite' },
+      h('div', { class: 'b-invite-art', 'aria-hidden': 'true' }, h('span', { class: 'av a1' }, (s.nick || 'S').slice(0, 1).toUpperCase()), h('span', { class: 'av a2' }, '+'), h('span', { class: 'av a3' }, icon('profile', 22))),
+      h('p', { class: 'b-invite-title' }, 'Тренуйся разом із друзями'),
+      h('p', { class: 'b-invite-text' }, 'Кожен отримає власний план під свою мету й обладнання. Твоє посилання допоможе нам порахувати рекомендації.'),
+      h('div', { class: 'b-linkbox' }, h('span', { class: 'b-linkbox-t', translate: 'no' }, link.replace(/^https?:\/\//, '')),
+        h('button', { type: 'button', class: 'b-linkbox-btn', onclick: () => { copy(link); track('invite_shared', { method: 'copy' }); } }, 'Копіювати'))),
+  ], { footer: button('Поділитися посиланням', { size: 'lg', icon: 'share', onClick: () => invite(s), cls: 'b-full' }) });
+}
+
+// ---------- install ----------
+export function installSteps() {
+  const step = (n, title, text, ic) => h('li', { class: 'b-step' },
+    h('span', { class: 'b-step-n num', 'aria-hidden': 'true' }, String(n)),
+    h('div', { class: 'b-step-main' }, h('p', { class: 'b-step-title' }, title), text && h('p', { class: 'b-step-text' }, text)),
+    ic && h('span', { class: 'b-step-ico', 'aria-hidden': 'true' }, icon(ic, 22)));
+  return h('ol', { class: 'b-card b-steps' },
+    step(1, 'Натисни «Поділитися»', 'Квадрат зі стрілкою вгору внизу Safari.', 'share'),
+    step(2, 'Обери «На початковий екран»', 'Прогорни список дій, якщо пункту не видно. В англійському iOS це «Add to Home Screen».', 'plus'),
+    step(3, 'Відкрий Spotter з головного екрана', 'Safari і застосунок зберігають дані окремо, тож тренуйся вже там.', 'home'));
+}
+function installSection() {
+  return screen('install', [
+    isStandalone() && h('p', { class: 'b-banner ok' }, icon('check', 18), 'Spotter уже встановлено на головний екран.'),
+    h('p', { class: 'b-lead' }, 'Spotter працює як застосунок з головного екрана: на весь екран, без панелей браузера, і дані не зітруться.'),
+    installSteps(),
+  ]);
+}
+
+// ---------- data & privacy ----------
+function exportData(s) {
+  const { queue, secret, ...data } = s;
+  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), data, events: queue }, null, 2)], { type: 'application/json' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: `spotter-${s.uid}.json` });
+  document.body.append(a); a.click(); a.remove();
+  track('settings_changed', { field: 'export', from: null, to: 'json' });
+}
+export function privacySheet() {
+  let close;
+  close = sheet(h('div', { class: 'sheet-body' }, sheetHead('Які дані ми збираємо', { close: () => close() }),
+    h('p', { class: 'sheet-text b-privacy' }, PRIVACY),
+    button('Зрозуміло', { size: 'lg', onClick: () => close(), cls: 'b-full', attrs: { 'data-autofocus': true } })), { label: 'Які дані ми збираємо' });
+}
+async function startOver() {
+  const ok = await confirmSheet({ title: 'Почати спочатку?', text: 'Історія, ваги й план зітруться з цього пристрою. Опитування доведеться пройти знову.', ok: 'Стерти й почати', danger: true, ic: 'info' });
+  if (!ok) return;
+  track('reset', {});
+  await flush();
+  reset();
+  try { sessionStorage.removeItem('spotter.quiz'); } catch {}
+  go('#/welcome', { replace: true, dir: 'fade' });
+}
+function dataSection(s) {
+  const code = `${s.uid}-${s.secret}`;
+  const row = (label, value, action) => h('div', { class: 'b-row' },
+    h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-sub' }, label), h('span', { class: 'b-row-title num code', translate: 'no' }, value)), action || null);
+  return screen('data', [
+    h('section', { class: 'b-sec tight' }, h('h2', { class: 'b-h2' }, 'Коди'),
+      h('div', { class: 'b-card b-list' },
+        row('Код тестувальника', s.uid, button('Копіювати', { variant: 'secondary', size: 'sm', onClick: () => copy(s.uid) })),
+        CONFIG.endpoint && row('Код відновлення', code, button('Копіювати', { variant: 'secondary', size: 'sm', onClick: () => copy(code) }))),
+      h('p', { class: 'b-help pad' }, CONFIG.endpoint
+        ? 'Код відновлення переносить тренування на новий телефон. Не показуй його іншим.'
+        : 'Надішли код тестувальника команді, якщо захочеш видалити свої дані.')),
+    h('section', { class: 'b-sec tight' }, h('h2', { class: 'b-h2' }, 'Приватність'),
+      h('div', { class: 'b-card b-pad' },
+        h('p', { class: 'b-text' }, 'Ми збираємо дані про тренування й самопочуття під кодом тестувальника й нікнеймом, без пошти й телефону.'),
+        button('Що саме і навіщо', { variant: 'quiet', size: 'sm', onClick: privacySheet, cls: 'b-linkish' }))),
+    h('div', { class: 'b-card b-list' },
+      h('button', { type: 'button', class: 'b-row b-row-btn', onclick: () => exportData(s) },
+        h('span', { class: 'b-row-ico t-mint' }, icon('download', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Завантажити мої дані'), h('span', { class: 'b-row-sub' }, 'Файл JSON з усією історією')), icon('chevron', 16)),
+      h('button', { type: 'button', class: 'b-row b-row-btn danger', onclick: startOver },
+        h('span', { class: 'b-row-ico t-danger' }, icon('retry', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Почати спочатку'), h('span', { class: 'b-row-sub' }, 'Стерти все з цього пристрою')))),
+  ]);
+}
+
+const SECTIONS = { days: daysSection, split: splitSection, equipment: equipmentSection, location: locationSection, rest: restSection, removed: removedSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
+
+export function settingsView(section) {
+  const s = load();
+  const fn = SECTIONS[section];
+  if (!fn || !s.profile) { go('#/profile', { replace: true }); return null; }
+  if (section !== 'split') pendingSplit = null;
+  if (section !== 'equipment') pendingEq = null;
+  return fn(s);
+}

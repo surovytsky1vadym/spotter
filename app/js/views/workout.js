@@ -1,0 +1,348 @@
+// Active workout (#/ex/:i): immersive pager, elapsed timer, segmented progress, set table,
+// rest timer pill, video player sheet, Quick Swap (S4), pick exercise, pain toggle, skip.
+import { h, svg } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+import { button, chip, sheet, sheetHead, confirmSheet, toast, barbell, ytThumb, fieldError, tag } from '../ui/components.js';
+import { go, refresh } from '../core/router.js';
+import { load, save } from '../core/state.js';
+import { track } from '../core/events.js';
+import { fmtKg, plural, clock } from '../core/format.js';
+import { haptic, animate, EASE, reduced } from '../core/motion.js';
+import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT } from '../data/labels.js';
+import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
+import { ctxFor, quickSwap, pickExercise, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
+
+const lib = await import('./library.js').catch(() => null);
+
+// Cross-screen UI state (invalid weight to highlight after a blocked Save).
+export const ui = { errorAt: null };
+
+export const doneSets = x => x.log.filter(l => l.done).length;
+export const totals = w => ({
+  done: w.exercises.reduce((a, x) => a + (x.skipped ? 0 : doneSets(x)), 0),
+  total: w.exercises.filter(x => !x.skipped).reduce((a, x) => a + x.sets, 0),
+});
+
+export function openPicker(i, source) {
+  const s = load(); const w = s.active; const x = w.exercises[i];
+  const onPick = e => { pickExercise(i, e.id, source); toast(`${exName(e)} у плані`, { tone: 'ok' }); refresh(); };
+  if (lib?.exercisePicker) {
+    lib.exercisePicker({ muscle: x.muscle, exclude: w.exercises.filter(y => y !== x).map(y => y.id), ctx: ctxFor(w.where), current: x.id, onPick, title: 'Обрати вправу' });
+  } else toast('Список вправ ще завантажується');
+}
+
+// Validate → confirm untouched → save → finish screen.
+export async function saveFlow() {
+  const s = load(); const w = s.active;
+  if (!w) return;
+  const bad = firstInvalid(w);
+  if (bad) {
+    track('validation_error', { field: 'weight' });
+    ui.errorAt = bad;
+    go(`#/ex/${bad[0]}`, { dir: 'push' });
+    toast(WEIGHT_ERR, { tone: 'error' });
+    return;
+  }
+  const untouched = untouchedSlots(w);
+  if (untouched.length === w.exercises.length) { toast('Познач хоча б один виконаний підхід', { tone: 'error' }); return; }
+  if (untouched.length) {
+    const n = untouched.length;
+    const ok = await confirmSheet({ title: `${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} без підходів`, text: 'Вони збережуться як пропущені.', ok: 'Зберегти', cancel: 'Повернутися', ic: 'info' });
+    if (!ok) return;
+  }
+  stopRest();
+  const rec = commitWorkout();
+  go(`#/done/${rec.wid}`, { dir: 'up', replace: true });
+}
+
+export async function cancelFlow() {
+  const ok = await confirmSheet({ title: 'Скасувати тренування?', text: 'Внесені ваги не збережуться, і наступного разу їх не буде в плані.', ok: 'Скасувати тренування', cancel: 'Продовжити', danger: true, ic: 'close' });
+  if (!ok) return;
+  stopRest();
+  cancelWorkout();
+  go('#/home', { dir: 'down', replace: true });
+}
+
+// ---------- rest timer (floating pill, survives page changes) ----------
+const rest = { endAt: 0, total: 0, el: null, raf: 0, done: false };
+const R = 15, C = 2 * Math.PI * R;
+export function startRest(sec) {
+  rest.total = sec; rest.endAt = Date.now() + sec * 1000; rest.done = false;
+  track('rest_timer', { action: 'start', sec });
+  mountRest();
+}
+export function stopRest() {
+  cancelAnimationFrame(rest.raf); rest.endAt = 0;
+  if (rest.el) { const el = rest.el; rest.el = null; animate(el, [{ opacity: 1, transform: 'translate(-50%,0) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-12px) scale(.9)' }], { duration: 220 }).finished.then(() => el.remove(), () => el.remove()); }
+}
+function mountRest() {
+  if (!rest.el) {
+    const arc = svg('circle', { cx: 18, cy: 18, r: R, class: 'rest-arc', 'stroke-dasharray': `${C} ${C}`, transform: 'rotate(-90 18 18)' });
+    const ring = svg('svg', { viewBox: '0 0 36 36', class: 'rest-ring', 'aria-hidden': 'true' }, svg('circle', { cx: 18, cy: 18, r: R, class: 'rest-track' }), arc);
+    const time = h('span', { class: 'rest-time num display' }, '');
+    rest.el = h('div', { class: 'rest-pill', role: 'timer', 'aria-label': 'Відпочинок' },
+      h('span', { class: 'rest-ring-wrap' }, ring, icon('timer', 14)),
+      h('span', { class: 'rest-text' }, h('span', { class: 'rest-label' }, 'Відпочинок'), time),
+      h('button', { type: 'button', class: 'rest-btn', 'aria-label': 'Додати 15 секунд', onclick: () => {
+        rest.endAt += 15000; rest.total += 15; track('rest_timer', { action: 'extend', sec: 15 }); haptic(6);
+      } }, '+15'),
+      h('button', { type: 'button', class: 'rest-btn rest-skip', 'aria-label': 'Пропустити відпочинок', onclick: () => { track('rest_timer', { action: 'skip', sec: Math.round((rest.endAt - Date.now()) / 1000) }); stopRest(); } }, icon('skip', 16)));
+    rest.arc = arc; rest.time = time;
+    document.getElementById('app').append(rest.el);
+    animate(rest.el, [{ opacity: 0, transform: 'translate(-50%,-14px) scale(.86)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 520, easing: EASE.spring, fill: 'none' });
+  }
+  const loop = () => {
+    if (!rest.el) return;
+    const left = Math.max(0, (rest.endAt - Date.now()) / 1000);
+    rest.time.textContent = clock(Math.ceil(left));
+    rest.arc.setAttribute('stroke-dashoffset', String(C * (1 - left / Math.max(1, rest.total))));
+    rest.el.classList.toggle('ending', left <= 5);
+    if (left <= 0 && !rest.done) {
+      rest.done = true;
+      haptic([180, 90, 180]);
+      track('rest_timer', { action: 'done', sec: rest.total });
+      rest.el.classList.add('finished');
+      rest.time.textContent = 'Час!';
+      setTimeout(stopRest, 1600);
+      return;
+    }
+    rest.raf = requestAnimationFrame(loop);
+  };
+  cancelAnimationFrame(rest.raf);
+  loop();
+}
+
+// ---------- video ----------
+function videoBlock(e) {
+  const box = h('div', { class: 'video' });
+  if (!e.video) {
+    box.append(h('div', { class: 'video-none' }, icon('dumbbell', 24), h('p', {}, 'Відео для цієї вправи поки немає. Орієнтуйся на підказки нижче.')));
+    return box;
+  }
+  const fail = () => {
+    track('video_failed', { ex: e.id });
+    box.replaceChildren(h('button', { type: 'button', class: 'video-fail', onclick: poster }, icon('retry', 22),
+      h('span', {}, 'Відео недоступне. Натисни, щоб спробувати ще раз')));
+  };
+  function poster() {
+    if (!navigator.onLine) return fail();
+    const img = h('img', { src: `https://i.ytimg.com/vi/${e.video}/hqdefault.jpg`, alt: '', width: 480, height: 360, decoding: 'async', referrerpolicy: 'no-referrer', onerror: fail });
+    box.replaceChildren(h('button', { type: 'button', class: 'video-poster', 'aria-label': `Відео: ${exName(e)}`, onclick: () => player(e) },
+      h('span', { class: 'vp-media' }, img, h('span', { class: 'video-play' }, icon('play', 20))),
+      h('span', { class: 'vp-text' }, h('span', { class: 'vp-title' }, 'Подивись техніку'), h('span', { class: 'video-len' }, 'до 60 с')),
+      icon('chevron', 18)));
+  }
+  poster();
+  return box;
+}
+
+function player(e) {
+  if (!navigator.onLine) { toast('Відео недоступне без інтернету', { tone: 'error' }); return; }
+  track('video_opened', { ex: e.id });
+  const frame = h('iframe', { class: 'player-frame', src: `https://www.youtube-nocookie.com/embed/${e.video}?autoplay=1&playsinline=1&rel=0&modestbranding=1`,
+    title: exName(e), allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' });
+  let close;
+  close = sheet(h('div', { class: 'sheet-body player' },
+    h('div', { class: 'sheet-head' }, h('div', { class: 'min0' }, h('p', { class: 'kicker' }, 'Техніка'), h('h2', { class: 'sheet-title' }, exName(e))),
+      h('button', { class: 'icon-btn icon-btn-soft', type: 'button', 'aria-label': 'Закрити відео', onclick: () => close() }, icon('close', 18))),
+    h('div', { class: 'player-box' }, frame),
+    h('ol', { class: 'cues cues-compact' }, e.cues.map(c => h('li', {}, c)))), { label: `Відео: ${exName(e)}`, detent: 'large', cls: 'sheet-player' });
+}
+
+// ---------- page ----------
+const EQ_LABEL = Object.fromEntries(EQUIPMENT.map(e => [e.id, e.label]));
+const equipText = e => { const n = needsOf(e); return n.length ? n.map(x => EQ_LABEL[x] || x).join(' + ') : 'Bodyweight'; };
+const REASON_TEXT = { pain: 'бо боліла', busy: 'тренажер був зайнятий', no_equipment: 'не було обладнання', dislike: 'на твоє прохання', manual: 'твій вибір' };
+
+export function exerciseView(i) {
+  const s = load(); const w = s.active;
+  if (!w || !w.exercises[i]) { go('#/workout', { replace: true }); return null; }
+  if (!w.began) { w.began = new Date().toISOString(); save(); }
+  const x = w.exercises[i];
+  const e = exById(x.id);
+  const errorAt = ui.errorAt && ui.errorAt[0] === i ? ui.errorAt : null; ui.errorAt = null;
+  const fam = MUSCLE_FAMILY[x.muscle] || dayColor(w.dayType);
+  const color = FAMILY_COLOR[fam];
+  const timed = timedSec(e) != null;
+  const n = w.exercises.length;
+  const last = i === n - 1;
+
+  // top: segmented progress per exercise
+  const segs = w.exercises.map((y, k) => {
+    const seg = h('button', { type: 'button', class: 'wk-seg' + (k === i ? ' now' : '') + (y.skipped ? ' skipped' : ''), 'aria-label': `Вправа ${k + 1}: ${exName(y.id)}`,
+      onclick: () => k !== i && go(`#/ex/${k}`, { dir: k > i ? 'push' : 'pop', replace: true }) }, h('span', { class: 'wk-seg-fill' }));
+    seg.firstChild.style.transform = `scaleX(${y.skipped ? 0 : doneSets(y) / y.sets})`;
+    return seg;
+  });
+  const paintSegs = () => segs[i].firstChild.style.transform = `scaleX(${x.skipped ? 0 : doneSets(x) / x.sets})`;
+  const elapsed = h('span', { class: 'wk-elapsed display num' }, clock((Date.now() - new Date(w.began)) / 1000));
+
+  const top = h('header', { class: 'wk-top' },
+    h('div', { class: 'wk-bar' },
+      h('button', { class: 'icon-btn icon-btn-soft wk-x', type: 'button', 'aria-label': 'Закрити тренування', onclick: closeMenu }, icon('close', 18)),
+      h('div', { class: 'wk-clock' }, elapsed, h('span', { class: 'wk-of' }, `Вправа ${i + 1} з ${n}`)),
+      h('button', { class: 'icon-btn icon-btn-soft', type: 'button', 'aria-label': 'Назад', title: 'Огляд тренування', onclick: () => go('#/workout', { dir: 'pop', replace: true }) }, icon('list', 18))),
+    h('div', { class: 'wk-segs' }, segs));
+
+  // sets
+  let bar = barbell({ planned: x.sets, done: doneSets(x), color });
+  const barWrap = h('div', { class: 'ex-bar' }, bar);
+  const refreshBar = () => { const nb = barbell({ planned: x.sets, done: doneSets(x), color }); barWrap.replaceChildren(nb); bar = nb; };
+  const inputs = [];
+  const rows = x.log.map((l, j) => {
+    const invalid = errorAt && errorAt[1] === j;
+    const err = h('p', { class: 'field-error set-error', id: `err-${j}`, role: 'alert' }, invalid ? WEIGHT_ERR : '');
+    const setErr = on => { wIn?.classList.toggle('invalid', on); wIn?.setAttribute('aria-invalid', String(on)); err.textContent = on ? WEIGHT_ERR : ''; };
+    const wIn = e.bw ? null : h('input', { class: 'set-input num' + (invalid ? ' invalid' : ''), id: `w-${j}`, name: `weight-${j}`, inputmode: 'decimal', autocomplete: 'off',
+      enterkeyhint: 'done', value: l.w, placeholder: j > 0 && x.log[j - 1].w ? x.log[j - 1].w : '0', 'aria-label': `Вага, підхід ${j + 1}, кг`, 'aria-invalid': invalid ? 'true' : null, 'aria-describedby': `err-${j}`,
+      oninput: ev => {
+        const prev = l.w; l.w = ev.target.value; setErr(false);
+        // Carry the new weight to later sets that still hold the old value.
+        x.log.forEach((k, m) => { if (m > j && !k.done && (k.w === '' || k.w === prev)) { k.w = l.w; if (inputs[m]) inputs[m].value = l.w; } });
+        save();
+      } });
+    inputs[j] = wIn;
+    const rIn = h('input', { class: 'set-input num', id: `r-${j}`, name: `reps-${j}`, inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', value: l.r,
+      'aria-label': timed ? `Секунди, підхід ${j + 1}` : `Повторення, підхід ${j + 1}`, oninput: ev => { l.r = ev.target.value; save(); } });
+    const check = h('button', { type: 'button', class: 'set-check' + (l.done ? ' on' : ''), 'aria-pressed': String(l.done), 'aria-label': `Підхід ${j + 1} виконано`,
+      onclick: () => {
+        if (!l.done && !e.bw) {
+          // An empty set repeats the previous one.
+          if (String(l.w).trim() === '' && j > 0 && x.log[j - 1].w !== '') { l.w = x.log[j - 1].w; wIn.value = l.w; }
+          if (Number.isNaN(parseWeight(l.w))) { setErr(true); wIn.focus(); track('validation_error', { field: 'weight' }); haptic([20, 40, 20]); return; }
+        }
+        if (e.bw) l.w = '0';
+        l.done = !l.done; check.classList.toggle('on', l.done); check.setAttribute('aria-pressed', String(l.done));
+        row.classList.toggle('done', l.done); save(); refreshBar(); paintSegs(); paintCount();
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
+        if (l.done) {
+          haptic(14);
+          if (!reduced()) animate(check, [{ transform: 'scale(.7)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 420, easing: EASE.out, fill: 'none' });
+          const wholeDone = totals(w).done === totals(w).total;
+          if (!wholeDone) startRest(s.settings.restSec || 90);
+          if (doneSets(x) === x.sets) toast(last ? 'Остання вправа готова' : `${exName(e)} — готово`, { tone: 'ok', ms: 1600 });
+        }
+      } }, icon('check', 22, { stroke: 2.6 }));
+    const mem = j === 0 && x.prefill != null && !e.bw;
+    const row = h('div', { class: 'set-row' + (l.done ? ' done' : '') },
+      h('span', { class: 'set-num num' }, String(j + 1)),
+      e.bw ? h('span', { class: 'set-bw' }, 'Власна вага') : h('label', { class: 'set-field' }, wIn, h('span', { class: 'set-unit' }, 'кг')),
+      h('label', { class: 'set-field' }, rIn, h('span', { class: 'set-unit' }, timed ? 'с' : 'повт')),
+      check);
+    return h('div', { class: 'set-wrap' }, row, err, mem ? null : null);
+  });
+  const count = h('span', { class: 'sets-count num' }, '');
+  const paintCount = () => { count.textContent = `${doneSets(x)}/${x.sets}`; };
+  paintCount();
+
+  const doQuickSwap = () => {
+    let close;
+    const choose = reason => {
+      close();
+      const r = quickSwap(i, reason);
+      if (!r.ok) {
+        const msg = w.where === 'home' ? 'Немає альтернативи для цього м’яза вдома. Пропустити?' : 'Немає альтернативи для цього м’яза. Пропустити?';
+        confirmSheet({ title: msg, ok: 'Пропустити', cancel: 'Залишити вправу', ic: 'info' }).then(ok => {
+          if (!ok) return;
+          skipSlot(i, { viaSwap: true });
+          go('#/workout', { dir: 'pop', replace: true });
+        });
+        return;
+      }
+      haptic(10);
+      toast(`${exName(r.to)} замість ${exName(x.history[x.history.length - 1])}`, { tone: 'ok', ms: 2000 });
+      refresh();
+    };
+    close = sheet(h('div', { class: 'sheet-body' },
+      sheetHead('Чому замінюємо?', { sub: `Буде інша вправа на ${MUSCLE[x.muscle]} з тими ж ${x.sets}×${x.reps}.` }),
+      h('div', { class: 'reason-list' }, SWAP_REASONS.map(r => h('button', { type: 'button', class: 'reason', onclick: () => choose(r.id) },
+        h('span', { class: 'reason-ic' }, icon(r.icon, 20)), h('span', { class: 'grow' }, r.label), icon('chevron', 16)))),
+      h('button', { type: 'button', class: 'btn btn-quiet btn-lg', onclick: () => { close(); openPicker(i, 'workout'); } }, icon('list', 18), h('span', {}, 'Обрати вправу самостійно'))),
+    { label: 'Швидка заміна' });
+  };
+
+  const painBtn = h('button', { type: 'button', class: 'toggle', 'aria-pressed': String(x.pain),
+    onclick: () => { x.pain = !x.pain; painBtn.setAttribute('aria-pressed', String(x.pain)); save(); haptic(8); } },
+  h('span', { class: 'grow toggle-text' }, icon('pain', 18), 'Болить під час вправи'), h('span', { class: 'toggle-track', 'aria-hidden': 'true' }));
+
+  const skip = () => {
+    if (x.skipped) { x.skipped = false; save(); refresh(); return; }
+    skipSlot(i);
+    go(i + 1 < n ? `#/ex/${i + 1}` : '#/workout', { dir: i + 1 < n ? 'push' : 'pop', replace: true });
+  };
+
+  async function closeMenu() {
+    let close;
+    close = sheet(h('div', { class: 'sheet-body' },
+      sheetHead('Пауза', { sub: 'Тренування збережеться, поки ти не завершиш або не скасуєш його.' }),
+      h('div', { class: 'sheet-actions' },
+        button('Продовжити', { size: 'lg', onClick: () => close() }),
+        button('Згорнути', { variant: 'secondary', size: 'lg', icon: 'chevronDown', onClick: () => { close(); go('#/home', { dir: 'down' }); } }),
+        button('Завершити й зберегти', { variant: 'secondary', size: 'lg', onClick: () => { close(); saveFlow(); } }),
+        button('Скасувати тренування', { variant: 'quiet', size: 'lg', cls: 'btn-danger-text', onClick: () => { close(); cancelFlow(); } }))), { label: 'Пауза' });
+  }
+
+  const swappedLine = x.swappedFrom && h('p', { class: 'ex-swapped' }, icon('swap', 14), `Замість ${exName(x.swappedFrom)}${x.swapReason ? ', ' + REASON_TEXT[x.swapReason] : ''}`);
+  const node = h('div', { class: `live c-${fam}` },
+    top,
+    h('div', { class: 'live-page' },
+      h('div', { class: 'ex-head' },
+        h('p', { class: 'ex-muscle' }, h('span', { class: `chip chip-dot chip-${fam}` }, MUSCLE[x.muscle]), h('span', { class: 'ex-equip' }, equipText(e))),
+        h('h1', { class: 'ex-title display' }, exName(e)),
+        swappedLine,
+        !x.skipped && h('div', { class: 'ex-actions-top' },
+          button('Швидка заміна', { variant: 'secondary', size: 'sm', icon: 'swap', onClick: doQuickSwap }),
+          button('Обрати вправу', { variant: 'secondary', size: 'sm', icon: 'list', onClick: () => openPicker(i, 'workout') }))),
+      videoBlock(e),
+      h('section', { class: 'cues-wrap', 'aria-labelledby': 'cues-title' },
+        h('h2', { class: 'kicker', id: 'cues-title' }, 'Техніка'),
+        h('ol', { class: 'cues' }, e.cues.map(c => h('li', {}, c)))),
+      x.skipped
+        ? h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('skip', 18)), h('p', {}, 'Вправу пропущено. Вона збережеться в історії з позначкою «Пропущено».'))
+        : h('section', { class: 'sets-card', 'aria-labelledby': 'sets-title' },
+          h('div', { class: 'sets-head' },
+            h('h2', { class: 'sets-title', id: 'sets-title' }, `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
+            x.prefill != null && !e.bw ? h('span', { class: 'memory-chip' }, icon('rotate', 14), `Минулого разу ${fmtKg(x.prefill)} кг`) : count),
+          barWrap,
+          h('div', { class: 'set-cols', 'aria-hidden': 'true' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : 'Повт'), h('span', {}, '')),
+          h('div', { class: 'sets' }, rows),
+          painBtn),
+      h('div', { class: 'ex-actions' },
+        button(x.skipped ? 'Повернути вправу' : 'Пропустити вправу', { variant: 'quiet', icon: x.skipped ? 'rotate' : 'skip', onClick: skip }))));
+
+  const footer = h('div', { class: 'footer-row' },
+    i > 0 && h('button', { class: 'btn btn-secondary btn-lg btn-square', type: 'button', 'aria-label': 'Попередня вправа', onclick: () => go(`#/ex/${i - 1}`, { dir: 'pop', replace: true }) }, icon('back', 22)),
+    last
+      ? button('Завершити тренування', { size: 'lg', onClick: saveFlow })
+      : button('Наступна вправа', { size: 'lg', iconRight: 'chevron', onClick: () => go(`#/ex/${i + 1}`, { dir: 'push', replace: true }) }));
+
+  let tick;
+  return {
+    title: `Вправа ${i + 1} з ${n}`, chrome: 'none', className: 'view-live', node, footer,
+    onMount: el => {
+      tick = setInterval(() => { elapsed.textContent = clock((Date.now() - new Date(w.began)) / 1000); }, 1000);
+      if (rest.endAt > Date.now()) mountRest();
+      if (errorAt) { const inp = el.querySelector(`#w-${errorAt[1]}`); inp?.scrollIntoView({ block: 'center' }); }
+      swipe(el, i, n);
+    },
+    onLeave: () => clearInterval(tick),
+  };
+}
+
+// Horizontal swipe between exercises (ignored on inputs and buttons).
+function swipe(el, i, n) {
+  let x0 = null, y0 = 0, t0 = 0;
+  el.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || e.target.closest('input, button, a, iframe')) { x0 = null; return; }
+    x0 = e.clientX; y0 = e.clientY; t0 = performance.now();
+  }, { passive: true });
+  el.addEventListener('pointerup', e => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .6 || performance.now() - t0 > 700) return;
+    if (dx < 0 && i + 1 < n) go(`#/ex/${i + 1}`, { dir: 'push', replace: true });
+    if (dx > 0 && i > 0) go(`#/ex/${i - 1}`, { dir: 'pop', replace: true });
+  }, { passive: true });
+}
+
+export { chip, ytThumb, fieldError, tag, dayTitle };

@@ -1,0 +1,183 @@
+// Workout session logic (ported from v1, A4 S2–S6). UI-free; views call these.
+import { load, save } from './state.js';
+import { track, flush } from './events.js';
+import { splitById } from '../data/splits.js';
+import { AREAS } from '../data/labels.js';
+import { buildDay, checkinRules, swapCandidate, exById, exName } from '../domain/plan.js';
+import { plural } from './format.js';
+
+const S = () => load();
+
+export const trainingLocation = () => S().settings.location || S().profile?.location || 'gym';
+export const ctxFor = where => {
+  const s = S();
+  return {
+    location: where,
+    level: s.profile.level,
+    injuries: s.profile.injuries,
+    equipment: new Set(s.profile.equipment || []),
+    prefs: s.prefs || {},
+    exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
+  };
+};
+export const currentSplit = () => splitById(S().settings.split);
+export const nextDayType = () => { const sp = currentSplit(); return sp ? sp.days[S().rotation % sp.days.length] : null; };
+export const cycleIndex = () => { const sp = currentSplit(); return sp ? (S().rotation % sp.days.length) + 1 : 1; };
+export const defaultWhere = () => (trainingLocation() === 'both' ? S().lastWhere || 'gym' : trainingLocation());
+
+export function planPreview(where = defaultWhere()) {
+  const dt = nextDayType();
+  return { dayType: dt, exercises: dt ? buildDay(dt, ctxFor(where), S().profile.goal) : [] };
+}
+
+// Honest note when injuries, location or equipment leave fewer than 5 exercises.
+export function shortNote(n) {
+  const areas = S().profile.injuries.map(id => AREAS.find(a => a.id === id)?.label.toLowerCase()).filter(Boolean);
+  const why = areas.length ? `Щоб берегти ${areas.join(', ')}, сьогодні` : 'З твоїм обладнанням сьогодні';
+  return `${why} ${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} замість 5.`;
+}
+
+export function slotFor(id, muscle, sets, reps) {
+  const s = S();
+  const e = exById(id);
+  const mem = s.lastWeights[id];
+  const w = mem ? String(mem.w) : e.bw ? '0' : '';
+  return { id, muscle, sets, reps, history: [], swappedFrom: null, prefill: mem ? mem.w : null, pain: false, skipped: false,
+    log: Array.from({ length: sets }, () => ({ w, r: String(mem?.r || reps), done: false })) };
+}
+
+// ci: { sleep, energy, pains:[id], where }
+export function startWorkout(ci) {
+  const s = S();
+  const dayType = nextDayType();
+  const where = ci.where;
+  const ctx = ctxFor(where);
+  const plan = buildDay(dayType, ctx, s.profile.goal);
+  const { sets, notes } = checkinRules(ci);
+  const wid = 'W' + Date.now().toString(36);
+  const workout = { wid, startedAt: new Date().toISOString(), split: s.settings.split, dayType, where, sets, notes,
+    checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, exercises: [], began: null };
+  workout.exercises = plan.map(x => slotFor(x.id, x.muscle, sets, x.reps));
+  if (plan.length < 5) (workout.info ||= []).push(shortNote(plan.length));
+  // Replace exercises flagged painful at check-in with another one for the same muscle.
+  workout.exercises.forEach((slot, i) => {
+    if (!ci.pains.includes(slot.id)) return;
+    slot.history.push(slot.id);
+    const alt = swapCandidate(slot, workout, { ...ctx, exclude: new Set([...ctx.exclude, ...ci.pains]) });
+    if (alt) Object.assign(workout.exercises[i], slotFor(alt.id, slot.muscle, sets, slot.reps), { history: slot.history, swappedFrom: slot.history[0], swapReason: 'pain' });
+    else { Object.assign(slot, { skipped: true, swappedFrom: null }); (workout.info ||= []).push(`${exName(slot.id)} болить, а заміни немає, тому її пропущено`); }
+  });
+  s.active = workout;
+  if (trainingLocation() === 'both') s.lastWhere = where;
+  save();
+  const reduced = sets < 4;
+  track('checkin_submitted', { wid, sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], reduced, reasons: notes, where });
+  track('workout_started', { wid, split: s.settings.split, dayType, exercises: workout.exercises.map(x => x.id), sets,
+    prefilled: workout.exercises.filter(x => x.prefill != null).length });
+  return workout;
+}
+
+// Quick Swap (S4). Returns { ok:true, to } or { ok:false } when no alternative exists.
+export function quickSwap(i, reason) {
+  const s = S(); const w = s.active; const x = w.exercises[i];
+  const alt = swapCandidate(x, w, ctxFor(w.where));
+  if (!alt) { track('swap_none', { wid: w.wid, slot: i, from: x.id }); return { ok: false }; }
+  const from = x.id;
+  const history = [...x.history, from];
+  const now = new Date().toISOString();
+  if (reason === 'pain') s.painful[from] = now;
+  if (reason === 'dislike') s.disliked[from] = now;
+  Object.assign(x, slotFor(alt.id, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: reason });
+  save();
+  track('swap', { wid: w.wid, slot: i, from, to: alt.id, reason, attempt: history.length });
+  return { ok: true, to: alt.id };
+}
+
+// Manual pick from the exercise picker (logged as swap reason 'manual' + exercise_picked).
+export function pickExercise(i, toId, source) {
+  const s = S(); const w = s.active; const x = w.exercises[i];
+  if (!toId || toId === x.id) return;
+  const from = x.id;
+  const history = [...x.history, from];
+  Object.assign(x, slotFor(toId, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: 'manual' });
+  save();
+  track('swap', { wid: w.wid, slot: i, from, to: toId, reason: 'manual', attempt: history.length });
+  track('exercise_picked', { wid: w.wid, slot: i, from, to: toId, source });
+}
+
+export function skipSlot(i, { viaSwap = false } = {}) {
+  const s = S(); const w = s.active; const x = w.exercises[i];
+  x.skipped = true; save();
+  track(viaSwap ? 'swap_skipped' : 'exercise_skipped', { wid: w.wid, slot: i, ex: x.id });
+}
+
+export function cancelWorkout() {
+  const s = S();
+  if (!s.active) return;
+  track('workout_cancelled', { wid: s.active.wid });
+  s.active = null; save();
+}
+
+const WEIGHT_RE = /^\d{1,3}([.,]\d{1,2})?$/;
+export const parseWeight = v => { const t = String(v).trim(); if (!WEIGHT_RE.test(t)) return NaN; const n = Number(t.replace(',', '.')); return n >= 0 && n <= 300 ? n : NaN; };
+export const parseReps = v => { const n = Number(String(v).trim()); return Number.isInteger(n) && n >= 0 && n <= 100 ? n : NaN; };
+export const WEIGHT_ERR = 'Вага має бути числом від 0 до 300 кг';
+
+// Validates every non-empty weight (S5-NEG). Returns null or [exerciseIndex, setIndex].
+export function firstInvalid(w) {
+  for (const [i, x] of w.exercises.entries()) {
+    if (x.skipped) continue;
+    for (const [j, l] of x.log.entries()) {
+      if (!l.done && String(l.w).trim() === '') continue;
+      if (Number.isNaN(parseWeight(l.w))) return [i, j];
+    }
+  }
+  return null;
+}
+export const untouchedSlots = w => w.exercises.filter(x => !x.skipped && !x.log.some(l => l.done));
+
+// Saves the active workout (call after validation). Returns the history record.
+export function commitWorkout() {
+  const s = S(); const w = s.active;
+  untouchedSlots(w).forEach(x => { x.skipped = true; });
+  const now = new Date();
+  const record = {
+    wid: w.wid, date: now.toISOString(), startedAt: w.startedAt, split: w.split, dayType: w.dayType, where: w.where, checkin: w.checkin, notes: w.notes,
+    durationMin: Math.max(1, Math.round((now - new Date(w.began || w.startedAt)) / 60000)),
+    planned: w.exercises.reduce((a, x) => a + x.sets, 0),
+    exercises: w.exercises.map(x => ({
+      id: x.id, name: exName(x.id), muscle: x.muscle, pain: x.pain, skipped: x.skipped, swappedFrom: x.swappedFrom,
+      sets: x.skipped ? [] : x.log.filter(l => l.done).map(l => ({ w: parseWeight(l.w), r: Number.isNaN(parseReps(l.r)) ? x.reps : parseReps(l.r) })),
+    })),
+  };
+  for (const x of record.exercises) {
+    if (x.pain) s.painful[x.id] = record.date;
+    if (x.sets.length) { const lastSet = x.sets[x.sets.length - 1]; s.lastWeights[x.id] = { w: lastSet.w, r: lastSet.r, date: record.date }; }
+  }
+  s.history.push(record);
+  s.rotation += 1;
+  s.active = null;
+  save();
+  track('workout_saved', { wid: w.wid, done: record.exercises.filter(x => !x.skipped).length, skipped: record.exercises.filter(x => x.skipped).length,
+    painTags: record.exercises.filter(x => x.pain).length, prefilled: w.exercises.filter(x => x.prefill != null).length,
+    durationMin: record.durationMin, split: w.split, dayType: w.dayType });
+  flush({ backup: true });
+  return record;
+}
+
+// Restored backups come from the network: keep only well-formed fields.
+export function sanitize(st, DAY_TYPES) {
+  const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const out = { ...st, queue: [] };
+  out.settings = obj(st.settings);
+  if (!splitById(out.settings.split)) out.settings.split = null;
+  const d = Number(out.settings.days); out.settings.days = d >= 1 && d <= 6 ? d : 3;
+  out.history = Array.isArray(st.history) ? st.history.filter(w => w && Array.isArray(w.exercises) && DAY_TYPES[w.dayType]) : [];
+  out.painful = obj(st.painful); out.lastWeights = obj(st.lastWeights); out.disliked = obj(st.disliked); out.prefs = obj(st.prefs);
+  out.rotation = Number.isInteger(st.rotation) && st.rotation >= 0 ? st.rotation : 0;
+  out.active = null;
+  out.nick = typeof st.nick === 'string' ? st.nick.slice(0, 24) : '';
+  const p = obj(st.profile);
+  out.profile = p.goal && p.level && p.location ? { ...p, injuries: Array.isArray(p.injuries) ? p.injuries : [] } : null;
+  return out;
+}

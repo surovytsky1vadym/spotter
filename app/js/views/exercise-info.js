@@ -1,0 +1,170 @@
+// Exercise detail: video, technique cues, your history chart, preferences.
+import { h } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+import { load, save } from '../core/state.js';
+import { go, refresh } from '../core/router.js';
+import { track } from '../core/events.js';
+import { fmtKg, fmtDate, plural } from '../core/format.js';
+import { MUSCLE, MUSCLE_FAMILY, FAMILY_COLOR } from '../data/labels.js';
+import { exById, timedSec } from '../domain/plan.js';
+import { exerciseSeries, prs } from '../domain/progress.js';
+import { lineChart, fmtNum } from '../ui/charts.js';
+import { bodyMap } from '../ui/bodymap.js';
+import { openSheet, thumbUrl, equipLine, availableSet } from './library.js';
+
+import { toast, sheetHead, segmented } from '../ui/components.js';
+import { heroBar, wireHero } from './history.js';
+
+export function videoPlayer(e) {
+  track('video_opened', { ex: e.id });
+  const frame = h('iframe', {
+    class: 'b-player-frame', title: `Відео: ${e.nameEn || e.name}`,
+    src: `https://www.youtube-nocookie.com/embed/${e.video}?autoplay=1&playsinline=1&rel=0&modestbranding=1`,
+    allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin',
+  });
+  let close;
+  const content = h('div', { class: 'b-player' },
+    sheetHead(e.nameEn || e.name, { sub: 'Техніка за 60 секунд', close: () => close() }),
+    h('div', { class: 'b-player-box' }, frame));
+  close = openSheet(content, { label: e.nameEn || e.name, tall: true });
+}
+
+function videoHero(e) {
+  const box = h('div', { class: 'b-video' });
+  const fail = () => {
+    track('video_failed', { ex: e.id });
+    box.replaceChildren(h('button', { type: 'button', class: 'b-video-fail', onclick: poster }, icon('retry', 28),
+      h('span', {}, 'Відео недоступне. Натисни, щоб спробувати ще раз')));
+  };
+  function poster() {
+    if (!e.video) {
+      box.replaceChildren(h('div', { class: 'b-video-none' }, icon('dumbbell', 32), h('p', {}, 'Відео для цієї вправи поки немає. Орієнтуйся на підказки нижче.')));
+      return;
+    }
+    if (!navigator.onLine) return fail();
+    const img = h('img', { src: thumbUrl(e.video), alt: '', decoding: 'async', referrerpolicy: 'no-referrer', onerror: fail, draggable: 'false' });
+    img.addEventListener('load', () => img.classList.add('in'));
+    box.replaceChildren(h('button', { type: 'button', class: 'b-video-poster', 'aria-label': `Дивитися відео: ${e.nameEn || e.name}`, onclick: () => videoPlayer(e) },
+      h('span', { class: 'b-video-blur', 'aria-hidden': 'true' }, img.cloneNode()),
+      img,
+      h('span', { class: 'b-video-scrim', 'aria-hidden': 'true' }),
+      h('span', { class: 'b-video-play', 'aria-hidden': 'true' }, icon('play', 26)),
+      h('span', { class: 'b-video-tag', 'aria-hidden': 'true' }, 'Техніка, 60 с')));
+  }
+  poster();
+  return box;
+}
+
+const METRICS = [
+  { id: 'w', label: 'Вага', key: 'y', unit: 'кг', name: 'Робоча вага' },
+  { id: 'e', label: '1ПМ', key: 'e1rm', unit: 'кг', name: 'Розрахунковий максимум' },
+  { id: 'v', label: 'Обсяг', key: 'volume', unit: 'кг', name: 'Обсяг за тренування' },
+];
+let metric = 'w';
+
+function historyBlock(s, e) {
+  const series = exerciseSeries(s, e.id);
+  if (!series.length) {
+    return h('div', { class: 'b-card b-ehist-empty' }, icon('note', 22),
+      h('div', {}, h('p', { class: 'b-row-title' }, 'Ще немає збережених результатів'),
+        h('p', { class: 'b-row-sub' }, 'Після першого тренування з цією вправою тут з’явиться графік ваги.')));
+  }
+  const bw = series.every(p => p.y === 0);
+  const color = FAMILY_COLOR[MUSCLE_FAMILY[e.muscle]] || '#FF5A1F';
+  const chartBox = h('div', { class: 'b-ehist-chart' });
+  const headV = h('b', { class: 'num' });
+  const headL = h('span', {});
+  const draw = () => {
+    const m = METRICS.find(x => x.id === metric) || METRICS[0];
+    const key = bw ? 'reps' : m.key;
+    const pts = series.map(p => ({ x: p.x, y: key === 'reps' ? Math.max(...p.sets.map(t => t.r)) : p[key] }));
+    const last = pts[pts.length - 1].y, first = pts[0].y;
+    headV.textContent = bw ? String(last) : fmtKg(Math.round(last * 10) / 10);
+    headL.textContent = bw ? (timedSec(e) ? ' с' : ' повт.') : ' кг';
+    chartBox.replaceChildren(lineChart(pts, { color, height: 176, unit: bw ? (timedSec(e) ? 'с' : 'повт.') : 'кг', label: bw ? 'Повторення' : m.name, format: fmtNum }));
+    delta.textContent = pts.length > 1 && last !== first ? `${last > first ? '+' : '−'}${fmtNum(Math.abs(last - first))} ${bw ? '' : 'кг '}з ${fmtDate(series[0].x.toISOString())}` : `${series.length} ${plural(series.length, ['тренування', 'тренування', 'тренувань'])}`;
+    delta.className = 'b-delta' + (last > first ? ' up' : last < first ? ' down' : '');
+  };
+  const delta = h('p', { class: 'b-delta' });
+  const seg = !bw && segmented({ options: METRICS.map(m => ({ id: m.id, label: m.label })), value: metric, label: 'Показник', size: 'sm', cls: 'b-metricseg', onChange: v => { metric = v; draw(); } });
+  draw();
+  const pr = prs(s).find(p => p.id === e.id);
+  const last = series[series.length - 1];
+  return h('div', { class: 'b-card b-ehist' },
+    h('div', { class: 'b-ehist-head' }, h('div', {}, h('p', { class: 'b-bignum md' }, headV, h('span', { class: 'b-bignum-u' }, headL)), delta), seg || null),
+    chartBox,
+    h('div', { class: 'b-ehist-facts' },
+      pr && !bw && h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, 'Рекорд'), h('span', { class: 'b-fact-v num' }, `${fmtKg(pr.weight.w)} кг × ${pr.weight.r}`)),
+      pr?.e1rm && !bw && h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, '1ПМ ≈'), h('span', { class: 'b-fact-v num' }, `${fmtKg(Math.round(pr.e1rm.value))} кг`)),
+      h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, 'Тренувань'), h('span', { class: 'b-fact-v num' }, String(series.length)))),
+    h('div', { class: 'b-lastsets' },
+      h('p', { class: 'b-lastsets-h' }, `Останній раз, ${fmtDate(last.x.toISOString())}`),
+      h('div', { class: 'b-sets' }, last.sets.map((t, j) => h('span', { class: 'b-set' },
+        h('span', { class: 'b-set-n' }, String(j + 1)), h('span', { class: 'num' }, t.w > 0 ? `${fmtKg(t.w)} кг` : 'Власна вага'), h('span', { class: 'b-set-x' }, '×'), h('span', { class: 'num' }, String(t.r)))))));
+}
+
+function toggleRow({ ico, title, sub, on, onToggle, danger }) {
+  const sw = h('span', { class: 'b-switch' + (on ? ' on' : ''), 'aria-hidden': 'true' }, h('i'));
+  return h('button', { type: 'button', role: 'switch', 'aria-checked': String(!!on), class: 'b-row b-row-btn' + (danger ? ' danger' : ''), onclick: onToggle },
+    h('span', { class: 'b-row-ico' }, icon(ico, 20)),
+    h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, title), sub && h('span', { class: 'b-row-sub' }, sub)),
+    sw);
+}
+
+export function exerciseInfoView(id) {
+  const s = load();
+  const e = exById(id);
+  if (!e) { go('#/library', { replace: true }); return null; }
+  track('exercise_viewed', { ex: id });
+  const muscleName = MUSCLE[e.muscle] || e.muscle;
+  const preferred = (s.prefs || {})[e.muscle] === e.id;
+  const removed = !!(s.disliked || {})[e.id];
+  const painful = !!(s.painful || {})[e.id];
+  const avail = availableSet(s).has(e.id);
+  const heat = { [e.muscle]: 1, ...Object.fromEntries((e.secondary || []).map(m => [m, 0.45])) };
+  const backHeavy = ['back', 'lats', 'rear_delts', 'hamstrings', 'glutes'].includes(e.muscle);
+
+  const setPref = () => {
+    s.prefs ||= {};
+    const from = s.prefs[e.muscle] || null;
+    if (preferred) delete s.prefs[e.muscle]; else { s.prefs[e.muscle] = e.id; if (s.disliked) delete s.disliked[e.id]; }
+    save();
+    track('settings_changed', { field: 'prefs', from, to: preferred ? null : e.id });
+    toast(preferred ? 'Більше не в пріоритеті' : `Тепер першою для ${muscleName}`);
+    refresh();
+  };
+  const setRemoved = () => {
+    s.disliked ||= {};
+    if (removed) delete s.disliked[e.id];
+    else { s.disliked[e.id] = new Date().toISOString(); if ((s.prefs || {})[e.muscle] === e.id) delete s.prefs[e.muscle]; }
+    save();
+    track('settings_changed', { field: removed ? 'disliked_restore' : 'disliked', from: removed ? e.id : null, to: removed ? null : e.id });
+    toast(removed ? 'Вправа знову в плані' : 'Прибрано з плану');
+    refresh();
+  };
+
+  const timed = timedSec(e);
+  const node = h('div', { class: 'b-page b-exinfo' },
+    heroBar(e.nameEn || e.name, '#/library'),
+    videoHero(e),
+    h('header', { class: 'b-exinfo-head' },
+      h('h1', { class: 'b-exinfo-title' }, e.nameEn || e.name),
+      e.nameEn && h('p', { class: 'b-exinfo-ua', lang: 'uk' }, e.name),
+      h('div', { class: 'b-exinfo-chips' },
+        h('span', { class: 'b-mchip primary' }, h('i', { class: `b-dot c-${MUSCLE_FAMILY[e.muscle] || 'full'}` }), muscleName),
+        (e.secondary || []).map(m => h('span', { class: 'b-mchip' }, MUSCLE[m] || m)),
+        h('span', { class: 'b-mchip eq' }, equipLine(e)),
+        timed && h('span', { class: 'b-mchip eq' }, `${timed} с утримання`))),
+    painful && h('p', { class: 'b-banner warn' }, icon('pain', 18), 'Ти позначав біль у цій вправі, тому її немає в плані. Повернути можна в профілі.'),
+    !avail && !painful && !removed && h('p', { class: 'b-banner' }, icon('info', 18), 'З твоїм обладнанням чи місцем ця вправа зараз не потрапить у план.'),
+    h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Техніка'),
+      h('div', { class: 'b-card b-tech' },
+        h('ol', { class: 'b-cues' }, (e.cues || []).map(c => h('li', {}, h('span', { class: 'b-cue-ico' }, icon('check', 14)), h('span', {}, c)))),
+        h('div', { class: 'b-tech-map' }, bodyMap({ heat, view: backHeavy ? 'back' : 'front', size: 150, label: `Працюють: ${[muscleName, ...(e.secondary || []).map(m => MUSCLE[m] || m)].join(', ')}` })))),
+    h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Твій прогрес'), historyBlock(s, e)),
+    h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'У плані'),
+      h('div', { class: 'b-card b-list' },
+        toggleRow({ ico: 'sparkle', title: `Перша для ${muscleName}`, sub: 'План ставитиме її першою, коли вона доступна', on: preferred, onToggle: setPref }),
+        toggleRow({ ico: 'thumbDown', title: 'Прибрати з плану', sub: removed ? 'Прибрано. Повернути можна тут або в профілі' : 'Більше не з’являтиметься в тренуваннях', on: removed, onToggle: setRemoved, danger: true }))));
+  return { title: e.nameEn || e.name, node, chrome: 'back', back: '#/library', className: 'b-view b-view-hero', onMount: el => wireHero(el, 300) };
+}

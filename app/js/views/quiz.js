@@ -1,0 +1,297 @@
+// Quiz → split picker → "Building your plan" → plan reveal.
+import { h } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+import { cover, button, fieldError, chip } from '../ui/components.js';
+import { go, refresh } from '../core/router.js';
+import { load, save } from '../core/state.js';
+import { track, flush } from '../core/events.js';
+import { plural, pl } from '../core/format.js';
+import { haptic, stagger, animate, EASE, reduced } from '../core/motion.js';
+import { plateLoader } from '../ui/components.js';
+import { GOALS, LEVELS, LOCATIONS, AREAS, EQUIPMENT, defaultEquipment } from '../data/labels.js';
+import { SPLITS, DAY_TYPES, splitById, splitFits } from '../data/splits.js';
+import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
+import { ctxFor } from '../core/session.js';
+import { ytThumb } from '../ui/components.js';
+
+// Quiz answers survive a reload (sessionStorage), so a refresh mid-quiz never yields a plan without a goal.
+const QUIZ_KEY = 'spotter.quiz';
+const blank = () => ({ goal: null, level: null, location: null, equipment: null, days: null, injuries: [], nick: '', split: null, _noneTapped: false });
+const quiz = blank();
+try { Object.assign(quiz, JSON.parse(sessionStorage.getItem(QUIZ_KEY) || '{}')); } catch {}
+const keep = () => { try { sessionStorage.setItem(QUIZ_KEY, JSON.stringify(quiz)); } catch {} };
+export const resetQuiz = () => { Object.assign(quiz, blank()); try { sessionStorage.removeItem(QUIZ_KEY); } catch {} };
+
+const STEPS = 8;
+// Required answers and the step that asks for them.
+const NEEDS = [['goal', 1, 'Спершу обери мету'], ['level', 2, 'Обери свій досвід'], ['location', 3, 'Обери, де тренуєшся'], ['days', 5, 'Обери кількість днів']];
+const firstMissing = () => NEEDS.find(([k]) => !quiz[k]) || null;
+let quizError = null;
+
+const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+// Where N training days fall in a week (rest days between when possible).
+export const WEEK_PATTERN = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+
+function shell(n, { title, sub, content, footer, err }) {
+  const segs = h('div', { class: 'q-progress', role: 'progressbar', 'aria-valuemin': 1, 'aria-valuemax': STEPS, 'aria-valuenow': n, 'aria-label': `Крок ${n} з ${STEPS}` },
+    Array.from({ length: STEPS }, (_, k) => h('span', { class: 'q-seg' + (k < n - 1 ? ' done' : k === n - 1 ? ' now' : '') })));
+  const back = () => go(n === 1 ? '#/welcome' : `#/quiz/${n - 1}`, { dir: 'pop', replace: true });
+  const node = h('div', { class: 'quiz' },
+    h('header', { class: 'q-top' },
+      h('button', { class: 'nav-back', type: 'button', 'aria-label': 'Назад', onclick: back }, icon('back', 24)),
+      segs,
+      h('span', { class: 'q-count num', 'aria-hidden': 'true' }, `${n}/${STEPS}`)),
+    h('div', { class: 'q-body' },
+      h('h1', { class: 'q-title', id: `q${n}-label` }, title),
+      sub && h('p', { class: 'q-sub' }, sub),
+      content,
+      err ? fieldError('quiz-error', err) : null));
+  return { title: `Крок ${n} з ${STEPS}`, node, footer, chrome: 'none', className: 'view-quiz' };
+}
+
+const next = n => go(`#/quiz/${n + 1}`, { dir: 'push' });
+const nextBtn = (n, ok, msg, label = 'Далі') => button(label, { size: 'lg', cls: 'q-next', onClick: () => {
+  if (ok()) next(n); else { quizError = msg; keep(); refresh(); }
+} });
+
+// Single choice with 250 ms confirm animation, then auto-advance.
+function choiceCards(n, key, options, { photos = false } = {}) {
+  const wrap = h('div', { class: 'choices' + (photos ? ' choices-photo' : ''), role: 'radiogroup', 'aria-labelledby': `q${n}-label` });
+  let locked = false;
+  const cards = options.map(o => {
+    const on = quiz[key] === o.id;
+    const el = h('button', { class: 'choice' + (photos ? ' choice-photo' : ''), type: 'button', role: 'radio', 'aria-checked': String(on),
+      onclick: () => {
+        if (locked) return;
+        quiz[key] = o.id; quizError = null;
+        if (key === 'location' && !quiz._eqTouched) quiz.equipment = defaultEquipment(o.id);
+        keep(); haptic(8);
+        cards.forEach(c => c.setAttribute('aria-checked', String(c === el)));
+        document.getElementById('quiz-error')?.remove();
+        locked = true;
+        setTimeout(() => { locked = false; next(n); }, reduced() ? 60 : 260);
+      } },
+      photos && cover({ key: o.photo.replace('_', ':').replace('goal:', 'goal:').replace('loc:', 'loc:'), scrim: 'left', family: 'full' }),
+      h('span', { class: 'choice-text' }, h('span', { class: 'choice-label' }, o.label), o.hint && h('span', { class: 'choice-hint' }, o.hint)),
+      h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 16, { stroke: 2.6 })));
+    return el;
+  });
+  wrap.append(...cards);
+  return wrap;
+}
+
+export function quizView(n) {
+  const s = load();
+  if (s.profile) { go('#/home', { replace: true }); return null; }
+  const miss = firstMissing();
+  if (miss && n > miss[1]) { quizError = miss[2]; go(`#/quiz/${miss[1]}`, { replace: true, dir: 'pop' }); return null; }
+  const err = quizError; quizError = null;
+
+  if (n === 1) return shell(1, { title: 'Яка твоя мета?', sub: 'Від неї залежить кількість повторень.', err,
+    content: choiceCards(1, 'goal', GOALS, { photos: true }), footer: nextBtn(1, () => quiz.goal, 'Спершу обери мету') });
+  if (n === 2) return shell(2, { title: 'Який у тебе досвід?', sub: 'Якщо тільки починаєш, план буде простішим.', err,
+    content: choiceCards(2, 'level', LEVELS), footer: nextBtn(2, () => quiz.level, 'Обери свій досвід') });
+  if (n === 3) return shell(3, { title: 'Де тренуєшся?', sub: 'Вдома план буде без тренажерів і штанги.', err,
+    content: choiceCards(3, 'location', LOCATIONS, { photos: true }), footer: nextBtn(3, () => quiz.location, 'Обери, де тренуєшся') });
+  if (n === 4) return equipmentStep(err);
+  if (n === 5) return daysStep(err);
+  if (n === 6) return injuriesStep(err);
+  if (n === 7) return nickStep();
+  return splitStep(err);
+}
+
+function equipmentStep(err) {
+  if (!Array.isArray(quiz.equipment)) quiz.equipment = defaultEquipment(quiz.location);
+  const grid = h('div', { class: 'equip-grid', role: 'group', 'aria-labelledby': 'q4-label' },
+    EQUIPMENT.map(e => {
+      const on = () => quiz.equipment.includes(e.id);
+      const b = h('button', { class: 'equip', type: 'button', role: 'checkbox', 'aria-checked': String(on()), onclick: () => {
+        quiz.equipment = on() ? quiz.equipment.filter(x => x !== e.id) : [...quiz.equipment, e.id];
+        quiz._eqTouched = true; keep(); haptic(6);
+        b.setAttribute('aria-checked', String(on()));
+        hint.textContent = eqHint();
+      } },
+      h('span', { class: 'equip-ic' }, icon(e.icon, 30, { stroke: 1.6 })),
+      h('span', { class: 'equip-label' }, e.label),
+      h('span', { class: 'equip-hint' }, e.hint),
+      h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 14, { stroke: 2.8 })));
+      return b;
+    }));
+  const eqHint = () => quiz.equipment.length ? `Обрано: ${quiz.equipment.length} з ${EQUIPMENT.length}. Вправи з власною вагою доступні завжди.` : 'Тільки власна вага. Додай хоча б гантелі, щоб план був повнішим.';
+  const hint = h('p', { class: 'q-hint', 'aria-live': 'polite' }, eqHint());
+  return shell(4, { title: 'Що є під рукою?', sub: quiz.location === 'home' ? 'Познач, що є вдома. Вправи без цього не потраплять у план.' : 'Познач обладнання, яке є у твоєму залі.',
+    err, content: [grid, hint], footer: nextBtn(4, () => true, '') });
+}
+
+function daysStep(err) {
+  const wrap = h('div', { class: 'days choices', role: 'radiogroup', 'aria-labelledby': 'q5-label' });
+  const cells = [1, 2, 3, 4, 5, 6].map(d => {
+    const b = h('button', { class: 'day-pick', type: 'button', role: 'radio', 'aria-checked': String(quiz.days === d),
+      'aria-label': `${d} ${plural(d, ['день', 'дні', 'днів'])}`,
+      onclick: () => {
+        quiz.days = d; quizError = null; keep(); haptic(8);
+        cells.forEach(c => c.setAttribute('aria-checked', String(c === b)));
+        week(d);
+        setTimeout(() => next(5), reduced() ? 60 : 420);
+      } },
+    h('span', { class: 'display day-num num' }, String(d)), h('span', { class: 'day-unit' }, plural(d, ['день', 'дні', 'днів'])));
+    return b;
+  });
+  wrap.append(...cells);
+  const strip = h('div', { class: 'week-strip q-week', 'aria-hidden': 'true' });
+  const week = d => strip.replaceChildren(...WEEKDAYS.map((w, k) => h('span', { class: 'ws-day' + (d && WEEK_PATTERN[d].includes(k) ? ' on' : '') }, h('span', { class: 'ws-dot' }), w)));
+  week(quiz.days);
+  return shell(5, { title: 'Скільки днів на тиждень?', sub: 'Чесно, без запасу. Змінити можна будь-коли в профілі.', err,
+    content: [wrap, strip], footer: nextBtn(5, () => quiz.days, 'Обери кількість днів') });
+}
+
+function injuriesStep(err) {
+  const none = h('button', { class: 'choice choice-none', type: 'button', role: 'checkbox', 'aria-checked': String(!quiz.injuries.length && !!quiz._noneTapped),
+    onclick: () => { quiz.injuries = []; quiz._noneTapped = true; quizError = null; keep(); haptic(6); refresh(); } },
+  h('span', { class: 'choice-ic' }, icon('heart', 22)),
+  h('span', { class: 'choice-text' }, h('span', { class: 'choice-label' }, 'Нічого не турбує')),
+  h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 16, { stroke: 2.6 })));
+  const chips = h('div', { class: 'area-grid', role: 'group', 'aria-labelledby': 'q6-label' },
+    AREAS.map(a => {
+      const on = quiz.injuries.includes(a.id);
+      return h('button', { class: 'area', type: 'button', role: 'checkbox', 'aria-checked': String(on), onclick: () => {
+        quiz._noneTapped = false; quizError = null;
+        quiz.injuries = on ? quiz.injuries.filter(x => x !== a.id) : [...quiz.injuries, a.id];
+        keep(); haptic(6); refresh();
+      } }, h('span', { class: 'area-dot', 'aria-hidden': 'true' }), a.label);
+    }));
+  return shell(6, { title: 'Що треба берегти?', sub: 'Вправи з вільною вагою, які навантажують ці зони, не потраплять у план. Тренажери залишаться.', err,
+    content: h('div', { class: 'stack-lg' }, none, h('div', { class: 'stack' }, h('p', { class: 'kicker' }, 'Або обери зони'), chips)),
+    footer: nextBtn(6, () => quiz.injuries.length || quiz._noneTapped, 'Обери зони або «Нічого не турбує»') });
+}
+
+function nickStep() {
+  const btn = button(quiz.nick.trim() ? 'Далі' : 'Пропустити', { size: 'lg', cls: 'q-next', onClick: () => next(7) });
+  const input = h('input', { class: 'input input-hero', id: 'nick', name: 'nickname', autocomplete: 'nickname', maxlength: 24, spellcheck: 'false',
+    placeholder: 'Наприклад, Джеймс', value: quiz.nick, 'aria-labelledby': 'q7-label', oninput: e => {
+      quiz.nick = e.target.value; keep();
+      btn.querySelector('.btn-label').textContent = quiz.nick.trim() ? 'Далі' : 'Пропустити';
+      av.textContent = (quiz.nick.trim()[0] || 'S').toUpperCase();
+    } });
+  const av = h('span', { class: 'avatar avatar-lg q-avatar', 'aria-hidden': 'true' }, (quiz.nick.trim()[0] || 'S').toUpperCase());
+  return shell(7, { title: 'Як до тебе звертатися?', sub: 'Ім’я або нікнейм. Команда бачить його лише поруч з анонімним кодом.',
+    content: h('form', { class: 'nick-form', onsubmit: e => { e.preventDefault(); next(7); } }, av, input), footer: btn });
+}
+
+// Week strip for a split: training days coloured by day type.
+export function splitWeek(sp, userDays) {
+  const n = Math.min(Math.max(userDays || sp.days.length, 1), 6);
+  const pattern = WEEK_PATTERN[n];
+  return h('div', { class: 'week-strip', 'aria-hidden': 'true' }, WEEKDAYS.map((w, k) => {
+    const slot = pattern.indexOf(k);
+    if (slot < 0) return h('span', { class: 'ws-day rest' }, h('span', { class: 'ws-bar' }), w);
+    const dt = sp.days[slot % sp.days.length];
+    return h('span', { class: `ws-day on c-${dayColor(dt)}` }, h('span', { class: 'ws-bar' }, DAY_TYPES[dt].short), w);
+  }));
+}
+
+export function splitCard(sp, { selected, userDays, onPick }) {
+  const on = selected === sp.id;
+  const fits = splitFits(sp, userDays);
+  return h('button', { class: 'split' + (on ? ' on' : '') + (fits ? ' fits' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), onclick: () => onPick(sp.id) },
+    fits && h('span', { class: 'fit-badge' }, icon('check', 12, { stroke: 3 }), `Під твої ${pl(userDays, ['день', 'дні', 'днів'])}`),
+    h('span', { class: 'split-head' },
+      h('span', { class: 'split-name display' }, sp.name),
+      h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 16, { stroke: 2.6 }))),
+    splitWeek(sp, userDays),
+    h('span', { class: 'split-days' }, sp.days.map(d => DAY_TYPES[d].name).join(' · ')),
+    h('span', { class: 'split-about' }, sp.about));
+}
+
+function splitStep(err) {
+  const days = quiz.days;
+  const groups = {};
+  for (const sp of SPLITS) (groups[sp.days.length] ||= []).push(sp);
+  const order = Object.keys(groups).map(Number).sort((a, b) => (a === days ? -1 : b === days ? 1 : a - b));
+  const pickId = id => { quiz.split = id; quizError = null; keep(); haptic(8);
+    document.querySelectorAll('.view:not(.leaving) .split').forEach(c => { const on = c.dataset.id === id; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); });
+    document.getElementById('quiz-error')?.remove(); };
+  const list = h('div', { class: 'split-groups', role: 'radiogroup', 'aria-labelledby': 'q8-label' },
+    order.map(n => h('section', { class: 'split-group' },
+      h('h2', { class: 'group-title' }, n === days ? `Під твої ${pl(n, ['день', 'дні', 'днів'])}` : `${pl(n, ['день', 'дні', 'днів'])} у циклі`),
+      groups[n].map(sp => { const c = splitCard(sp, { selected: quiz.split, userDays: days, onPick: pickId }); c.dataset.id = sp.id; return c; }))));
+  const create = () => {
+    const miss = firstMissing();
+    if (miss) { quizError = miss[2]; go(`#/quiz/${miss[1]}`, { dir: 'pop', replace: true }); return; }
+    if (!quiz.split) { quizError = 'Обери спліт'; refresh(); return; }
+    const s = load();
+    const sp = splitById(quiz.split);
+    const equipment = Array.isArray(quiz.equipment) ? quiz.equipment : defaultEquipment(quiz.location);
+    s.profile = { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], equipment };
+    s.nick = quiz.nick.trim().slice(0, 24);
+    s.settings = { ...s.settings, days: quiz.days, split: sp.id, location: quiz.location };
+    s.rotation = 0;
+    save();
+    track('quiz_completed', { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], nick: s.nick });
+    track('equipment_set', { items: equipment });
+    track('split_chosen', { split: sp.id, splitDays: sp.days.length, userDays: quiz.days, fits: splitFits(sp, quiz.days), first: true });
+    flush({ backup: true });
+    resetQuiz();
+    go('#/building', { dir: 'fade', replace: true });
+  };
+  return shell(8, { title: 'Як розбити тиждень?', sub: 'Спліт — це які м’язи в який день. Дні йдуть по колу, тож працює будь-який; зверху ті, що збігаються з твоїм графіком.', err,
+    content: list, footer: button('Створити план', { size: 'lg', onClick: create }) });
+}
+
+// ---------- building moment ----------
+export function buildingView() {
+  const s = load();
+  if (!s.profile) { go('#/welcome', { replace: true }); return null; }
+  const eq = (s.profile.equipment || []).map(id => EQUIPMENT.find(e => e.id === id)?.label).filter(Boolean);
+  const lines = [
+    `Мета: ${GOALS.find(g => g.id === s.profile.goal)?.label.toLowerCase()}`,
+    eq.length ? `Обладнання: ${eq.slice(0, 3).join(', ')}${eq.length > 3 ? ' +' + (eq.length - 3) : ''}` : 'Тільки власна вага',
+    `Спліт: ${splitById(s.settings.split)?.name}`,
+  ];
+  const list = h('ul', { class: 'build-lines' }, lines.map(l => h('li', {}, icon('check', 16, { stroke: 2.6 }), l)));
+  let t;
+  return {
+    title: 'Складаємо план', chrome: 'none', className: 'full-bleed view-building',
+    node: h('div', { class: 'building' },
+      h('div', { class: 'build-glow', 'aria-hidden': 'true' }),
+      plateLoader(),
+      h('h1', { class: 'display build-title' }, 'Складаємо', h('br'), 'твій план'),
+      list),
+    onMount: () => {
+      stagger(list.children, { delay: 350, step: 380, y: 8 });
+      t = setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), reduced() ? 400 : 1900);
+    },
+    onLeave: () => clearTimeout(t),
+  };
+}
+
+// ---------- plan reveal ----------
+export function revealView() {
+  const s = load();
+  const sp = splitById(s.settings.split);
+  const where = s.settings.location === 'both' ? 'gym' : s.settings.location;
+  const cards = sp.days.map((dt, i) => {
+    const ex = buildDay(dt, ctxFor(where), s.profile.goal);
+    return h('article', { class: `reveal-card c-${dayColor(dt)}` },
+      cover({ key: `day:${dt}`, family: dayColor(dt), scrim: 'bottom' }),
+      h('div', { class: 'reveal-body' },
+        h('p', { class: 'kicker kicker-light' }, `День ${i + 1}`),
+        h('h2', { class: 'display reveal-title' }, dayTitle(dt)),
+        h('div', { class: 'reveal-ex' }, ex.slice(0, 5).map(x => h('span', { class: 'reveal-ex-row' }, ytThumb(exById(x.id)?.video, { cls: 'reveal-thumb' }), h('span', { class: 'min0' }, exName(x.id))))),
+        h('p', { class: 'reveal-meta num' }, `${ex.length} ${plural(ex.length, ['вправа', 'вправи', 'вправ'])} · ${ex.length ? ex[0].sets : 4}×${ex.length ? ex[0].reps : 10}`)));
+  });
+  const rail = h('div', { class: 'reveal-rail' }, cards);
+  return {
+    title: 'Твій план', chrome: 'none', className: 'view-reveal',
+    node: h('div', { class: 'reveal' },
+      h('div', { class: 'reveal-head' },
+        h('p', { class: 'kicker accent-text' }, 'План готовий'),
+        h('h1', { class: 'display reveal-h1' }, sp.name),
+        h('p', { class: 'lead' }, `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень, по 4 підходи. Перед кожним спитаємо про сон і енергію.`)),
+      rail),
+    footer: button('До першого тренування', { size: 'lg', onClick: () => go('#/home', { dir: 'fade', replace: true }) }),
+    onMount: () => stagger(cards, { delay: 120, step: 90, y: 24, dur: 600 }),
+  };
+}
+
+export { EASE, animate, chip };

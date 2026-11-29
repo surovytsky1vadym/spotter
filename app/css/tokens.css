@@ -1,0 +1,70 @@
+/* Spotter v2 "Night Session" tokens. Dark-first; light is just as considered. */
+:root {
+  color-scheme: dark;
+  --bg: #0A0A0B; --bg-elev: #121214; --surface: #18181B; --surface-2: #222226; --surface-3: #2C2C31;
+  --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.14);
+  --text: #F5F5F4; --text-2: #A1A1AA; --text-3: #71717A;
+  --accent: #FF5A1F; --accent-2: #FF8A3D; --accent-ink: #0A0A0B; --accent-text: #FF7A45;
+  --accent-grad: linear-gradient(135deg, #FF8A3D 0%, #FF5A1F 55%, #F2400E 100%);
+  --accent-soft: rgba(255,90,31,.14);
+  --c-push: #FF5A5F; --c-pull: #A78BFA; --c-legs: #FFB020; --c-full: #34D399; --c-arms: #2DD4BF; --c-core: #F472B6;
+  --success: #34D399; --danger: #FF453A; --warning: #FFD60A;
+  --glass: rgba(24,24,27,.62); --glass-strong: rgba(18,18,20,.82); --glass-line: rgba(255,255,255,.10);
+  --scrim: rgba(0,0,0,.55);
+  --highlight: inset 0 1px 0 rgba(255,255,255,.05);
+  --shadow-1: 0 1px 0 rgba(255,255,255,.04) inset, 0 1px 2px rgba(0,0,0,.4);
+  --shadow-2: 0 1px 0 rgba(255,255,255,.05) inset, 0 12px 32px -12px rgba(0,0,0,.7);
+  --shadow-pop: 0 24px 60px -18px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.06);
+  --input-bg: #222226;
+
+  --r-hero: 28px; --r-card: 20px; --r-row: 14px; --r-pill: 999px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s7: 32px; --s8: 40px; --s9: 56px;
+  --gutter: 20px; --section: 32px;
+  --tabbar-h: 64px;
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Manrope", system-ui, sans-serif;
+  --font-display: "Sofia Sans Extra Condensed", "SF Pro Display", "Manrope", sans-serif;
+  --fs-12: 12px; --fs-13: 13px; --fs-15: 15px; --fs-17: 17px; --fs-20: 20px; --fs-24: 24px;
+  --fd-32: 32px; --fd-44: 44px; --fd-56: 56px; --fd-72: 72px; --fd-96: 96px;
+
+  --ease-out: cubic-bezier(.22,1,.36,1); --ease-ios: cubic-bezier(.32,.72,0,1);
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #F4F3F1; --bg-elev: #FFFFFF; --surface: #FFFFFF; --surface-2: #EEEDEA; --surface-3: #E4E2DE;
+    --line: rgba(10,10,11,.08); --line-2: rgba(10,10,11,.14);
+    --text: #0A0A0B; --text-2: #52525B; --text-3: #75757E;
+    --accent-ink: #FFFFFF; --accent-text: #D9440C; --accent-soft: rgba(255,90,31,.12);
+    --c-push: #F0484E; --c-pull: #8B6CF0; --c-legs: #E89A00; --c-full: #12B886; --c-arms: #0FB5A3; --c-core: #E2559F;
+    --success: #12B886; --danger: #E5322A; --warning: #B88A00;
+    --glass: rgba(255,255,255,.66); --glass-strong: rgba(250,249,247,.86); --glass-line: rgba(10,10,11,.08);
+    --scrim: rgba(10,10,11,.32);
+    --highlight: none;
+    --shadow-1: 0 1px 2px rgba(10,10,11,.05), 0 0 0 1px rgba(10,10,11,.04);
+    --shadow-2: 0 1px 2px rgba(10,10,11,.04), 0 8px 24px -8px rgba(10,10,11,.12), 0 0 0 1px rgba(10,10,11,.04);
+    --shadow-pop: 0 24px 60px -18px rgba(10,10,11,.28), 0 0 0 1px rgba(10,10,11,.05);
+    --input-bg: #EEEDEA;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F4F3F1; --bg-elev: #FFFFFF; --surface: #FFFFFF; --surface-2: #EEEDEA; --surface-3: #E4E2DE;
+  --line: rgba(10,10,11,.08); --line-2: rgba(10,10,11,.14);
+  --text: #0A0A0B; --text-2: #52525B; --text-3: #75757E;
+  --accent-ink: #FFFFFF; --accent-text: #D9440C; --accent-soft: rgba(255,90,31,.12);
+  --c-push: #F0484E; --c-pull: #8B6CF0; --c-legs: #E89A00; --c-full: #12B886; --c-arms: #0FB5A3; --c-core: #E2559F;
+  --success: #12B886; --danger: #E5322A; --warning: #B88A00;
+  --glass: rgba(255,255,255,.66); --glass-strong: rgba(250,249,247,.86); --glass-line: rgba(10,10,11,.08);
+  --scrim: rgba(10,10,11,.32);
+  --highlight: none;
+  --shadow-1: 0 1px 2px rgba(10,10,11,.05), 0 0 0 1px rgba(10,10,11,.04);
+  --shadow-2: 0 1px 2px rgba(10,10,11,.04), 0 8px 24px -8px rgba(10,10,11,.12), 0 0 0 1px rgba(10,10,11,.04);
+  --shadow-pop: 0 24px 60px -18px rgba(10,10,11,.28), 0 0 0 1px rgba(10,10,11,.05);
+  --input-bg: #EEEDEA;
+}
+/* Day-type / muscle families: .c-push etc. set --fam for any child. */
+.c-push { --fam: var(--c-push); } .c-pull { --fam: var(--c-pull); } .c-legs { --fam: var(--c-legs); }
+.c-full { --fam: var(--c-full); } .c-arms { --fam: var(--c-arms); } .c-core { --fam: var(--c-core); }
