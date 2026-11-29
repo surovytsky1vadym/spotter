@@ -3,7 +3,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { load } from '../core/state.js';
 import { go } from '../core/router.js';
-import { fmtDate, fmtKg, plural, relDay } from '../core/format.js';
+import { fmtDate, fmtKg, fmtInt, plural, relDay } from '../core/format.js';
 import { DAY_TYPES } from '../data/splits.js';
 import { MUSCLE, ENERGY } from '../data/labels.js';
 import { dayPhoto, focusOf } from '../data/photos.js';
@@ -14,9 +14,18 @@ import { bodyMap } from '../ui/bodymap.js';
 import { countUp } from '../ui/charts.js';
 import { navHeader, wireHeader } from '../ui/components.js';
 
-// iOS large title (A's navHeader) that collapses into the glass compact bar on scroll.
-export function largeTitle(title, { sub, trailing, back } = {}) {
-  return { node: navHeader({ title, sub, trailing, back }), onMount: el => wireHeader(el) };
+// Tab-root header, same rhythm as Home: optional kicker + 34/800 title right under the status bar.
+// A compact glass bar (title only) fades in once the large title scrolls away.
+export function largeTitle(title, { kicker, trailing } = {}) {
+  const bar = navHeader({ title, large: false, cls: 'b-tabcompact' });
+  const head = h('header', { class: 'b-tabhead' },
+    h('div', { class: 'b-tabhead-text' }, kicker && h('p', { class: 'b-tabhead-kicker' }, kicker), h('h1', { class: 'lt-text' }, title)),
+    trailing || null);
+  const onMount = el => {
+    const on = () => bar.classList.toggle('solid', el.scrollTop > head.offsetTop + head.offsetHeight - 40);
+    el.addEventListener('scroll', on, { passive: true }); on();
+  };
+  return { node: h('div', { class: 'b-tabwrap' }, bar, head), onMount };
 }
 // Floating glass back bar for hero screens.
 export const goBack = fallback => { if ((history.state?.i || 0) > 0) history.back(); else go(fallback, { dir: 'pop', replace: true }); };
@@ -30,7 +39,9 @@ export const wireHero = (el, at = 200) => {
 };
 
 export const exLabel = x => exById(x.id)?.nameEn || x.nameEn || x.name || x.id;
-export const fmtVolume = kg => (kg >= 1000 ? `${fmtKg(Math.round(kg / 100) / 10)} т` : `${fmtKg(Math.round(kg))} кг`);
+// One volume format (critique §2.0): under 10 t in kg («6 800 кг»), from 10 t in tonnes («12,8 т»).
+export const volParts = kg => (kg >= 10000 ? [fmtKg(Math.round(kg / 100) / 10), 'т'] : [fmtInt(Math.round(kg)), 'кг']);
+export const fmtVolume = kg => volParts(kg).join('\u00a0');
 export const fmtTime = d => new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit' }).format(new Date(d));
 export const dayTitle = t => (DAY_TYPES[t]?.title || DAY_TYPES[t]?.name || 'Workout');
 
@@ -92,7 +103,7 @@ export function activityCard(rec, { state = load(), compact = false } = {}) {
     h('div', { class: 'b-act-body', 'aria-hidden': 'true' },
       h('div', { class: 'b-act-stats' },
         stat('Час', String(st.minutes), 'хв'),
-        stat('Обсяг', vol >= 1000 ? fmtKg(Math.round(vol / 100) / 10) : fmtKg(vol), vol >= 1000 ? 'т' : 'кг'),
+        stat('Обсяг', ...volParts(vol)),
         stat('Підходи', String(st.sets), st.planned ? `/${st.planned}` : '')),
       h('div', { class: 'b-act-map' }, bodyMap({ heat: recordHeat(rec), view: 'both', size: 76, mini: true }))),
     tags.length > 0 && h('div', { class: 'b-act-tags', 'aria-hidden': 'true' }, tags));
@@ -113,9 +124,9 @@ export function historyDetailView(wid) {
 
   const volEl = h('span', { class: 'num' });
   const stats = h('div', { class: 'b-grid4' },
-    h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Тривалість'), h('span', { class: 'b-tile-value' }, countUp(h('span', { class: 'num' }), st.minutes, { format: n => String(Math.round(n)) }), h('small', {}, 'хв'))),
+    h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Час'), h('span', { class: 'b-tile-value' }, countUp(h('span', { class: 'num' }), st.minutes, { format: n => String(Math.round(n)) }), h('small', {}, 'хв'))),
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Обсяг'), h('span', { class: 'b-tile-value' },
-      countUp(volEl, st.volume >= 1000 ? st.volume / 1000 : st.volume, { format: n => fmtKg(st.volume >= 1000 ? Math.round(n * 10) / 10 : Math.round(n)) }), h('small', {}, st.volume >= 1000 ? 'т' : 'кг'))),
+      countUp(volEl, st.volume, { format: n => volParts(n)[0] }), h('small', {}, volParts(st.volume)[1]))),
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Підходи'), h('span', { class: 'b-tile-value' }, h('span', { class: 'num' }, String(st.sets)), h('small', {}, st.planned ? `з ${st.planned}` : ''))),
     h('div', { class: 'b-tile' + (prs.length ? ' b-tile-hot' : '') }, h('span', { class: 'b-tile-label' }, 'Рекорди'), h('span', { class: 'b-tile-value' }, h('span', { class: 'num' }, String(prs.length)), prs.length ? icon('trophy', 18) : null)));
 

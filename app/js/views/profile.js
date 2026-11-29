@@ -10,6 +10,7 @@ import { EQUIPMENT, LOCATIONS, GOALS } from '../data/labels.js';
 import { totals, streak } from '../domain/progress.js';
 import { countUp } from '../ui/charts.js';
 import { largeTitle } from './history.js';
+import { avatar } from '../ui/components.js';
 import { weekStrip, invite } from './settings.js';
 
 const MONTHS_G = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
@@ -42,41 +43,41 @@ export function profileView() {
     countUp(el, n, { format: fmt });
     return h('div', { class: 'b-pstat' }, h('span', { class: 'b-pstat-v' }, el), h('span', { class: 'b-pstat-l' }, label));
   };
-  const nick = s.nick || 'Атлет';
+  const nick = (s.nick || '').trim();
   const head = h('div', { class: 'b-pcard' },
     h('div', { class: 'b-pcard-top' },
-      h('span', { class: 'b-avatar', 'aria-hidden': 'true' }, h('span', {}, nick.trim().slice(0, 1).toUpperCase())),
+      avatar(nick, { size: 'lg' }),
       h('div', { class: 'b-pcard-id' },
-        h('p', { class: 'b-pcard-name' }, nick),
+        h('p', { class: 'b-pcard-name' + (nick ? '' : ' muted') }, nick || 'Без імені'),
         h('p', { class: 'b-pcard-sub' }, `З нами з ${since.getDate()} ${MONTHS_G[since.getMonth()]}`),
-        goal && h('p', { class: 'b-pcard-goal' }, icon('target', 14), goal.label)),
-      st.weeks > 0 && h('div', { class: 'b-streak sm' }, icon('flame', 18), h('span', { class: 'b-streak-n num' }, String(st.weeks)),
-        h('span', { class: 'b-streak-l' }, plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])))),
+        goal && h('p', { class: 'b-pcard-goal' }, goal.label))),
     h('div', { class: 'b-pstats' },
       stat(t.workouts, plural(t.workouts, ['тренування', 'тренування', 'тренувань'])),
-      stat(tonnes, 'тонн піднято', v => fmtKg(Math.round(v * 10) / 10)),
-      stat(t.minutes / 60, 'годин у залі', v => fmtKg(Math.round(v * 10) / 10))));
+      stat(tonnes, 'т піднято', v => fmtKg(Math.round(v * 10) / 10)),
+      stat(t.minutes / 60, 'год', v => fmtKg(Math.round(v * 10) / 10)),
+      h('div', { class: 'b-pstat streak' }, h('span', { class: 'b-pstat-v' }, icon('flame', 18), h('span', { class: 'num' }, String(st.weeks))),
+        h('span', { class: 'b-pstat-l' }, `${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль`))));
 
-  const lt = largeTitle('Профіль');
+  const lt = largeTitle('Профіль', { kicker: s.uid });
   const node = h('div', { class: 'b-page b-profile' },
     lt.node,
     head,
     group('Графік', [
-      row({ ico: 'calendar', tint: 'ember', title: 'Днів на тиждень', value: String(s.settings.days || '—'), href: '#/settings/days' }),
-      row({ ico: 'rotate', tint: 'violet', title: 'Спліт', value: sp?.name || 'Обери', href: '#/settings/split' }),
+      row({ ico: 'calendar', tint: 'n', title: 'Днів на тиждень', value: String(s.settings.days || '—'), href: '#/settings/days' }),
+      row({ ico: 'rotate', tint: 'n', title: 'Спліт', value: sp?.name || 'Обери', href: '#/settings/split' }),
       sp && h('div', { class: 'b-row b-row-strip' }, weekStrip(sp, s.settings.days)),
     ]),
     group('Тренування', [
-      row({ ico: 'dumbbell', tint: 'amber', title: 'Обладнання', value: eq.length === EQUIPMENT.length ? 'Усе' : eq.length ? `${eq.length} з ${EQUIPMENT.length}` : 'Немає', href: '#/settings/equipment' }),
-      row({ ico: 'location', tint: 'mint', title: 'Де тренуєшся', value: loc?.label || '—', href: '#/settings/location' }),
-      row({ ico: 'timer', tint: 'teal', title: 'Відпочинок', value: `${s.settings.restSec || 90} с`, href: '#/settings/rest' }),
-      row({ ico: 'thumbDown', tint: 'pink', title: 'Прибрані вправи', value: removed ? String(removed) : 'Немає', href: '#/settings/removed' }),
+      row({ ico: 'dumbbell', tint: 'n', title: 'Обладнання', value: eq.length === EQUIPMENT.length ? 'Усе' : eq.length ? `${eq.length} з ${EQUIPMENT.length}` : 'Немає', href: '#/settings/equipment' }),
+      row({ ico: 'location', tint: 'n', title: 'Де тренуєшся', value: loc?.label || '—', href: '#/settings/location' }),
+      row({ ico: 'timer', tint: 'n', title: 'Пауза між підходами', value: `${s.settings.restSec || 90} с`, href: '#/settings/rest' }),
+      row({ ico: 'thumbDown', tint: 'n', title: 'Прибрані вправи', value: removed ? String(removed) : 'Немає', href: '#/settings/removed' }),
     ]),
     group('Застосунок', [
-      row({ ico: 'moon', tint: 'gray', title: 'Тема', value: { system: 'Як у системі', dark: 'Темна', light: 'Світла' }[s.theme || 'system'], href: '#/settings/theme' }),
+      row({ ico: 'moon', tint: 'n', title: 'Тема', value: { system: 'Як у системі', dark: 'Темна', light: 'Світла' }[s.theme || 'system'], href: '#/settings/theme' }),
       row({ ico: 'share', tint: 'ember', title: 'Запросити друзів', sub: 'Посилання з твоїм кодом', href: '#/settings/invite' }),
-      !isStandalone() && row({ ico: 'download', tint: 'violet', title: 'Встановити на iPhone', href: '#/settings/install' }),
-      row({ ico: 'lock', tint: 'gray', title: 'Дані й приватність', value: s.uid, href: '#/settings/data' }),
+      !isStandalone() && row({ ico: 'download', tint: 'n', title: 'Встановити на iPhone', href: '#/settings/install' }),
+      row({ ico: 'lock', tint: 'n', title: 'Дані й приватність', value: s.uid, href: '#/settings/data' }),
     ]),
     h('p', { class: 'b-fine' }, `Spotter ${CONFIG.appVersion}. Команда 6, KSE`));
   return { title: 'Профіль', node, tab: 'profile', chrome: 'tabs', className: 'b-view', onMount: lt.onMount };

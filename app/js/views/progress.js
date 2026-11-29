@@ -13,7 +13,8 @@ import { secondaryOf } from '../domain/recovery.js';
 import { barChart, heatmap, sparkline, countUp, fmtNum } from '../ui/charts.js';
 import { bodyMap, heatLegend } from '../ui/bodymap.js';
 import { segmented } from '../ui/components.js';
-import { activityCard, largeTitle, fmtVolume } from './history.js';
+import { activityCard, largeTitle, fmtVolume, volParts } from './history.js';
+import { button } from '../ui/components.js';
 import { thumb } from './library.js';
 
 const ACCENT = '#FF5A1F';
@@ -30,7 +31,7 @@ function emptyState() {
       h('p', { class: 'b-display sm' }, 'Перша сторінка'),
       h('p', { class: 'b-emptyhero-p' }, 'Ще немає збережених результатів'),
       h('p', { class: 'b-emptyhero-sub' }, 'Після першого тренування тут з’являться обсяг, рекорди й карта м’язів.'),
-      h('button', { type: 'button', class: 'b-btn b-btn-accent', onclick: () => go('#/checkin') }, 'Почати тренування')));
+      button('Почати тренування', { onClick: () => go('#/checkin') })));
 }
 
 function heroStats(s) {
@@ -46,8 +47,7 @@ function heroStats(s) {
   const st = streak(s);
   const t = totals(s);
   const big = h('span', { class: 'num' });
-  const tonnes = w.volume >= 1000;
-  countUp(big, tonnes ? w.volume / 1000 : w.volume, { format: n => fmtKg(tonnes ? Math.round(n * 10) / 10 : Math.round(n)) });
+  countUp(big, w.volume, { format: n => volParts(n)[0] });
   const mini = (label, value, of) => {
     const el = h('span', { class: 'num' });
     countUp(el, value, { format: n => String(Math.round(n)) });
@@ -57,7 +57,7 @@ function heroStats(s) {
     h('div', { class: 'b-herostats-top' },
       h('div', {},
         h('p', { class: 'b-kicker' }, 'Обсяг цього тижня'),
-        h('p', { class: 'b-bignum' }, big, h('span', { class: 'b-bignum-u' }, tonnes ? 'т' : 'кг')),
+        h('p', { class: 'b-bignum' }, big, h('span', { class: 'b-bignum-u' }, volParts(w.volume)[1])),
         delta != null && h('p', { class: 'b-delta' + (delta >= 0 ? ' up' : ' down') }, `${delta >= 0 ? '+' : '−'}${Math.abs(delta)}% до минулого тижня`)),
       st.weeks > 0 && h('div', { class: 'b-streak', 'aria-label': `${st.weeks} ${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль` },
         icon('flame', 22), h('span', { class: 'b-streak-n num' }, String(st.weeks)), h('span', { class: 'b-streak-l' }, plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])))),
@@ -177,7 +177,8 @@ export function progressView(params = {}) {
   lastTab = tab;
   track('progress_opened', { tab });
   if (tab === 'activity') track('history_opened', {});
-  const t = largeTitle('Прогрес');
+  const st = streak(s);
+  const t = largeTitle('Прогрес', { kicker: st.weeks ? `${st.weeks} ${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль` : 'Твої тренування' });
   const body = h('div', { class: 'b-tabbody' }, tab === 'activity' ? activity(s) : overview(s));
   const seg = segmented({ options: [{ id: 'overview', label: 'Огляд' }, { id: 'activity', label: 'Активність' }], value: tab, label: 'Розділ прогресу', cls: 'b-tabseg',
     onChange: v => { if (v !== lastTab) setTimeout(() => go(v === 'activity' ? '#/progress/activity' : '#/progress', { replace: true, dir: 'fade' }), 160); } });

@@ -9,7 +9,7 @@ import { MUSCLE, MUSCLES, MUSCLE_FAMILY } from '../data/labels.js';
 import { EXERCISES, candidates, needsOf, exById } from '../domain/plan.js';
 import { largeTitle } from './history.js';
 
-import { sheet, sheetHead } from '../ui/components.js';
+import { sheet, sheetHead, button } from '../ui/components.js';
 
 export const EQUIP_FILTERS = [
   { id: 'barbell', label: 'Barbell' }, { id: 'dumbbells', label: 'Dumbbells' }, { id: 'machines', label: 'Machines' },
@@ -124,7 +124,7 @@ export function libraryView() {
     if (!list.length) {
       grid.replaceChildren(h('div', { class: 'b-empty' }, icon('search', 28), h('p', { class: 'b-empty-title' }, 'Нічого не знайшли'),
         h('p', { class: 'b-empty-text' }, 'Спробуй іншу назву або зніми фільтри.'),
-        h('button', { type: 'button', class: 'b-btn b-btn-quiet', onclick: () => { Object.assign(libState, { q: '', muscle: null, equip: null, mine: false }); input.value = ''; update(); } }, 'Скинути фільтри')));
+        button('Скинути фільтри', { variant: 'quiet', onClick: () => { Object.assign(libState, { q: '', muscle: null, equip: null, mine: false }); input.value = ''; update(); } })));
       return;
     }
     const prefs = new Set(Object.values(s.prefs || {}));
@@ -134,7 +134,7 @@ export function libraryView() {
     autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', value: libState.q, oninput: e => { libState.q = e.target.value; update(); } });
   const clear = h('button', { type: 'button', class: 'b-search-clear', 'aria-label': 'Очистити пошук', onclick: () => { input.value = ''; libState.q = ''; update(); input.focus(); } }, icon('close', 16));
   update();
-  const t = largeTitle('Вправи');
+  const t = largeTitle('Вправи', { kicker: `${EXERCISES.length} вправ з відео` });
   const node = h('div', { class: 'b-page b-library' },
     t.node,
     h('div', { class: 'b-search' }, icon('search', 18), input, clear),
