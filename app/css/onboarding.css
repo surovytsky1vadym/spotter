@@ -215,7 +215,9 @@
 .gender-opt { min-height: 44px; padding: 0 var(--s2); border-radius: var(--r-pill); background: var(--surface); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line);
   font-size: var(--fs-13); font-weight: 600; color: var(--text-2); text-align: center; transition: background-color .2s, color .2s; }
 .gender-opt[aria-checked="true"] { color: var(--text); background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--text-3); }
-.b-settings .gender-pick { padding: var(--s4) var(--gutter) 0; }
+.gender-opt { white-space: nowrap; }
+.b-settings .gender-pick { padding: var(--s4) 0 0; }
+.b-settings .gender-pick .kicker { display: none; }
 
 /* One-time health note on the plan reveal */
 .health-note { display: flex; gap: var(--s3); align-items: flex-start; margin: 0 var(--gutter); padding: var(--s3) var(--s4); border-radius: var(--r-row);
