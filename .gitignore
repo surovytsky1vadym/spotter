@@ -3,3 +3,4 @@ vendor/
 shots/
 .DS_Store
 test-results/
+app/team/

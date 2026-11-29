@@ -1,6 +1,8 @@
 // Builds the private team dev hub (one HTML page) from the repo docs + git state.
 // Output lives OUTSIDE the repo (the repo and Pages are public): ~/spotter-devhub/index.html
 // Run at the end of every batch: `node tools/devhub.mjs`, then republish the artifact (URL in NEXT.md).
+// `--encrypt <out.html>` (password in env DEVHUB_PASSWORD) writes a password-locked copy instead; the Pages
+// workflow uses it to publish app/team/ on every push. Without the password nothing is written, never plaintext.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
@@ -135,6 +137,36 @@ if (!D.tabs.some(t => t.id === first)) { try { first = localStorage.getItem('hub
 show(first);
 </script>
 `;
-mkdirSync(dirname(OUT), { recursive: true });
-writeFileSync(OUT, html);
-console.log('dev hub written:', OUT);
+const encIdx = process.argv.indexOf('--encrypt');
+if (encIdx === -1) {
+  mkdirSync(dirname(OUT), { recursive: true });
+  writeFileSync(OUT, html);
+  console.log('dev hub written:', OUT);
+} else {
+  const out = process.argv[encIdx + 1], pass = process.env.DEVHUB_PASSWORD;
+  if (!out || !pass) { console.log('devhub: no output path or DEVHUB_PASSWORD, skipping locked copy'); process.exit(0); }
+  const page = '<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    + '<meta name="robots" content="noindex,nofollow"><style>body{margin:0}</style></head><body>' + html + '</body></html>';
+  const { webcrypto: c } = await import('node:crypto');
+  const salt = c.getRandomValues(new Uint8Array(16)), iv = c.getRandomValues(new Uint8Array(12));
+  const base = await c.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  const key = await c.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const ct = new Uint8Array(await c.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(page)));
+  const b64 = a => Buffer.from(a).toString('base64');
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, `<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Spotter Dev Hub</title>
+<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px system-ui,sans-serif;background:#0C0B0A;color:#F2EEE8}
+form{display:grid;gap:12px;width:min(320px,calc(100% - 32px))}h1{margin:0;font-size:22px}input,button{font:inherit;padding:12px 14px;border-radius:10px;border:1px solid #2A2622}
+input{background:#161412;color:inherit}button{background:#FF6A2B;color:#0A0A0B;font-weight:700;border:0;cursor:pointer}p{margin:0;color:#A39A8F;font-size:14px;min-height:1.4em}</style></head>
+<body><form id="f"><h1>Spotter dev hub</h1><input id="pw" type="password" placeholder="Пароль команди" autocomplete="current-password" autofocus><button>Відкрити</button><p id="m"></p></form>
+<script>
+const S='${b64(salt)}',I='${b64(iv)}',C='${b64(ct)}',u=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
+async function open(pw){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u(S),iterations:310000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt']);
+const t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u(I)},k,u(C)));document.open();document.write(t);document.close();}
+f.onsubmit=async e=>{e.preventDefault();m.textContent='…';try{await open(pw.value);try{sessionStorage.setItem('hub.pw',pw.value)}catch{}}catch{m.textContent='Невірний пароль'}};
+try{const s=sessionStorage.getItem('hub.pw');if(s)open(s).catch(()=>{})}catch{}
+</script></body></html>`);
+  console.log('locked dev hub written:', out);
+}
