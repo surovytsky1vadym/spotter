@@ -139,7 +139,7 @@
 .split-groups { display: flex; flex-direction: column; gap: var(--s6); }
 .split-group { display: flex; flex-direction: column; gap: var(--s3); }
 .group-title { font-size: var(--fs-13); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); padding: 0 2px; }
-.split { display: flex; flex-direction: column; align-items: stretch; gap: var(--s3); width: 100%; position: relative; padding: var(--s4) var(--s4) var(--s5); text-align: left; border-radius: var(--r-card);
+.split { display: flex; flex-direction: column; align-items: stretch; gap: var(--s3); width: 100%; position: relative; padding: var(--s4); text-align: left; border-radius: var(--r-card);
   background: var(--surface); box-shadow: var(--shadow-1); transition: transform .45s var(--spring), box-shadow .2s; }
 .split:active { transform: scale(.985); }
 .split.on { box-shadow: var(--shadow-1), inset 0 0 0 2px var(--accent); }

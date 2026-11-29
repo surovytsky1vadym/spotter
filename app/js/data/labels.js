@@ -1,9 +1,9 @@
-// Display labels. Proper names (muscles, equipment, day types, splits, exercises) are English;
-// sentences, hints and buttons are Ukrainian (DESIGN.md "Language").
+// Display labels. Muscles and equipment are Ukrainian; exercise, day-type and split names stay English
+// (display only: ids and stored values never change).
 export const MUSCLE = {
-  chest: 'Chest', back: 'Back', lats: 'Lats', shoulders: 'Shoulders',
-  side_delts: 'Side delts', rear_delts: 'Rear delts', biceps: 'Biceps', triceps: 'Triceps',
-  quads: 'Quads', hamstrings: 'Hamstrings', glutes: 'Glutes', calves: 'Calves', core: 'Core',
+  chest: 'Груди', back: 'Спина', lats: 'Найширші', shoulders: 'Плечі',
+  side_delts: 'Середні дельти', rear_delts: 'Задні дельти', biceps: 'Біцепс', triceps: 'Трицепс',
+  quads: 'Квадрицепси', hamstrings: 'Біцепс стегна', glutes: 'Сідниці', calves: 'Литки', core: 'Кор',
 };
 export const MUSCLES = Object.keys(MUSCLE);
 // Colour family of each muscle (rings, chips, body map).
@@ -14,16 +14,16 @@ export const MUSCLE_FAMILY = {
 export const FAMILY_COLOR = { push: '#FF5A5F', pull: '#A78BFA', legs: '#FFB020', full: '#34D399', arms: '#2DD4BF', core: '#F472B6' };
 
 // v1 `equip` values (one per exercise) → English label.
-export const EQUIP = { barbell: 'Barbell', dumbbell: 'Dumbbells', machine: 'Machines', cable: 'Cables', bodyweight: 'Власна вага' };
+export const EQUIP = { barbell: 'Штанга', dumbbell: 'Гантелі', machine: 'Тренажери', cable: 'Блоки', bodyweight: 'Власна вага' };
 
 // Equipment the user can have (quiz step + settings). `needs` on exercises uses these ids.
 export const EQUIPMENT = [
-  { id: 'barbell', label: 'Barbell', hint: 'Штанга й стійка', icon: 'barbell' },
-  { id: 'dumbbells', label: 'Dumbbells', hint: 'Гантелі', icon: 'dumbbell' },
-  { id: 'bench', label: 'Bench', hint: 'Лава', icon: 'bench' },
-  { id: 'pullup_bar', label: 'Pull-up bar', hint: 'Турнік', icon: 'pullup' },
-  { id: 'machines', label: 'Machines', hint: 'Тренажери', icon: 'machine' },
-  { id: 'cables', label: 'Cables', hint: 'Блочні тренажери', icon: 'cable' },
+  { id: 'barbell', label: 'Штанга', hint: 'Зі стійкою', icon: 'barbell' },
+  { id: 'dumbbells', label: 'Гантелі', hint: 'Пара гантелей', icon: 'dumbbell' },
+  { id: 'bench', label: 'Лава', hint: 'Рівна чи регульована', icon: 'bench' },
+  { id: 'pullup_bar', label: 'Турнік', hint: 'Підтягування', icon: 'pullup' },
+  { id: 'machines', label: 'Тренажери', hint: 'Силові станції', icon: 'machine' },
+  { id: 'cables', label: 'Блоки', hint: 'Верхній і нижній блок', icon: 'cable' },
 ];
 export const EQUIPMENT_IDS = EQUIPMENT.map(e => e.id);
 // Sensible starting set for a training location.

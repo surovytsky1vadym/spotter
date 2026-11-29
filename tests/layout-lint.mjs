@@ -5,6 +5,7 @@
 //  4 content visible below/through the tab bar (tests/lib/tabbar.mjs)
 //  5 tab headers (eyebrow + large title) at different x/y across the four tabs
 //  6 numeric stat columns (.wk-val) not aligned on the slash
+//  8 card insets: card-like boxes whose computed padding-top/right/bottom/left differ (allowlist below, each with a reason)
 //  7 text contrast < 4.5:1 (computed colour over the nearest opaque background; image/gradient backgrounds are counted, not judged)
 // Usage: node tests/layout-lint.mjs   (needs the app at http://127.0.0.1:8765/; BASE env overrides)
 // Also exported: runLayoutLint(browser, base) -> { fails, lines } for tests/acceptance.mjs.
@@ -24,8 +25,17 @@ const SEEDED = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/p
 const FRESH = ['#/welcome', '#/quiz/1'];
 const TABS = ['#/home', '#/library', '#/progress', '#/profile'];
 
+// Card-like classes whose padding must be equal on all four sides.
+const CARD_SEL = '.b-card, .b-tile, .card, .b-prcards > .b-row, .rest-banner, .equip, .b-loc-card, .split, .b-stat-card, [class*="-card"], [class*="tile"]';
+// Intentional exceptions (selector -> why). Rows inside list cards, media/overlay cards and
+// padding-free wrappers are not judged: only boxes that actually have padding.
+export const CARD_PADDING_ALLOW = [
+  ['.equip-bw', 'full-width bodyweight tile reserves a wider right inset for the check mark'],
+  ['.ex-preview', 'home exercise preview: a list wrapper that only pads vertically; every row carries its own horizontal inset'],
+];
+
 // Runs inside the page; returns findings for the current screen.
-function lintInPage({ gutter }) {
+function lintInPage({ gutter, cardSel, allow }) {
   const out = []; const stats = { imageBg: 0, checked: 0 };
   const view = document.querySelector('.view:not(.leaving)');
   if (!view) return { out: ['no view rendered'], stats };
@@ -47,7 +57,7 @@ function lintInPage({ gutter }) {
     let base = layers.length && layers[layers.length - 1][3] >= .999 ? layers.pop() : [10, 10, 11, 1]; // page --bg dark fallback
     while (layers.length) base = over(layers.pop(), base); return base; };
 
-  const seenC = new Set(), seenW = new Set();
+  const seenC = new Set(), seenW = new Set(), seenP = new Set();
   for (const el of view.querySelectorAll('*')) {
     // refinement: screen-reader-only text (.sr: 1px, clipped) is never painted, so it is not judged
     if (el.closest('svg') || el.closest('.sr, .sr-only, .visually-hidden') || !hasText(el) || !visible(el)) continue;
@@ -74,6 +84,14 @@ function lintInPage({ gutter }) {
     const cr = ratio(f, bg);
     if (cr < 4.5) { const k = `${sel(el)}|${fg}|${bg}`; if (!seenC.has(k)) { seenC.add(k); out.push(`low contrast ${cr.toFixed(2)}:1 ${label} rgb(${f.slice(0, 3).map(Math.round)}) on rgb(${bg.slice(0, 3).map(Math.round)})`); } }
   }
+  // 8 card padding equal on all sides (cards that have no padding at all are fine: their rows carry it)
+  for (const el of view.querySelectorAll(cardSel)) {
+    if (!visible(el) || allow.some(a => el.matches(a))) continue;
+    const cs = getComputedStyle(el); const p = [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map(parseFloat);
+    if (p.every(v => !v) || p.every(v => Math.abs(v - p[0]) < .5)) continue;
+    const k = sel(el) + p.join('/'); if (seenP.has(k)) continue; seenP.add(k);
+    out.push(`unequal card padding ${sel(el)} (top ${p[0]} right ${p[1]} bottom ${p[2]} left ${p[3]})`);
+  }
   // 6 slash alignment
   const wk = [...view.querySelectorAll('.wk-val')].filter(visible).map(e => { const bb = e.querySelector('b'), ofe = e.querySelector('.wk-of'); if (!bb || !ofe) { out.push('stat .wk-val is missing its <b> or .wk-of'); return null; } const b = bb.getBoundingClientRect(), of = ofe.getBoundingClientRect(); return { bEnd: +b.right.toFixed(1), ofL: +of.left.toFixed(1) }; }).filter(Boolean);
   if (wk.length > 1 && (new Set(wk.map(x => x.bEnd)).size > 1 || new Set(wk.map(x => x.ofL)).size > 1)) out.push(`stat columns not aligned on the slash ${JSON.stringify(wk)}`);
@@ -94,7 +112,7 @@ export async function runLayoutLint(browser, base, { log = () => {} } = {}) {
         const hash = await page.evaluate(() => location.hash);
         if (hash !== route) { skipped++; log(`skip ${vp.key} ${route} (redirected to ${hash})`); continue; }
         screens++;
-        const res = await page.evaluate(lintInPage, { gutter: GUTTER });
+        const res = await page.evaluate(lintInPage, { gutter: GUTTER, cardSel: CARD_SEL, allow: CARD_PADDING_ALLOW.map(a => a[0]) });
         for (const m of res.out) fails.push(`${vp.key} ${route}: ${m}`);
         if (res.hdr) hdr[route] = res.hdr;
         if (TABS.includes(route)) for (const m of await tabbarProblems(page)) fails.push(`${vp.key} ${route}: tab bar: ${m}`);

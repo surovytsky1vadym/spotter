@@ -180,7 +180,7 @@ function player(e) {
 
 // ---------- page ----------
 const EQ_LABEL = Object.fromEntries(EQUIPMENT.map(e => [e.id, e.label]));
-const equipText = e => { const n = needsOf(e); return n.length ? n.map(x => EQ_LABEL[x] || x).join(' + ') : 'Bodyweight'; };
+const equipText = e => { const n = needsOf(e); return n.length ? n.map(x => EQ_LABEL[x] || x).join(' + ') : 'Власна вага'; };
 const REASON_TEXT = { pain: 'болить', busy: 'тренажер зайнятий', no_equipment: 'немає обладнання', dislike: 'за твоїм вибором', manual: 'за твоїм вибором' };
 
 export function exerciseView(i) {
