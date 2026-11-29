@@ -77,8 +77,10 @@ export function profileView() {
     achievementsSection(s),
     group('Графік', [
       row({ ico: 'calendar', tint: 'n', title: 'Днів на тиждень', value: String(s.settings.days || '—'), href: '#/settings/days' }),
+      row({ ico: 'calendar', tint: 'n', title: 'Дні тренувань', value: s.settings.weekdays?.length ? s.settings.weekdays.map(d => ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'][d - 1]).join(' ') : 'Не обрано', href: '#/settings/weekdays' }),
       row({ ico: 'rotate', tint: 'n', title: 'Спліт', value: sp ? splitLabel(sp) : 'Обери', href: '#/settings/split' }),
       sp && h('div', { class: 'b-row b-row-strip' }, weekStrip(sp, s.settings.days)),
+      row({ ico: 'calendar', tint: 'n', title: 'Календар', sub: 'Найближчі 4 тижні й нагадування', href: '#/calendar' }),
     ]),
     group('Тренування', [
       row({ ico: 'dumbbell', tint: 'n', title: 'Обладнання', value: eq.length === EQUIPMENT.length ? 'Усе' : eq.length ? `${eq.length} з ${EQUIPMENT.length}` : 'Немає', href: '#/settings/equipment' }),

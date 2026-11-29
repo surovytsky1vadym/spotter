@@ -20,7 +20,7 @@ const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export const SECTION_TITLES = {
-  days: 'Днів на тиждень', split: 'Спліт', equipment: 'Обладнання', location: 'Де тренуєшся', rest: 'Пауза між підходами', gender: 'Стать',
+  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', location: 'Де тренуєшся', rest: 'Пауза між підходами', gender: 'Стать',
   removed: 'Прибрані вправи', subs: 'Постійні заміни', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
 };
 
@@ -53,6 +53,31 @@ function daysSection(s) {
         : `У спліті ${sp.days.length} ${plural(sp.days.length, ['день', 'дні', 'днів'])} у циклі, а ти тренуєшся ${cur}. Дні просто йтимуть по колу.`),
       !splitFits(sp, cur) && button('Підібрати спліт', { variant: 'secondary', size: 'sm', onClick: () => go('#/settings/split') })),
   ], { sub: 'Скільки разів на тиждень плануєш тренуватися' });
+}
+
+// ---------- weekdays (future planning) ----------
+function weekdaysSection(s) {
+  const cur = new Set(s.settings.weekdays || []);
+  const days = s.settings.days;
+  const toggle = n => {
+    const before = [...cur].sort((a, b) => a - b);
+    cur.has(n) ? cur.delete(n) : cur.add(n);
+    const next = [...cur].sort((a, b) => a - b);
+    s.settings.weekdays = next.length ? next : null; save();
+    changed('weekdays', before.join(',') || null, next.join(',') || null); refresh();
+  };
+  const n = cur.size;
+  const off = n && days && n !== days;
+  return screen('weekdays', [
+    h('div', { class: 'b-wd', role: 'group', 'aria-label': 'Дні тренувань' }, DAYS_SHORT.map((d, k) =>
+      h('button', { type: 'button', class: 'b-wd-btn' + (cur.has(k + 1) ? ' on' : ''), 'aria-pressed': String(cur.has(k + 1)), onclick: () => toggle(k + 1) }, d))),
+    h('p', { class: 'b-help' }, !n
+      ? 'Поки не обрано: застосунок працює як раніше, без прив’язки до днів. Обери дні, щоб бачити розклад і додати нагадування.'
+      : off
+        ? `Обрано ${n} ${plural(n, ['день', 'дні', 'днів'])}, а в налаштуваннях ${days}. Це нормально: розклад піде по обраних днях.`
+        : `${n} ${plural(n, ['день', 'дні', 'днів'])} на тиждень, як у налаштуваннях.`),
+    button('Календар і нагадування', { variant: 'secondary', icon: 'calendar', onClick: () => go('#/calendar') }),
+  ], { sub: 'У які дні тижня плануєш тренуватися' });
 }
 
 // ---------- split ----------
@@ -299,7 +324,7 @@ function dataSection(s) {
   ]);
 }
 
-const SECTIONS = { days: daysSection, split: splitSection, equipment: equipmentSection, location: locationSection, rest: restSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
+const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, location: locationSection, rest: restSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
 
 export function settingsView(section) {
   const s = load();

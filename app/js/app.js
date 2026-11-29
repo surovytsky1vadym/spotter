@@ -60,6 +60,7 @@ addRoute(/^#\/library$/, () => fromB('./views/library.js', 'libraryView', [{}], 
 addRoute(/^#\/exercise\/([\w-]+)$/, m => fromB('./views/exercise-info.js', 'exerciseInfoView', [m[1]], () => soon('Вправа')), { depth: 2, auth: true, name: 'exercise' });
 addRoute(/^#\/profile$/, () => fromB('./views/profile.js', 'profileView', [], () => soon('Профіль', 'profile')), { depth: TAB, auth: true, name: 'profile' });
 addRoute(/^#\/settings\/([\w-]+)$/, m => fromB('./views/settings.js', 'settingsView', [m[1]], () => soon('Налаштування')), { depth: 1, auth: true, name: 'settings' });
+addRoute(/^#\/calendar$/, () => fromB('./views/calendar.js', 'calendarView', [], () => soon('Календар')), { depth: 1, auth: true, name: 'calendar' });
 addRoute(/^#\/splits$/, () => { go('#/settings/split', { replace: true }); return null; }, { depth: 1, auth: true });
 
 addRoute(/^#\/checkin$/, checkinView, { depth: 1, auth: true, name: 'checkin' });

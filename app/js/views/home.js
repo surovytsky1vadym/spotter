@@ -127,7 +127,8 @@ function weekCard(s) {
     h('div', { class: 'wk-rings' }, ring),
     h('div', { class: 'wk-side' },
       h('ul', { class: 'wk-legend' }, legend)),
-    h('p', { class: 'wk-streak' }, icon('flame', 16), streakN ? `Серія: ${pl(streakN, ['тиждень', 'тижні', 'тижнів'])}` : 'Серія: 0 тижнів')));
+    h('p', { class: 'wk-streak' }, icon('flame', 16), streakN ? `Серія: ${pl(streakN, ['тиждень', 'тижні', 'тижнів'])}` : 'Серія: 0 тижнів')),
+  { action: h('a', { class: 'sect-link', href: '#/calendar', onclick: e => { e.preventDefault(); go('#/calendar'); } }, 'Календар') });
 }
 
 function recoveryCard(s) {
