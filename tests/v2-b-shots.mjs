@@ -56,7 +56,7 @@ for (const [dev, tagDev] of DEV) {
     for (const [name, hash, act, opt] of SHOTS) {
       if (filter && !name.includes(filter)) continue;
       if (opt.full && tagDev === 'se' && scheme === 'light') { /* still useful */ }
-      const ctx = await b.newContext({ ...devices[dev], colorScheme: scheme, reducedMotion: 'reduce' });
+      const ctx = await b.newContext({ ...devices[dev], colorScheme: scheme, reducedMotion: process.argv.includes('--motion') ? 'no-preference' : 'reduce' });
       const st = opt.empty ? { ...seed, history: [], lastWeights: {} } : seed;
       await ctx.addInitScript(([s]) => { try { localStorage.setItem('spotter.v1', s); } catch {} }, [JSON.stringify(st)]);
       const p = await ctx.newPage();
