@@ -53,8 +53,8 @@ export function profileView() {
         goal && h('p', { class: 'b-pcard-goal' }, goal.label))),
     h('div', { class: 'b-pstats' },
       stat(t.workouts, plural(t.workouts, ['тренування', 'тренування', 'тренувань'])),
-      stat(tonnes, 'т піднято', v => fmtKg(Math.round(v * 10) / 10)),
-      stat(t.minutes / 60, 'год', v => fmtKg(Math.round(v * 10) / 10)),
+      stat(tonnes, 'тонн', v => fmtKg(tonnes >= 100 ? Math.round(v) : Math.round(v * 10) / 10)),
+      stat(t.minutes / 60, 'годин', v => fmtKg(Math.round(v * 10) / 10)),
       h('div', { class: 'b-pstat streak' }, h('span', { class: 'b-pstat-v' }, icon('flame', 18), h('span', { class: 'num' }, String(st.weeks))),
         h('span', { class: 'b-pstat-l' }, `${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль`))));
 

@@ -35,6 +35,7 @@ const SHOTS = [
     await p.waitForTimeout(600); await p.click('.sheet .b-chip');
   }, {}],
   ['13-profile', '#/profile', null, { full: true }],
+  ['13b-profile-longnick', '#/profile', null, { nick: 'Дмитро-Олександр К.' }],
   ['14-set-days', '#/settings/days', null, {}],
   ['15-set-split', '#/settings/split', null, { full: true }],
   ['16-set-equipment', '#/settings/equipment', null, {}],
@@ -58,7 +59,7 @@ for (const [dev, tagDev] of DEV) {
       if (filter && !name.includes(filter)) continue;
       if (opt.full && tagDev === 'se' && scheme === 'light') { /* still useful */ }
       const ctx = await b.newContext({ ...devices[dev], colorScheme: scheme, reducedMotion: process.argv.includes('--motion') ? 'no-preference' : 'reduce' });
-      const st = opt.empty ? { ...seed, history: [], lastWeights: {} } : seed;
+      const st = opt.empty ? { ...seed, history: [], lastWeights: {} } : opt.nick ? { ...seed, nick: opt.nick } : seed;
       await ctx.addInitScript(([s]) => { try { localStorage.setItem('spotter.v1', s); } catch {} }, [JSON.stringify(st)]);
       const p = await ctx.newPage();
       let shooting = false;
