@@ -24,3 +24,65 @@ test('weekOverWeek: no delta when last week had nothing by now', () => {
   assert.equal(w.prev, 0);
   assert.equal(w.delta, null);
 });
+
+// ---------- plan safety (B19, B20) ----------
+import { candidates, buildDay } from '../app/js/domain/plan.js';
+const ALL = ['barbell', 'dumbbells', 'bench', 'pullup_bar', 'machines', 'cables'];
+const gym = (extra = {}) => ({ location: 'gym', level: 'intermediate', injuries: [], equipment: new Set(ALL), ...extra });
+const ids = (muscle, ctx) => candidates(muscle, ctx).map(e => e.id);
+
+test('elbow flag drops preacher curls, skull crushers and dips even though they are machine or bodyweight', () => {
+  for (const area of ['elbow', 'wrist']) {
+    const ctx = gym({ injuries: [area] });
+    assert.ok(!ids('biceps', ctx).includes('preacher_curl'), area + ' preacher');
+    assert.ok(!ids('triceps', ctx).includes('skull_crusher'), area + ' skull crusher');
+    assert.ok(!ids('triceps', gym({ injuries: [area], location: 'home', equipment: new Set(['dumbbells']) })).includes('chair_dips'), area + ' dips');
+  }
+  // without the flag they are still available
+  assert.ok(ids('biceps', gym()).includes('preacher_curl'));
+  assert.ok(ids('triceps', gym()).includes('skull_crusher'));
+  assert.ok(ids('triceps', gym({ location: 'home' })).includes('chair_dips'));
+  // other flags do not drop them
+  assert.ok(ids('biceps', gym({ injuries: ['knee'] })).includes('preacher_curl'));
+});
+
+test('no plan for an elbow-flagged user contains the dropped exercises', () => {
+  for (const dt of ['full', 'upper', 'push', 'pull', 'arms', 'arms_delts', 'push_full']) {
+    const day = buildDay(dt, gym({ injuries: ['elbow'] }), 'gain').map(x => x.id);
+    for (const bad of ['preacher_curl', 'skull_crusher', 'chair_dips']) assert.ok(!day.includes(bad), `${dt}: ${bad}`);
+  }
+});
+
+test('beginners open with a guided lift in slot 1, intermediates keep the barbell', () => {
+  const beg = gym({ level: 'beginner' });
+  assert.equal(buildDay('full', beg, 'gain')[0].id, 'leg_press');
+  assert.equal(buildDay('upper', beg, 'gain')[0].id, 'chest_press_machine');
+  assert.equal(buildDay('push', beg, 'gain')[0].id, 'chest_press_machine');
+  assert.equal(buildDay('full', gym({ level: 'returning' }), 'gain')[0].id, 'leg_press');
+  assert.equal(buildDay('full', gym(), 'gain')[0].id, 'squat');
+  assert.equal(buildDay('upper', gym(), 'gain')[0].id, 'bench_press');
+});
+
+test('beginner slot 1 falls back where equipment does not allow', () => {
+  const noMachines = gym({ level: 'beginner', equipment: new Set(['barbell', 'dumbbells', 'bench']) });
+  assert.equal(buildDay('full', noMachines, 'gain')[0].id, 'goblet_squat');
+  assert.equal(buildDay('push', noMachines, 'gain')[0].id, 'bench_press');
+  const home = { location: 'home', level: 'beginner', injuries: [], equipment: new Set(['dumbbells']) };
+  assert.equal(buildDay('full', home, 'gain')[0].id, 'goblet_squat');
+  // a chosen priority exercise still wins
+  assert.equal(buildDay('full', gym({ level: 'beginner', prefs: { quads: 'squat' } }), 'gain')[0].id, 'squat');
+});
+
+test('S6 guard: beginner Full Body week keeps Bench Press in every workout (A, B, C)', () => {
+  for (let v = 0; v < 3; v++) {
+    const day = buildDay('full', gym({ level: 'beginner' }), 'gain', v).map(x => x.id);
+    assert.ok(day.includes('bench_press'), `variant ${v}: ${day}`);
+    assert.equal(day.length, 5);
+  }
+});
+
+test('beginner slot-1 opener rotates between leg press and goblet squat across A/B', () => {
+  const a = buildDay('full', gym({ level: 'beginner' }), 'gain', 0)[0].id;
+  const b = buildDay('full', gym({ level: 'beginner' }), 'gain', 1)[0].id;
+  assert.deepEqual([a, b], ['leg_press', 'goblet_squat']);
+});

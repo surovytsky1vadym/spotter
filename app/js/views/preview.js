@@ -39,12 +39,22 @@ export function previewView() {
     return h('li', { class: 'ex-li' }, row, change);
   });
 
-  const notes = w.notes.length > 0 && h('div', { class: 'note' }, h('span', { class: 'note-ic' }, icon(w.checkin.energy <= 2 ? 'bolt' : 'moon', 18)),
-    h('div', { class: 'min0' }, w.notes.map(n => h('p', { class: 'note-text' }, n)), h('p', { class: 'note-sub' }, 'Сьогодні по 3 підходи замість 4, вага та сама.')));
-  const info = (w.info || []).map(n => h('p', { class: 'note note-info' }, h('span', { class: 'note-ic' }, icon('info', 18)), h('span', { class: 'note-text' }, n)));
-  const adapt = (w.adapt || []).length > 0 && h('div', { class: 'note note-info note-adapt' }, h('span', { class: 'note-ic' }, icon('sparkle', 18)),
-    h('div', { class: 'min0' }, h('p', { class: 'note-sub adapt-h' }, 'Що змінено під тебе'), w.adapt.map(n => h('p', { class: 'note-text adapt-line' }, n))));
+  // One card for everything that changed today (B21): the A4 check-in notes word for word, then the rest as quiet lines.
+  const CI_DUP = /^(Сон < 5 год|Мало енергії):/;   // restated by the check-in notes, so not repeated
   const swaps = w.exercises.filter(x => x.swappedFrom && x.swapReason === 'pain' && !w.began);
+  const lines = [
+    ...(w.notes.length ? [h('p', { class: 'note-sub adapt-line' }, 'Сьогодні по 3 підходи замість 4, вага та сама.')] : []),
+    ...(w.adapt || []).filter(n => !(w.notes.length && CI_DUP.test(n))).map(n => h('p', { class: 'note-sub adapt-line' }, n)),
+    ...swaps.map(x => h('p', { class: 'note-sub adapt-line' }, `${exName(x.swappedFrom)} → ${exName(x.id)}, бо болить`)),
+    ...(w.info || []).map(n => h('p', { class: 'note-sub adapt-line' }, n)),
+  ];
+  const changes = (w.notes.length || lines.length) && h('div', { class: 'note note-merged' },
+    h('span', { class: 'note-ic' }, icon(w.notes.length ? (w.checkin.energy <= 2 ? 'bolt' : 'moon') : 'sparkle', 18)),
+    h('div', { class: 'min0' },
+      h('p', { class: 'note-sub adapt-h' }, 'Що змінено під тебе'),
+      w.notes.map(n => h('p', { class: 'note-text' }, n)),
+      lines));
+
 
   const elapsed = h('span', { class: 'num' }, began ? clock((Date.now() - new Date(w.began || w.startedAt)) / 1000) : `~${estMinutes(live, s.settings.restSec)}`);
   let tick;
@@ -62,9 +72,8 @@ export function previewView() {
           h('span', { class: 'pv-stat workout-count' }, h('span', { class: 'pv-stat-v display num' }, String(done)), h('span', { class: 'pv-stat-l' }, ` з ${total} підходів`)),
           h('span', { class: 'pv-stat' }, h('span', { class: 'pv-stat-v display num pv-time' }, elapsed), h('span', { class: 'pv-stat-l' }, began ? 'минуло' : 'хвилин'))))),
     h('div', { class: 'page pv-page' },
-      (notes || adapt || info.length || !hasMemory || swaps.length) ? h('div', { class: 'stack' },
-        notes, adapt, info,
-        swaps.map(x => h('p', { class: 'note note-info note-swap' }, h('span', { class: 'note-ic' }, icon('swap', 18)), h('span', { class: 'note-text' }, `${exName(x.swappedFrom)} → ${exName(x.id)}, бо болить`))),
+      (changes || !hasMemory) ? h('div', { class: 'stack' },
+        changes,
         !hasMemory && h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('sparkle', 18)), h('p', {},
           h('strong', {}, 'Ще немає збережених результатів. '), 'План складено за твоєю метою, досвідом і обладнанням. Ваги запам’ятаються після цього тренування.'))) : null,
       h('section', { class: 'sect' },
