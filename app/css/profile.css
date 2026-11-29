@@ -115,7 +115,7 @@
 .b-theme > .choice-mark { margin-top: 2px; }
 
 /* achievements: plate badges */
-.b-ach { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s4) var(--s2); padding: var(--s5) var(--s4); }
+.b-ach { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s4) var(--s2); padding: var(--s4); }
 .b-ach-item { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
 .b-ach-title { font-size: var(--fs-12); font-weight: 650; line-height: 1.25; color: var(--text); }
 .b-ach-item.off .b-ach-title { color: var(--text-3); font-weight: 600; }

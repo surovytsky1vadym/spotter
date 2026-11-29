@@ -13,10 +13,10 @@ import { musclePickerMap } from '../ui/bodymap.js';
 import { sheet, sheetHead, button, muscleTile } from '../ui/components.js';
 
 export const EQUIP_FILTERS = [
-  { id: 'barbell', label: 'Barbell' }, { id: 'dumbbells', label: 'Dumbbells' }, { id: 'machines', label: 'Machines' },
-  { id: 'cables', label: 'Cables' }, { id: 'pullup_bar', label: 'Pull-up bar' }, { id: 'bench', label: 'Bench' }, { id: 'none', label: 'Власна вага' },
+  { id: 'barbell', label: 'Штанга' }, { id: 'dumbbells', label: 'Гантелі' }, { id: 'machines', label: 'Тренажери' },
+  { id: 'cables', label: 'Блоки' }, { id: 'pullup_bar', label: 'Турнік' }, { id: 'bench', label: 'Лава' }, { id: 'none', label: 'Власна вага' },
 ];
-const EQUIP_LABEL = { barbell: 'Barbell', dumbbells: 'Dumbbells', machines: 'Machines', cables: 'Cables', pullup_bar: 'Pull-up bar', bench: 'Bench' };
+const EQUIP_LABEL = { barbell: 'Штанга', dumbbells: 'Гантелі', machines: 'Тренажери', cables: 'Блоки', pullup_bar: 'Турнік', bench: 'Лава' };
 export const equipLine = e => { const n = needsOf(e); return n.length ? n.map(x => EQUIP_LABEL[x] || x).join(' + ') : 'Власна вага'; };
 export const thumbUrl = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
@@ -78,7 +78,7 @@ export function thumb(e, { size = 'md', play = false } = {}) {
 }
 
 const norm = t => String(t || '').toLowerCase().replace(/[’'ʼ`]/g, '').replace(/\s+/g, ' ').trim();
-export const matches = (e, q) => !q || [e.nameEn, e.name, MUSCLE[e.muscle], e.id.replace(/_/g, ' ')].some(x => norm(x).includes(q));
+export const matches = (e, q) => !q || [e.nameEn, e.name, MUSCLE[e.muscle], e.muscle, e.id.replace(/_/g, ' ')].some(x => norm(x).includes(q));
 
 // Rendered tile for an exercise (muscle map crop), used everywhere except the video card.
 export const exTile = (e, size = 48) => muscleTile(e, size);

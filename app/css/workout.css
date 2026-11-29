@@ -319,3 +319,26 @@
 .plate-empty, .plate-note { font-size: var(--fs-15); color: var(--text-2); line-height: 1.45; padding: var(--s2) 0 var(--s4); }
 .plate-note { padding: var(--s1) 2px 0; font-size: var(--fs-13); color: var(--text-3); }
 .warm-host { display: contents; }
+
+/* Warm-up / cool-down routine card (preview, finish) */
+.rt-card { background: var(--surface); border-radius: var(--r-card); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.rt-head { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 64px; padding: var(--s3) var(--s4); text-align: left; color: var(--text-3); }
+.rt-ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--text-2); }
+.rt-card.done .rt-ic { background: var(--accent-soft); color: var(--accent); }
+.rt-card.skipped .rt-ic { background: var(--surface-2); color: var(--text-3); }
+.rt-main { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.rt-title { display: flex; align-items: baseline; gap: var(--s2); font-size: var(--fs-16, 16px); font-weight: 700; color: var(--text); }
+.rt-min { font-size: var(--fs-13); font-weight: 600; color: var(--text-3); }
+.rt-sub { font-size: var(--fs-13); color: var(--text-3); line-height: 1.35; }
+.rt-head > svg:last-child { flex: none; transition: transform .25s; }
+.rt-card.open .rt-head > svg:last-child { transform: rotate(180deg); }
+.rt-body { padding: 0 var(--s4) var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+.rt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rt-list li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); padding: var(--s2) 0; border-top: 1px solid var(--line); font-size: var(--fs-15); }
+.rt-list li:first-child { border-top: 0; }
+.rt-move { color: var(--text); min-width: 0; }
+.rt-dose { flex: none; max-width: 42%; text-align: right; font-size: var(--fs-13); color: var(--text-3); }
+.rt-spare { margin: 0; font-size: var(--fs-13); color: var(--text-3); }
+.rt-actions { display: flex; justify-content: flex-end; gap: var(--s2); }
+.pv-page .rt-card { margin-bottom: var(--s5); }
+.fin-page .rt-card { margin: 0; }

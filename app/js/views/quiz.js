@@ -1,7 +1,7 @@
 // Quiz → split picker → "Building your plan" → plan reveal.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { cover, button, fieldError, chip, weekStrip, avatar, WEEKDAYS, WEEK_PATTERN } from '../ui/components.js';
+import { cover, button, genderPick, fieldError, chip, weekStrip, avatar, WEEKDAYS, WEEK_PATTERN } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track, flush } from '../core/events.js';
@@ -17,7 +17,7 @@ import { injuryMap } from '../ui/bodymap.js';
 
 // Quiz answers survive a reload (sessionStorage), so a refresh mid-quiz never yields a plan without a goal.
 const QUIZ_KEY = 'spotter.quiz';
-const blank = () => ({ goal: null, level: null, location: null, equipment: null, days: null, injuries: [], nick: '', split: null, _noneTapped: false });
+const blank = () => ({ goal: null, level: null, location: null, equipment: null, days: null, injuries: [], nick: '', gender: null, split: null, _noneTapped: false });
 const quiz = blank();
 try { Object.assign(quiz, JSON.parse(sessionStorage.getItem(QUIZ_KEY) || '{}')); } catch {}
 const keep = () => { try { sessionStorage.setItem(QUIZ_KEY, JSON.stringify(quiz)); } catch {} };
@@ -197,7 +197,7 @@ function nickStep() {
     } });
   const av = avatar(quiz.nick, { size: 'lg', cls: 'q-avatar' });
   return shell(7, { title: 'Як до тебе звертатися?', sub: 'Ім’я або нікнейм. Його бачить лише команда, разом з анонімним кодом.',
-    content: h('form', { class: 'nick-form', onsubmit: e => { e.preventDefault(); next(7); } }, av, input), footer: btn });
+    content: [h('form', { class: 'nick-form', onsubmit: e => { e.preventDefault(); next(7); } }, av, input), genderPick({ value: quiz.gender, onPick: id => { quiz.gender = id; keep(); } })], footer: btn });
 }
 
 // Week strip for a split: training days coloured by day type.
@@ -234,7 +234,7 @@ function splitStep(err) {
     const s = load();
     const sp = splitById(quiz.split);
     const equipment = Array.isArray(quiz.equipment) ? quiz.equipment : defaultEquipment(quiz.location);
-    s.profile = { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], equipment };
+    s.profile = { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], equipment, gender: quiz.gender === 'male' || quiz.gender === 'female' ? quiz.gender : null };
     s.nick = quiz.nick.trim().slice(0, 24);
     s.settings = { ...s.settings, days: quiz.days, split: sp.id, location: quiz.location };
     s.rotation = 0;
@@ -251,8 +251,8 @@ function splitStep(err) {
 }
 
 // ---------- building moment ----------
-// ~3.6 s: plates slide on, plan facts tick in one by one, captions rotate. Reduced motion: static, ~0.9 s.
-const BUILD_CAPTIONS = ['Підбираємо вправи під мету…', 'Враховуємо, що берегти…', 'Розставляємо підходи…'];
+// ~3.5 s: spinner + plates, plan facts tick in one by one, captions rotate (purely visual). Reduced motion: static, ~0.9 s, no spinner.
+const BUILD_CAPTIONS = ['Аналізую відповіді…', 'Підбираю вправи…', 'Балансую навантаження…', 'Готово'];
 export function buildingView() {
   const s = load();
   if (!s.profile) { go('#/welcome', { replace: true }); return null; }
@@ -269,23 +269,23 @@ export function buildingView() {
   const items = lines.map(l => h('li', { class: 'build-line' + (still ? ' done' : '') },
     h('span', { class: 'build-mark', 'aria-hidden': 'true' }, h('i', { class: 'build-spin' }), icon('check', 14, { stroke: 2.8 })), h('span', {}, l)));
   const list = h('ul', { class: 'build-lines' }, items);
-  const caption = h('p', { class: 'build-caption', role: 'status', 'aria-live': 'polite' }, still ? 'План готовий' : BUILD_CAPTIONS[0]);
+  const caption = h('p', { class: 'build-caption', role: 'status', 'aria-live': 'polite' }, still ? 'Готово' : BUILD_CAPTIONS[0]);
   const timers = [];
+  const spin = !still ? h('i', { class: 'build-spin big', 'aria-hidden': 'true' }) : null;
   return {
     title: 'Складаємо план', chrome: 'none', className: 'full-bleed view-building',
     node: h('div', { class: 'building' },
       h('div', { class: 'build-glow', 'aria-hidden': 'true' }),
       plateLoader(),
       h('h1', { class: 'display build-title' }, 'Складаємо', h('br'), 'твій план'),
-      h('div', { class: 'build-status' }, !still && h('i', { class: 'build-spin big', 'aria-hidden': 'true' }), caption),
+      h('div', { class: 'build-status' }, spin, caption),
       list),
     onMount: () => {
       if (still) { timers.push(setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), 900)); return; }
       stagger(items, { delay: 300, step: 120, y: 8 });
-      items.forEach((li, i) => timers.push(setTimeout(() => li.classList.add('done'), 700 + i * 520)));
-      BUILD_CAPTIONS.slice(1).forEach((c, i) => timers.push(setTimeout(() => { caption.textContent = c; }, 1200 * (i + 1))));
-      timers.push(setTimeout(() => { caption.textContent = 'План готовий'; }, 3200));
-      timers.push(setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), 3700));
+      items.forEach((li, i) => timers.push(setTimeout(() => li.classList.add('done'), 600 + i * 480)));
+      BUILD_CAPTIONS.slice(1).forEach((c, i) => timers.push(setTimeout(() => { caption.textContent = c; if (i === BUILD_CAPTIONS.length - 2) spin?.remove(); }, 900 * (i + 1))));
+      timers.push(setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), 3500));
     },
     onLeave: () => timers.forEach(clearTimeout),
   };
@@ -319,6 +319,7 @@ export function revealView() {
         h('h1', { class: 'display reveal-h1' }, splitLabel(sp)),
         echo && h('p', { class: 'reveal-echo' }, echo),
         h('p', { class: 'lead' }, `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень, по 4 підходи. Перед кожним спитаємо про сон і енергію.`)),
+      h('p', { class: 'health-note' }, icon('info', 18), h('span', {}, 'Spotter не замінює лікаря. Якщо маєш травми чи хронічні захворювання, порадься з фахівцем.')),
       removed.length > 0 && h('ul', { class: 'reveal-adapt' }, removed.map(n => h('li', {}, n))),
       rail),
     footer: button('До першого тренування', { size: 'lg', onClick: () => go('#/home', { dir: 'fade', replace: true }) }),

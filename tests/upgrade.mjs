@@ -44,7 +44,8 @@ const fails = []; const note = (ok, m) => { if (!ok) fails.push(m); console.log(
 const TABS = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/profile'];
 const b = await webkit.launch();
 const ctx = await b.newContext({ ...devices['iPhone 15'], colorScheme: 'dark', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' });
-await ctx.addInitScript(x => { try { if (!localStorage.getItem('spotter.v1')) localStorage.setItem('spotter.v1', JSON.stringify(x)); } catch {} }, buildSeed(new Date()));
+const SEED = buildSeed(new Date());
+await ctx.addInitScript(x => { try { if (!localStorage.getItem('spotter.v1')) localStorage.setItem('spotter.v1', JSON.stringify(x)); } catch {} }, SEED);
 const page = await ctx.newPage();
 const errs = []; page.on('pageerror', e => errs.push(String(e)));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -79,6 +80,18 @@ async function visitAll(label) {
 // 2a. first reload after the switch (the mixed-cache moment), 2b. second reload (settled new version)
 await page.reload(); await sleep(1800); await visitAll('after upgrade (1st reload)');
 await page.reload(); await sleep(1800); await visitAll('after upgrade (2nd reload)');
+// data saved by the previous version survives: history/plan/nick intact, gender added as null
+const got = await page.evaluate(async () => { const { load } = await import('./js/core/state.js'); const s = load(); return { v: s.v, hist: s.history.length, wid: s.history.map(w => w.wid).join(), nick: s.nick, uid: s.uid, split: s.settings.split, days: s.settings.days, rotation: s.rotation, goal: s.profile?.goal, gender: s.profile?.gender, hasGender: !!s.profile && 'gender' in s.profile, painful: Object.keys(s.painful), disliked: Object.keys(s.disliked), lw: Object.keys(s.lastWeights).length }; });
+note(got.hist === SEED.history.length && got.wid === SEED.history.map(w => w.wid).join(), `history survives the upgrade (${got.hist} workouts)`);
+note(got.nick === SEED.nick && got.uid === SEED.uid && got.split === SEED.settings.split && got.days === SEED.settings.days && got.rotation === SEED.rotation && got.goal === SEED.profile.goal, 'nick, code, split, days, rotation and goal survive');
+note(got.hasGender && got.gender === null, 'profile.gender added as null');
+note(got.v === 3 && got.lw === Object.keys(SEED.lastWeights).length && got.painful.join() === Object.keys(SEED.painful).join() && got.disliked.join() === Object.keys(SEED.disliked).join(), 'schema v3, last weights, removed exercises intact');
+// the stored copy keeps the history too after the next save
+const stored = await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('spotter.v1')); return { hist: r.history.length, gender: r.profile?.gender }; });
+note(stored.hist === SEED.history.length, `stored history still ${stored.hist} workouts`);
+// the settings screen for the new field renders
+await page.evaluate(() => { location.hash = '#/settings/gender'; }); await sleep(1000);
+note(await page.evaluate(() => /Стать/.test(document.querySelector('.view:not(.leaving)')?.innerText || '')), 'settings/gender renders');
 // the settled cache must hold the current app.js, not the old one
 const same = await page.evaluate(async () => { const a = await (await caches.match('js/app.js')).text(); const f = await (await fetch('js/app.js', { cache: 'reload' })).text(); return a === f; });
 note(same, 'cached js/app.js equals the served one');

@@ -10,6 +10,8 @@ import { countUp, confetti, stagger, haptic } from '../core/motion.js';
 import { FAMILY_COLOR } from '../data/labels.js';
 import { splitById, splitLabel } from '../data/splits.js';
 import { exName, dayTitle, dayColor, dayLabel } from '../domain/plan.js';
+import { routineCard } from './routine.js';
+import { coolDown } from '../domain/warmup.js';
 import { setWorkoutNote, NOTE_MAX } from '../domain/history.js';
 
 const progress = await import('../domain/progress.js').catch(() => null);
@@ -42,6 +44,7 @@ export function finishView(wid) {
   const prevVol = prevSame ? Math.round(prevSame.exercises.filter(x => !x.skipped).reduce((a, x) => a + x.sets.reduce((b, st) => b + st.w * st.r, 0), 0)) : 0;
   const delta = prevVol > 0 ? Math.round((volume / prevVol - 1) * 100) : null;
   const dayName = dayLabel(rec.dayType);
+  const cd = coolDown(rec.dayType, s.profile?.injuries || []);
   const vv = h('span', { class: 'fin-hero-num display num' }, volParts(volume)[0]);
   const meta = `${rec.durationMin} хв · ${sets}/${planned} підходів · ${prs.length} ${plural(prs.length, ['рекорд', 'рекорди', 'рекордів'])}`;
 
@@ -89,6 +92,8 @@ export function finishView(wid) {
       remembered.length > 0 && h('section', { class: 'sect' }, h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Запам’ятали на наступний раз')),
         h('ul', { class: 'card card-list mem-list' }, remembered.map(x => h('li', {}, h('span', { class: 'mem-ic' }, icon('rotate', 16)), h('span', { class: 'min0 grow ellip' }, exName(x.id) || x.name),
           h('span', { class: 'num mem-w' }, `${fmtKg(x.sets[x.sets.length - 1].w)} кг`))))),
+      routineCard({ title: 'Заминка', minutes: cd.minutes, moves: cd.moves, spared: cd.spared, state: rec.coolDown, hint: 'спокійна розтяжка', ok: 'Зроблено', doneText: 'Зроблено. Гарна робота', skippedText: 'Пропущено',
+        onState: v => { rec.coolDown = v; save(); } }),
       h('section', { class: 'card rate-card' },
         h('h2', { class: 'card-title', id: 'wnote-label' }, 'Нотатка до тренування'),
         h('textarea', { class: 'input fin-note', rows: 2, maxlength: NOTE_MAX, 'aria-labelledby': 'wnote-label', placeholder: 'Як пройшло, що змінити наступного разу',

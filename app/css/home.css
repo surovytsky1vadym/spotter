@@ -77,3 +77,4 @@
 .week-recap p { margin: 0; }
 .adapt-line { font-weight: 600; }
 .next-row { width: 100%; text-align: left; margin-top: 0; color: var(--text); }
+.hero-top .chip { height: 28px; padding: 0 12px; font-size: var(--fs-13); }

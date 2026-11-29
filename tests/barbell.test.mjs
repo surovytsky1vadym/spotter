@@ -6,7 +6,7 @@ const store = {};
 globalThis.addEventListener = () => {};
 globalThis.document = { addEventListener() {}, visibilityState: 'visible' };
 globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
-const { platesPerSide, warmupRamp, firstCompoundIndex, syncWarmups, usesPlates, PLATES, BAR_KG } = await import('../app/js/domain/barbell.js');
+const { lightWarmup, warmupIndexes, platesPerSide, warmupRamp, firstCompoundIndex, syncWarmups, usesPlates, PLATES, BAR_KG } = await import('../app/js/domain/barbell.js');
 const { replace, fresh, load } = await import('../app/js/core/state.js');
 const session = await import('../app/js/core/session.js');
 const { volume, prs } = await import('../app/js/domain/progress.js');
@@ -102,4 +102,77 @@ test('warm-up sets stay out of volume, PRs and suggestions', () => {
   assert.equal(prs(load()).find(p => p.id === x.id).weight.w, 80, 'PR is the working weight');
   assert.equal(lastSession(load().history, x.id).w, 80);
   assert.equal(load().lastWeights[x.id].w, 80);
+});
+
+const mslot = (id, muscle, w = '', skipped = false) => ({ ...slot(id, w), muscle, skipped });
+
+test('light warm-up: one ~50% x 10 set, 2,5 kg steps, nothing for light or missing weights', () => {
+  assert.deepEqual(lightWarmup(30), [{ w: 15, r: 10 }]);
+  assert.deepEqual(lightWarmup(22), [{ w: 10, r: 10 }]);
+  assert.deepEqual(lightWarmup(10), [{ w: 5, r: 10 }]);
+  assert.deepEqual(lightWarmup(9), []);
+  assert.deepEqual(lightWarmup(''), []);
+  assert.deepEqual(lightWarmup(null), []);
+});
+
+test('first exercise of each new muscle group is warmed up, later ones of the same group are not', () => {
+  const ex = [mslot('bench_press', 'chest', '80'), mslot('incline_db_press', 'chest', '30'), mslot('overhead_press', 'shoulders', '40'),
+    mslot('lateral_raise', 'shoulders', '10'), mslot('triceps_pushdown', 'triceps', '30')];
+  syncWarmups(ex);
+  assert.deepEqual(ex[0].warm.map(r => [r.w, r.r]), [['40', '8'], ['55', '5']]);   // chest opener: full ramp
+  assert.equal(ex[1].warm, undefined);                                             // same muscle
+  assert.deepEqual(ex[2].warm.map(r => [r.w, r.r]), [['20', '8'], ['27.5', '5']]);   // shoulders opener (compound)
+  assert.equal(ex[3].warm, undefined);
+  assert.deepEqual(ex[4].warm.map(r => [r.w, r.r]), [['15', '10']]);               // triceps opener: one light set
+  assert.ok(ex.every(x => !x.warm || x.warm.every(r => r.auto && !r.done)));
+});
+
+test('bodyweight openers and skipped exercises: warm-ups skip or move on', () => {
+  const ex = [mslot('pushup', 'chest', ''), mslot('bench_press', 'chest', '60', false), mslot('plank', 'core', '')];
+  syncWarmups(ex);
+  assert.equal(ex[0].warm, undefined, 'no weight, no warm-up');
+  assert.ok(ex[1].warm, 'first compound keeps its ramp');
+  assert.equal(ex[2].warm, undefined);
+  const ey = [mslot('db_curl', 'biceps', '14'), mslot('hammer_curl', 'biceps', '12')];
+  syncWarmups(ey);
+  assert.equal(ey[0].warm.length, 1); assert.equal(ey[1].warm, undefined);
+  ey[0].skipped = true; syncWarmups(ey);                                            // skip hands the opener role on
+  assert.equal(ey[0].warm, undefined); assert.equal(ey[1].warm.length, 1);
+  assert.deepEqual([...warmupIndexes(ey)], [1]);
+});
+
+test('warm-ups on every muscle opener still never count as volume, sets or PRs', () => {
+  const st = fresh();
+  st.profile = { goal: 'gain', level: 'intermediate', location: 'gym', injuries: [], equipment: ['barbell', 'dumbbells', 'bench', 'pullup_bar', 'machines', 'cables'] };
+  st.settings.split = 'ppl'; st.rotation = 0;
+  replace(st);
+  const w = session.startWorkout({ sleep: 8, energy: 4, pains: [], where: 'gym' });
+  w.exercises.forEach(x => x.log.forEach(l => { l.w = '40'; l.r = '10'; l.done = true; }));
+  syncWarmups(w.exercises);
+  const withWarm = w.exercises.filter(x => x.warm);
+  assert.ok(withWarm.length >= 2, 'several muscle groups carry warm-ups');
+  withWarm.forEach(x => x.warm.forEach(l => { l.done = true; }));
+  const rec = session.commitWorkout();
+  assert.ok(rec.exercises.every(e => e.sets.every(s => s.w === 40)), 'only working sets in sets');
+  assert.equal(volume(rec), rec.exercises.reduce((a, e) => a + e.sets.reduce((b, s) => b + s.w * s.r, 0), 0));
+  assert.ok(prs(load()).every(p => !p.weight || p.weight.w === 40));
+});
+
+test('syncWarmups trims auto rows when the ramp shrinks, keeps manual and ticked ones', () => {
+  const a = [slot('squat', '100')];
+  syncWarmups(a);
+  assert.equal(a[0].warm.length, 2);
+  a[0].log[0].w = '8'; syncWarmups(a);
+  assert.equal(a[0].warm, undefined);                                       // 8 kg: no ramp at all
+  const b = [slot('squat', '100')];
+  syncWarmups(b); b[0].warm.push({ w: '90', r: '3', done: false, auto: true });
+  assert.equal(b[0].warm.length, 3);
+  syncWarmups(b);
+  assert.equal(b[0].warm.length, warmupRamp(100).length);                   // 3 auto rows -> 2-step ramp trims the extra one
+  const c = [slot('squat', '100')];
+  syncWarmups(c); c[0].warm[1].auto = false; c[0].log[0].w = '8'; syncWarmups(c);
+  assert.deepEqual(c[0].warm.map(r => r.auto), [false]);                    // manual row survives, auto row goes
+  const d = [slot('squat', '100')];
+  syncWarmups(d); d[0].warm[1].done = true; d[0].log[0].w = '8'; syncWarmups(d);
+  assert.equal(d[0].warm.length, 1);                                        // ticked row survives
 });

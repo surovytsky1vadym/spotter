@@ -9,6 +9,8 @@ import { stagger } from '../core/motion.js';
 import { MUSCLE, EQUIPMENT } from '../data/labels.js';
 import { splitById, splitLabel } from '../data/splits.js';
 import { exById, exName, dayTitle, dayColor, estMinutes } from '../domain/plan.js';
+import { routineCard } from './routine.js';
+import { generalWarmup } from '../domain/warmup.js';
 import { saveFlow, cancelFlow, openPicker, totals, doneSets } from './workout.js';
 
 export function previewView() {
@@ -56,6 +58,12 @@ export function previewView() {
       lines));
 
 
+  // Skippable general warm-up before the first exercise: chosen by day type, avoids the injured areas from the body map.
+  const gw = generalWarmup(w.dayType, s.profile?.injuries || []);
+  const warmCard = !began && routineCard({ title: 'Розминка', minutes: gw.minutes, moves: gw.moves, spared: gw.spared, state: w.generalWarmup,
+    doneText: 'Зроблено. Можна братися до вправ', skippedText: 'Пропущено. Перший підхід зроби легшим',
+    onState: v => { w.generalWarmup = v; save(); } });
+
   const elapsed = h('span', { class: 'num' }, began ? clock((Date.now() - new Date(w.began || w.startedAt)) / 1000) : `~${estMinutes(live, s.settings.restSec)}`);
   let tick;
   const node = h('div', { class: `preview c-${fam}` },
@@ -76,6 +84,7 @@ export function previewView() {
         changes,
         !hasMemory && h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('sparkle', 18)), h('p', {},
           h('strong', {}, 'Ще немає збережених результатів. '), 'План складено за твоєю метою, досвідом і обладнанням. Ваги запам’ятаються після цього тренування.'))) : null,
+      warmCard || null,
       h('section', { class: 'sect' },
         h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Вправи'), h('span', { class: 'sect-note num' }, `${w.sets} × ${w.exercises[0]?.reps || 10}`)),
         h('ol', { class: 'ex-list' }, rows)),

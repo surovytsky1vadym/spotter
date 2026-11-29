@@ -12,7 +12,7 @@ import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/lab
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
 import { clearSub } from '../domain/swapmemory.js';
-import { weekStrip, navHeader, wireHeader, toast, confirmSheet, button, sheet, sheetHead } from '../ui/components.js';
+import { weekStrip, genderPick, navHeader, wireHeader, toast, confirmSheet, button, sheet, sheetHead } from '../ui/components.js';
 import { exTile } from './library.js';
 import { splitCard } from './quiz.js';
 
@@ -20,7 +20,7 @@ const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export const SECTION_TITLES = {
-  days: 'Днів на тиждень', split: 'Спліт', equipment: 'Обладнання', location: 'Де тренуєшся', rest: 'Пауза між підходами',
+  days: 'Днів на тиждень', split: 'Спліт', equipment: 'Обладнання', location: 'Де тренуєшся', rest: 'Пауза між підходами', gender: 'Стать',
   removed: 'Прибрані вправи', subs: 'Постійні заміни', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
 };
 
@@ -132,6 +132,14 @@ function locationSection(s) {
       h('span', { class: 'b-loc-text' }, h('span', { class: 'b-loc-name' }, l.label), h('span', { class: 'b-loc-hint' }, l.hint)),
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 14, { stroke: 2.8 })));
   })), { sub: 'Від цього залежать вправи в плані' });
+}
+
+// ---------- gender (optional, display only) ----------
+function genderSection(s) {
+  return screen('gender', [
+    genderPick({ value: s.profile.gender, onPick: id => { s.profile.gender = id; save(); toast('Збережено', { tone: 'success' }); } }),
+    h('p', { class: 'b-help' }, 'Необов’язково. Показується лише в профілі, план від цього не змінюється.'),
+  ], { sub: 'Необов’язково' });
 }
 
 // ---------- rest ----------
@@ -291,7 +299,7 @@ function dataSection(s) {
   ]);
 }
 
-const SECTIONS = { days: daysSection, split: splitSection, equipment: equipmentSection, location: locationSection, rest: restSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
+const SECTIONS = { days: daysSection, split: splitSection, equipment: equipmentSection, location: locationSection, rest: restSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
 
 export function settingsView(section) {
   const s = load();
