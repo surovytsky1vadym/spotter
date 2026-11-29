@@ -539,3 +539,4 @@ main:focus { outline: none; }
   .set-unit { right: 7px; font-size: 12px; }
 }
 .ex-preview-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.split-head, .split-days, .split-about { width: 100%; }
