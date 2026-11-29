@@ -43,7 +43,7 @@ export const EXERCISES = [
     id: 'db_floor_press', name: 'Жим гантелей лежачи на підлозі', muscle: 'chest', equip: 'dumbbell', home: true, level: 1,
     loads: ['shoulder', 'elbow', 'wrist'],
     cues: ['Коліна зігнуті, стопи на підлозі', 'Опускай, доки плечі не торкнуться підлоги', 'Тисни гантелі вгору над грудьми'],
-    video: 'uqA6mNN46ow', // How to Dumbbell Floor Press | Total Body Training
+    video: 'maCG2yJl34o', // How to PROPERLY Dumbbell Floor Press #chestworkout #fitness #musclebuilding | Colossus Fitness
     bw: false,
   },
 
@@ -380,7 +380,7 @@ export const EXERCISES = [
     id: 'standing_calf_raise', name: 'Підйом на носки стоячи в тренажері', muscle: 'calves', equip: 'machine', home: false, level: 1,
     loads: ['lower_back'],
     cues: ['П’яти опускай нижче платформи', 'Піднімайся на максимум угору', 'Без пружинення внизу'],
-    video: 'baEXLy09Ncc', // Get NOTICEABLY BIGGER Calves With This Technique | Jeff Nippard
+    video: '95itLfMBG40', // Standing Calf Raise (Machine) | BrooklynFitness
     bw: false,
   },
   {

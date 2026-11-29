@@ -36,9 +36,11 @@ export function needsOf(e) {
   if (e.equip === 'bodyweight' && PULLUP.test(e.id)) return ['pullup_bar'];
   return DERIVED[e.equip] || [];
 }
-export const hasEquipment = (e, equipment) => {
+// A gym always has a pull-up bar (pull-ups, hanging raises), whatever the user ticked.
+export const hasEquipment = (e, equipment, location) => {
   if (!equipment) return true;
-  const have = equipment instanceof Set ? equipment : new Set(equipment);
+  const have = new Set(equipment);
+  if (location === 'gym') have.add('pullup_bar');
   return needsOf(e).every(n => have.has(n));
 };
 
@@ -60,7 +62,7 @@ export function candidates(muscle, ctx) {
   return EXERCISES
     .filter(e => e.muscle === muscle)
     .filter(e => ctx.location !== 'home' || e.home)
-    .filter(e => hasEquipment(e, ctx.equipment))
+    .filter(e => hasEquipment(e, ctx.equipment, ctx.location))
     .filter(e => e.level <= max)
     // Injured areas: free weights that load the area are out; guided machines and cables stay (adjustable range).
     .filter(e => GUIDED.has(e.equip) || !e.loads.some(a => protect.has(a)))
