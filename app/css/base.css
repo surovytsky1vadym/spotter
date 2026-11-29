@@ -69,6 +69,7 @@ input { min-width: 0; }
   padding: var(--s6) var(--gutter) calc(var(--s4) + var(--safe-b));
   background: linear-gradient(to bottom, transparent, var(--bg) 38%);
 }
+.view.has-footer > :not(.footer-bar) { padding-bottom: var(--s6); } /* nothing ends behind the sticky CTA */
 .footer-inner { display: flex; flex-direction: column; gap: var(--s2); }
 .view.with-tabs .footer-bar { bottom: calc(var(--tabbar-h) + var(--safe-b) + 24px); }
 

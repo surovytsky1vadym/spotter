@@ -106,19 +106,30 @@ export function quizView(n) {
 
 function equipmentStep(err) {
   if (!Array.isArray(quiz.equipment)) quiz.equipment = defaultEquipment(quiz.location);
-  const grid = h('div', { class: 'equip-grid', role: 'group', 'aria-labelledby': 'q4-label' },
+  const cells = [];
+  const bwOn = () => quiz.equipment.length === 0;
+  const sync = () => {
+    cells.forEach(([e, b]) => b.setAttribute('aria-checked', String(e ? quiz.equipment.includes(e.id) : bwOn())));
+    hint.textContent = eqHint();
+  };
+  const bw = h('button', { class: 'equip equip-bw', type: 'button', role: 'checkbox', 'aria-checked': String(bwOn()), onclick: () => {
+    quiz.equipment = []; quiz._eqTouched = true; keep(); haptic(6); sync();
+  } },
+  h('span', { class: 'equip-ic' }, icon('profile', 22, { stroke: 1.6 })),
+  h('span', { class: 'equip-txt' }, h('span', { class: 'equip-label' }, 'Тільки власна вага'), h('span', { class: 'equip-hint' }, 'Без нічого або лише килимок')),
+  h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 14, { stroke: 2.8 })));
+  cells.push([null, bw]);
+  const grid = h('div', { class: 'equip-grid', role: 'group', 'aria-labelledby': 'q4-label' }, bw,
     EQUIPMENT.map(e => {
       const on = () => quiz.equipment.includes(e.id);
       const b = h('button', { class: 'equip', type: 'button', role: 'checkbox', 'aria-checked': String(on()), onclick: () => {
         quiz.equipment = on() ? quiz.equipment.filter(x => x !== e.id) : [...quiz.equipment, e.id];
-        quiz._eqTouched = true; keep(); haptic(6);
-        b.setAttribute('aria-checked', String(on()));
-        hint.textContent = eqHint();
+        quiz._eqTouched = true; keep(); haptic(6); sync();
       } },
-      h('span', { class: 'equip-ic' }, icon(e.icon, 30, { stroke: 1.6 })),
-      h('span', { class: 'equip-label' }, e.label),
-      h('span', { class: 'equip-hint' }, e.hint),
+      h('span', { class: 'equip-ic' }, icon(e.icon, 22, { stroke: 1.6 })),
+      h('span', { class: 'equip-txt' }, h('span', { class: 'equip-label' }, e.label), h('span', { class: 'equip-hint' }, e.hint)),
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 14, { stroke: 2.8 })));
+      cells.push([e, b]);
       return b;
     }));
   const eqHint = () => quiz.equipment.length ? `Обрано: ${quiz.equipment.length} з ${EQUIPMENT.length}. Вправи з власною вагою доступні завжди.` : 'Лише власна вага. З гантелями план буде різноманітнішим.';
