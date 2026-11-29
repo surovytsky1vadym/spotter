@@ -35,9 +35,15 @@ jobs:
           cp -R a4-src/app/. app/a4/
           # the A4 SW must never share a cache name with the full app (same origin, caches are shared across paths)
           sed -i -E "s/const VERSION = '[^']*'/const VERSION = 'spotter-a4-v1'/" app/a4/sw.js
-          grep -q "spotter-a4-v1" app/a4/sw.js
-          cp a4-src/docs/spec-1page.md a4-src/docs/test-results.md a4-src/docs/tester-guide.md app/a4/docs/
-          printf '<!doctype html><meta charset=utf-8><title>Spotter A4 docs</title><ul><li><a href=spec-1page.md>spec-1page.md</a><li><a href=test-results.md>test-results.md</a><li><a href=tester-guide.md>tester-guide.md</a></ul>' > app/a4/docs/index.html
+          # the A4 SW only ever deletes its own old caches, never the full app's
+          sed -i -E "s/keys\.filter\(k => k !== VERSION\)/keys.filter(k => k !== VERSION \&\& k.startsWith('spotter-a4-'))/" app/a4/sw.js
+          grep -q "spotter-a4-v1" app/a4/sw.js && grep -q "startsWith('spotter-a4-')" app/a4/sw.js
+          # course docs rendered to HTML (raw .md would download or show as plain text)
+          for d in spec-1page test-results tester-guide; do
+            cp a4-src/docs/$d.md app/a4/docs/
+            { printf '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Spotter A4: %s</title><style>body{font:16px/1.55 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:16px;color:#111;background:#fff}table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #ccc;padding:4px 8px}code{background:#f2f2f2;padding:0 3px}@media(prefers-color-scheme:dark){body{background:#111;color:#eee}td,th{border-color:#444}code{background:#222}a{color:#8ab4ff}}</style><p><a href=./>← A4 docs</a></p>' "$d"; npx --yes marked@12.0.2 -i a4-src/docs/$d.md; } > app/a4/docs/$d.html
+          done
+          printf '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Spotter A4 docs</title><style>body{font:16px/1.55 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:16px}@media(prefers-color-scheme:dark){body{background:#111;color:#eee}a{color:#8ab4ff}}</style><h1>Spotter: A4 course demo</h1><p><a href=../>Open the A4 demo app</a> (frozen at tag v1-baseline, stories S1 to S6)</p><ul><li><a href=spec-1page.html>1-page spec</a><li><a href=test-results.html>Acceptance test results (22 ACs)</a><li><a href=tester-guide.html>Tester guide</a></ul>' > app/a4/docs/index.html
           rm -rf a4-src
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
