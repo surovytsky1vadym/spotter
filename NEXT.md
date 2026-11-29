@@ -20,6 +20,9 @@ Next steps (in order): critique-v2 items 1, 12, 4, 2, 5, 6, 7, 9/19 (A) and 22, 
 - One acceptance run per batch. At ~80% of the usage limit: commit, update this file, stop.
 - Sessions: 1) items 1, 2, 4  2) items 5, 6, 7, 12, 9/19  3) items 3, 8, 11, 10 + acceptance + MORNING.md refresh.
 
+## Visual tests paused (owner 2026-11-30)
+- Screenshot baselines (tests/visual.mjs) are skipped until Batch 7: the owner has many design notes, all handled there. Batches before 7 do NOT run `node tests/visual.mjs --write-pending` and do not ask for baseline approval. In Batch 7, after the design loop, regenerate tests/baselines-pending/ once for owner approval. Layout lint, acceptance 22/22, upgrade and unit tests stay mandatory.
+
 ## Work queue (tick items as they land; one session = one batch)
 - [x] Batch 1: critique-v2 #1 live workout around the set table, #2 weight suggestions + progression, #4 unified components (2026-11-29, acceptance 22/22, 66/66 runs)
   Changed: set card on top with ember current-set ring + ±steppers, Техніка section below (video + cues), suggest.js (overload, first-session start, Легко/Якраз/Важко; floors) + tests; tabHeader/weekStrip/chip/fmtVolume unified; owner fixes: one tab-header spacing on all tabs, header 8px lower, tab bar flush to bottom in iOS standalone (100lvh, verify on device).
