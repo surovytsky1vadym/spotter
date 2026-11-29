@@ -343,19 +343,34 @@ export function barbell({ planned, done, color = FAMILY_COLOR.full, colors = nul
   kids.push(svg('rect', { x: cx + 28, y: H / 2 - 7, width: 4, height: 14, rx: 1.5, class: 'bar-collar' }));
   return svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'barbell', role: label ? 'img' : null, 'aria-hidden': label ? null : 'true', 'aria-label': label ? `Виконано ${done} з ${planned} підходів` : null }, kids);
 }
-// Loader: plates slide on from both sides (CSS animation keyed by --i).
-export function plateLoader() {
-  const W = 300, H = 120, cx = W / 2;
-  const plates = [['#FF5A5F', 108], ['#A78BFA', 96], ['#FFB020', 82], ['#34D399', 66]];
-  const kids = [svg('rect', { x: 0, y: H / 2 - 3, width: W, height: 6, rx: 3, class: 'bar-steel' })];
-  plates.forEach(([c, ph], i) => {
-    const off = 46 + i * 17;
-    kids.push(svg('g', { class: `pl pl-l pl-${i}` }, plateRect(cx - off - 14, (H - ph) / 2, 14, ph, c)));
-    kids.push(svg('g', { class: `pl pl-r pl-${i}` }, plateRect(cx + off, (H - ph) / 2, 14, ph, c)));
-  });
-  kids.push(svg('rect', { x: cx - 32, y: H / 2 - 6, width: 64, height: 12, rx: 4, class: 'bar-grip' }));
+// Loader: a bar with 4 bumper plates per side, one family colour. Each plate is a cylinder in perspective
+// (thickness block + back ellipse + face ellipse with rim, inner ring and hub). Plates slide on one by one (CSS, --i).
+export function plateLoader({ plates = 4 } = {}) {
+  const W = 320, H = 150, cx = W / 2, cy = H / 2, rx = 15, ry = 60, th = 9;
+  const id = 'pg' + (++plateGrad);
+  const defs = svg('defs', {},
+    svg('linearGradient', { id: `${id}f`, x1: 0, y1: 0, x2: 1, y2: 1 }, svg('stop', { offset: '0%', 'stop-color': '#FF8A3D' }), svg('stop', { offset: '100%', 'stop-color': '#E5400F' })),
+    svg('linearGradient', { id: `${id}s`, x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: '0%', 'stop-color': '#B7B7C0' }), svg('stop', { offset: '50%', 'stop-color': '#E8E8EC' }), svg('stop', { offset: '100%', 'stop-color': '#7C7C86' })));
+  const kids = [defs, svg('rect', { x: 6, y: cy - 4, width: W - 12, height: 8, rx: 4, fill: `url(#${id}s)` })];
+  const plate = (x, dir, i) => {
+    // x = face centre; the thickness extends away from the viewer-facing side (dir -1 = face on the left).
+    const bx = x - dir * th;
+    return svg('g', { class: `pl pl-${dir < 0 ? 'l' : 'r'}`, style: `--i:${i}` },
+      svg('rect', { x: Math.min(x, bx), y: cy - ry, width: th, height: ry * 2, fill: '#A92D08' }),
+      svg('ellipse', { cx: bx, cy, rx, ry, fill: '#8C2406' }),
+      svg('ellipse', { cx: x, cy, rx, ry, fill: `url(#${id}f)`, stroke: '#FFB98A', 'stroke-opacity': .55, 'stroke-width': 1.5 }),
+      svg('ellipse', { cx: x, cy, rx: rx * .74, ry: ry * .74, fill: 'none', stroke: '#7A1E04', 'stroke-opacity': .55, 'stroke-width': 1.4 }),
+      svg('ellipse', { cx: x, cy, rx: rx * .3, ry: ry * .2, fill: `url(#${id}s)`, stroke: '#5A5A62', 'stroke-width': 1 }),
+      svg('path', { d: `M${x - rx * .55} ${cy - ry * .86} Q${x - rx * .95} ${cy - ry * .3} ${x - rx * .6} ${cy - ry * .1}`, fill: 'none', stroke: '#fff', 'stroke-opacity': .35, 'stroke-width': 2, 'stroke-linecap': 'round' }));
+  };
+  for (let i = 0; i < plates; i++) {
+    const off = 40 + i * (th + 5);
+    kids.push(plate(cx - off - th, -1, i * 2), plate(cx + off + th, 1, i * 2 + 1));
+  }
+  kids.push(svg('rect', { x: cx - 30, y: cy - 6, width: 60, height: 12, rx: 4, fill: `url(#${id}s)` }));
   return svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'plate-loader', 'aria-hidden': 'true' }, kids);
 }
+let plateGrad = 0;
 
 // ---------- week strip ----------
 // One component for the quiz split card, Settings and Profile: 7 equal columns, 40px cells, 12/700 upright labels.

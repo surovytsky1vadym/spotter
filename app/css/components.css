@@ -236,12 +236,12 @@ button.chip:active { transform: scale(.95); }
 .barbell { width: 100%; height: auto; overflow: visible; }
 .barbell .plate.just { animation: plate-drop .55s var(--spring) both; transform-box: fill-box; transform-origin: center; }
 @keyframes plate-drop { from { transform: translateY(-26px) scaleY(.9); opacity: 0; } }
-.plate-loader { width: min(300px, 80vw); height: auto; overflow: visible; }
-.plate-loader .pl { animation: .7s var(--spring) both; }
+.plate-loader { width: min(320px, 84vw); height: auto; overflow: visible; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); }
+.plate-loader .pl { animation: .62s var(--spring) both; animation-delay: calc(var(--i) * .26s + .1s); transform-box: fill-box; }
 .plate-loader .pl-l { animation-name: pl-in-l; } .plate-loader .pl-r { animation-name: pl-in-r; }
-.plate-loader .pl-0 { animation-delay: .15s; } .plate-loader .pl-1 { animation-delay: .45s; } .plate-loader .pl-2 { animation-delay: .75s; } .plate-loader .pl-3 { animation-delay: 1.05s; }
-@keyframes pl-in-l { from { transform: translateX(-90px); opacity: 0; } }
-@keyframes pl-in-r { from { transform: translateX(90px); opacity: 0; } }
+@keyframes pl-in-l { from { transform: translateX(-70px) scaleX(.8); opacity: 0; } }
+@keyframes pl-in-r { from { transform: translateX(70px) scaleX(.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .plate-loader .pl { animation: none; } }
 
 /* ---------- avatar ---------- */
 .avatar { display: inline-grid; place-items: center; border-radius: 50%; font-family: var(--font-ui); font-style: normal; font-weight: 800; color: #0A0A0B; background: linear-gradient(140deg, #FFD3B0, #FF8A3D 60%, #FF5A1F); flex: none; }

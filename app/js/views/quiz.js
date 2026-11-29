@@ -241,29 +241,43 @@ function splitStep(err) {
 }
 
 // ---------- building moment ----------
+// ~3.6 s: plates slide on, plan facts tick in one by one, captions rotate. Reduced motion: static, ~0.9 s.
+const BUILD_CAPTIONS = ['Підбираємо вправи під мету…', 'Враховуємо, що берегти…', 'Розставляємо підходи…'];
 export function buildingView() {
   const s = load();
   if (!s.profile) { go('#/welcome', { replace: true }); return null; }
   const eq = (s.profile.equipment || []).map(id => EQUIPMENT.find(e => e.id === id)?.label).filter(Boolean);
+  const inj = (s.profile.injuries || []).map(id => AREAS.find(a => a.id === id)?.label.toLowerCase()).filter(Boolean);
   const lines = [
     `Мета: ${GOALS.find(g => g.id === s.profile.goal)?.label.toLowerCase()}`,
     eq.length ? `Обладнання: ${eq.slice(0, 3).join(', ')}${eq.length > 3 ? ' +' + (eq.length - 3) : ''}` : 'Тільки власна вага',
+    inj.length ? `Бережемо: ${inj.join(', ')}` : 'Без обмежень',
     `Спліт: ${splitById(s.settings.split)?.name}`,
+    `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень`,
   ];
-  const list = h('ul', { class: 'build-lines' }, lines.map(l => h('li', {}, icon('check', 16, { stroke: 2.6 }), l)));
-  let t;
+  const still = reduced();
+  const items = lines.map(l => h('li', { class: 'build-line' + (still ? ' done' : '') },
+    h('span', { class: 'build-mark', 'aria-hidden': 'true' }, h('i', { class: 'build-spin' }), icon('check', 14, { stroke: 2.8 })), h('span', {}, l)));
+  const list = h('ul', { class: 'build-lines' }, items);
+  const caption = h('p', { class: 'build-caption', role: 'status', 'aria-live': 'polite' }, still ? 'План готовий' : BUILD_CAPTIONS[0]);
+  const timers = [];
   return {
     title: 'Складаємо план', chrome: 'none', className: 'full-bleed view-building',
     node: h('div', { class: 'building' },
       h('div', { class: 'build-glow', 'aria-hidden': 'true' }),
       plateLoader(),
       h('h1', { class: 'display build-title' }, 'Складаємо', h('br'), 'твій план'),
+      h('div', { class: 'build-status' }, !still && h('i', { class: 'build-spin big', 'aria-hidden': 'true' }), caption),
       list),
     onMount: () => {
-      stagger(list.children, { delay: 350, step: 380, y: 8 });
-      t = setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), reduced() ? 400 : 1900);
+      if (still) { timers.push(setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), 900)); return; }
+      stagger(items, { delay: 300, step: 120, y: 8 });
+      items.forEach((li, i) => timers.push(setTimeout(() => li.classList.add('done'), 700 + i * 520)));
+      BUILD_CAPTIONS.slice(1).forEach((c, i) => timers.push(setTimeout(() => { caption.textContent = c; }, 1200 * (i + 1))));
+      timers.push(setTimeout(() => { caption.textContent = 'План готовий'; }, 3200));
+      timers.push(setTimeout(() => go('#/reveal', { replace: true, dir: 'fade' }), 3700));
     },
-    onLeave: () => clearTimeout(t),
+    onLeave: () => timers.forEach(clearTimeout),
   };
 }
 
