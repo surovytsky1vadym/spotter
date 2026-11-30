@@ -29,3 +29,9 @@
 5. Contrast: text-3 (#71717A on #18181B is about 3.9:1) is for non-essential text only, never for values or labels users need.
 
 Sources: developer.apple.com/design/human-interface-guidelines/materials, /tab-bars; WWDC25 session 284; screensdesign.com workout-tracker patterns; hevyapp.com.
+
+## Round 2 learnings (critic r2, Nov 2026)
+- Apple Design Awards 2026 (June 2026): Visuals & Graphics app winner **Tide Guide**, praised for charts "filled with custom animations", Liquid Glass integration and a palette that matches the sky. Interaction winner **Moonlitt**, praised for an "elegant" interface and "best-in-class Liquid Glass integration". Lesson: colour that *comes from the content* (sky/session), animated charts, glass only on controls. The Outsiders: Athlete Tracker and Harvee were health finalists. Sources: apple.com/newsroom/2026/06/apple-reveals-winners-of-the-2026-apple-design-awards/, 9to5mac.com/2026/06/02/apple-reveals-apple-design-awards-app-and-game-winners-for-2026/.
+- ADA 2025: Lumy (curated palette, elegant widgets) and Denim (mesh gradients, elegant text) were Delight finalists. Mela's "cooking mode dims everything except the current step" maps directly to the live set row. Source: developer.apple.com/design/awards/2025/.
+- 2026 tracker roundups (designrush, indiehackers GymStreak review): the praise is for dark default, clean type, subtle set-complete animation, and large uppercase session headers (ASICS Studio).
+- What failed in r1-after: ember used for selection, links, icons, cues and glows at once ("wall of orange"). The 14% ember mix gives a muddy rust. Utility screens (library, settings) have no imagery or typographic idea. Next: accent = action + live state only; colour comes from the day family/session; selection is neutral.
