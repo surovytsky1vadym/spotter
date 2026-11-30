@@ -180,3 +180,11 @@
 .b-video-tag { bottom: 108px; right: calc(var(--gutter) + 64px + var(--s3)); }
 .b-lgroup-h { padding: 6px 4px; margin: 0; } /* not sticky: a translucent/offset sticky bar overlapped the previous row's meta (r1 #4) */
 .b-filterrow .chip { padding: 0 12px; gap: 4px; }
+
+/* No video, no frames: muscle map card */
+.b-mapcard { display: flex; align-items: center; gap: var(--s4); padding: var(--s4); }
+.b-sec > .b-mapcard + .b-tech { margin-top: var(--s3); }
+.b-mapcard-fig { flex: none; width: 80px; display: grid; place-items: center; }
+.b-mapcard-fig svg { width: auto; height: 132px; max-width: 100%; }
+.b-mapcard-t { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-15); font-weight: 650; min-width: 0; }
+.b-mapcard-t span { font-size: var(--fs-13); font-weight: 500; line-height: 1.4; color: var(--text-3); }
