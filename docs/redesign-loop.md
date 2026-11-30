@@ -28,4 +28,16 @@ Stop condition (owner): fresh critic scores the WHOLE app ≥ 9.5/10 AND reports
    don't update baselines (pending only at the very end), no Claude attribution in commits.
 4. **Orchestrator**: full `node tests/acceptance.mjs` (revert docs/test-results-partial.md), log the round in PROGRESS.md
    (`Loop rN: score X, top fixes …`), commit locally (NO git push overnight: the global ask rule on git push would stop the loop; push once in the morning).
+## Design exploration (owner 2026-11-30): sample → rate → scale
+Runs in round 2 (after the r1 defect fixes), and again whenever the aesthetics score rises < 0.3 over a round.
+a. **Suggest**: the critic proposes 3–4 distinct visual directions (e.g. type scale/pairing, colour & accent use, surfaces/
+   materials, imagery treatment, iconography, motion), each a short spec with tokens, grounded in docs/loop/references.md.
+b. **Sample small**: a Sonnet builder renders each direction on the same 3 small samples only: Home hero + week card,
+   workout set card, one list/settings screen (plus a logo variant per direction). Standalone pages in docs/loop/samples/<dir>/
+   reusing app CSS tokens overridden per direction; shot at iPhone 15 dark DPR 1 (+ light once). The app itself is not changed.
+c. **Rate**: a fresh critic scores every sample (aesthetics + defects, /10), side by side, picks the most beautiful, may
+   suggest a hybrid; result in docs/loop/rN-samples.md. If the best sample < 9, iterate once more on the top 2.
+d. **Scale**: the winner becomes the design tokens/components (DESIGN.md updated), a builder rolls it out app-wide,
+   then the normal loop (shoot → critic → fix) continues on the whole app.
+
 5. Repeat. At the end: `node tests/visual.mjs --write-pending`, before/after gallery artifact, draft PR, NEXT.md + MORNING.md update.
