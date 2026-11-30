@@ -13,3 +13,9 @@
 - Editorial serif-head ruled list + pill toggle, underlined live inputs, 3-up stat row, «S.» icon (9.0) — r2b
 - Poster giant type for finish/record moments only — r2
 - «S.» icon, editorial settings lists, home/finish photo hero — r2c
+
+## Round 3 (fresh research)
+| plates | weights drawn as loaded bar + plates, competition red = now | 9.0 (r3) | 1 | active → refine r3b | shots/loop/samples-r3 |
+| score | sets as notes on a stave, thin Geist numerals | 8.8 (r3) | 1 | dropped (thin timer + ridgeline kept) | shots/loop/samples-r3 |
+| atlas | engraved body, hatching = load | 8.6 (r3) | 1 | dropped (set-list hierarchy kept as fallback) | shots/loop/samples-r3 |
+- Proven (r3): plate-dot «S.» icon (9.2), XL barbell hero, per-side plate maths, countdown dial, unit-captioned steppers, shared set/rest header.
