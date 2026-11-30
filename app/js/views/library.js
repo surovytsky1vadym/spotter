@@ -108,10 +108,11 @@ function filterChip(label, on, onclick, { caret = false, clearable = false } = {
 function muscleSheet(onPick) {
   let close;
   const pick = m => { close(); onPick(m); };
+  const head = sheetHead('Мʼязи', { sub: 'Торкнися мʼяза на фігурі або обери зі списку', close: () => close() });
+  if (libState.muscle) head.insertBefore(h('button', { type: 'button', class: 'sheet-reset', onclick: () => pick(null) }, 'Скинути'), head.lastElementChild);   // r2 #51: header text action, not a full-width button
   const content = h('div', { class: 'sheet-body b-msheet' },
-    sheetHead('Мʼязи', { sub: 'Торкнися мʼяза на фігурі або обери зі списку', close: () => close() }),
+    head,
     musclePickerMap({ selected: libState.muscle, size: 230, onPick: pick }),
-    button('Скинути', { variant: 'quiet', size: 'sm', onClick: () => pick(null), attrs: { disabled: !libState.muscle } }),
     h('div', { class: 'b-mgrid' },
       h('button', { type: 'button', class: 'chip' + (!libState.muscle ? ' on' : ''), onclick: () => pick(null) }, 'Усі'),
       MUSCLES.map(m => h('button', { type: 'button', class: 'chip' + (libState.muscle === m ? ' on' : ''), onclick: () => pick(m) },

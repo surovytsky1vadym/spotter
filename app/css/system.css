@@ -349,3 +349,35 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 .b-edit-del { width: 44px; height: 44px; color: var(--text-3); background: transparent; }
 .b-edit-del:active { color: var(--danger); background: rgba(255,69,58,.12); }
 .b-edit-set .b-set-n { width: auto; height: auto; min-width: 0; background: none; border-radius: 0; font-size: var(--fs-15); font-weight: 600; color: var(--text-2); display: block; text-align: left; }
+
+/* ---- r2 #29: one header for every pushed screen: nav row 44, the large title right under it (the page flex gap added a 32px dead band) ---- */
+.b-page > .nav-wrap > .nav-bar.is-large + .large-title { margin-top: calc(4px - var(--pg)); }
+
+/* ---- r2 #62: the muscle chip dots carry the day's family colour (Pull = violet), not ember ---- */
+.b-mchip .b-dot[data-m] { background: var(--fam, var(--accent)); }
+/* ---- r2 #42 #43 #44: chart ink: quiet tracks, quiet bars, quiet sparklines; ember only on the live value ---- */
+.ring-track { stroke: rgba(255,255,255,.08); stroke-opacity: 1; }
+:root:not(.is-dark) .ring-track { stroke: rgba(10,10,11,.08); }
+.ch-barfill:not(.cur), :root:not(.is-dark) .ch-barfill:not(.cur) { fill: color-mix(in srgb, var(--text-3) 45%, transparent); }
+.spark-line { stroke: var(--text-2); }
+/* ---- r2 #45: reveal: a 0->85% scrim under the exercise list, family dots instead of 28px mini maps ---- */
+.reveal-card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 78%; z-index: 0; pointer-events: none;
+  background: linear-gradient(to top, rgba(10,10,11,.88) 0%, rgba(10,10,11,.72) 55%, transparent 100%); }
+.reveal-body { position: relative; z-index: 1; }
+.reveal-thumb { width: 6px; height: 6px; min-width: 6px; border-radius: 50%; background: var(--fam, var(--text-3)); flex: none; }
+.reveal-thumb svg { display: none; }
+.reveal-ex-row { gap: 12px; }
+/* ---- r2 #41: an empty notes card is a 56px row ---- */
+.b-notecard.empty { min-height: 56px; padding-block: 0; }
+/* ---- r2 #52: the equipment footnote sits at the gutter, left-aligned, in the quiz and in settings ---- */
+.equip-grid + .b-help, .gym-wrap + .b-help { text-align: left; }
+/* ---- r2 #33: one search height (44) and one sheet group header recipe (13/600 caps text-2; pages keep 20/700) ---- */
+.b-search.sm { height: 44px; }
+.b-search-clear { width: 44px; height: 44px; margin-right: -6px; }
+.b-pick-h { font-size: var(--fs-13); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+
+/* ---- r2 #51: sheet header text action; balanced subtitles ---- */
+.sheet-reset { align-self: center; min-height: 44px; padding: 0 8px; font-size: var(--fs-15); font-weight: 600; color: var(--text-2); }
+.sheet-sub { text-wrap: balance; }
+
+.b-eqmeta { align-self: center; font-size: var(--fs-13); font-weight: 600; color: var(--text-2); }

@@ -133,7 +133,7 @@ export function historyDetailView(wid) {
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Час'), h('span', { class: 'b-tile-value' }, countUp(h('span', { class: 'num' }), st.minutes, { format: n => String(Math.round(n)) }), h('small', {}, 'хв'))),
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Обсяг'), h('span', { class: 'b-tile-value' },
       countUp(volEl, st.volume, { format: n => volParts(n)[0] }), h('small', {}, volParts(st.volume)[1]))),
-    h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Підходи'), h('span', { class: 'b-tile-value' }, h('span', { class: 'num' }, String(st.sets)), h('small', {}, st.planned ? `з ${st.planned}` : ''))),
+    h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Підходи'), h('span', { class: 'b-tile-value' }, h('span', { class: 'num' }, String(st.sets)), h("small", {}, st.planned ? `/${st.planned}` : ""))),
     h('div', { class: 'b-tile' + (prs.length ? ' b-tile-hot' : '') }, h('span', { class: 'b-tile-label' }, 'Рекорди'), h('span', { class: 'b-tile-value' }, h('span', { class: 'num' }, String(prs.length)), prs.length ? icon('trophy', 18) : null)));
 
   const ci = rec.checkin;
@@ -191,7 +191,7 @@ export function historyDetailView(wid) {
         h('h2', { class: 'b-h2' }, 'Що працювало'),
         h('div', { class: 'b-card b-worked' },
           bodyMap({ heat: recordHeat(rec), view: 'both', size: 190 }),
-          h('div', { class: 'b-worked-list' }, st.muscles.map(m => h('span', { class: 'b-mchip' }, h('i', { class: 'b-dot', 'data-m': m }), MUSCLE[m] || m))))),
+          h('div', { class: 'b-worked-list' }, st.muscles.map(m => h('span', { class: 'b-mchip' }, h('i', { class: 'b-dot', 'data-m': m, style: `--fam: var(--c-${DAY_TYPES[rec.dayType]?.color || 'full'})` }), MUSCLE[m] || m))))),
       h('section', { class: 'b-sec' },
         h('h2', { class: 'b-h2' }, `${rec.exercises.length} ${plural(rec.exercises.length, ['вправа', 'вправи', 'вправ'])}`),
         exList),

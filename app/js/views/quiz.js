@@ -215,7 +215,7 @@ export function splitCard(sp, { selected, userDays, onPick }) {
       h('span', { class: 'split-name display' }, splitLabel(sp)),
       h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 16, { stroke: 2.6 }))),
     splitWeek(sp, userDays),
-    h('span', { class: 'split-days' }, sp.days.map(d => DAY_TYPES[d].name).join(' · ')),
+    new Set(sp.days.map(d => DAY_TYPES[d].name)).size > 1 ? h('span', { class: 'split-days' }, sp.days.map(d => DAY_TYPES[d].name).join(' · ')) : null,   // r2 #36: a line that repeats one name three times says nothing
     h('span', { class: 'split-about' }, sp.about));
 }
 
