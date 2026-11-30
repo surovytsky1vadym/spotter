@@ -42,6 +42,19 @@ c. **Rate**: a fresh critic scores every sample (aesthetics + defects, /10), sid
 d. **Scale**: the winner (≥ 9.7) becomes the design tokens/components (DESIGN.md updated), a builder rolls it out app-wide,
    then the normal loop (shoot → critic → fix) continues on the whole app.
 
+## Gorgeous, not just correct (owner 2026-12-01)
+- The goal is **gorgeous** design: screens people screenshot and share, App-Store-feature and Dribbble-top-shot level,
+  not merely tidy and defect-free. Builders: treat every sample as a pitch to a top design director; push craft
+  (light, depth, type, composition, micro-detail), never settle for "clean".
+- **Critic is stricter every round**: score against the best apps in the world, not against earlier rounds; a 9 means
+  "would win an award", a 7 means "competent". Every critique MUST end with concrete suggested directions/moves
+  (what to try next and why), not only verdicts.
+- **When nothing improves (plateau)**: before inventing yet another style, run a **synthesis step**: a fresh critic +
+  art director review ALL samples and proven elements so far and answer (a) what to redo from scratch (layout grid,
+  information architecture of a screen, navigation, hero concept, typography system, motion) and (b) the best
+  combination of everything that worked (e.g. plates glyphs + editorial lists + score timer); build that combo as its
+  own style. Only then, if it also plateaus, research a brand-new direction.
+
 ## Plateau rule + style branches (owner 2026-11-30)
 - **Plateau** = score (either one) rises < 0.2 over 2 consecutive rounds, or the sample step gets 3 iterations without a
   9.7 winner. Then STOP polishing that path: do fresh research (new WebSearch/WebFetch on current award-winning apps,
