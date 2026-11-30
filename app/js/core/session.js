@@ -3,7 +3,7 @@ import { load, save } from './state.js';
 import { track, flush } from './events.js';
 import { splitById } from '../data/splits.js';
 import { AREAS } from '../data/labels.js';
-import { buildDay, buildDayEdited, BASE_SETS, checkinRules, swapCandidate, exById, exName } from '../domain/plan.js';
+import { buildDay, buildDayEdited, BASE_SETS, repsFor, sanitizeEdits, checkinRules, swapCandidate, exById, exName } from '../domain/plan.js';
 import { plural } from './format.js';
 import { recordSwap } from '../domain/swapmemory.js';
 import { cleanNote, EX_NOTE_MAX } from '../domain/history.js';
@@ -31,7 +31,9 @@ export function rebuildActive() {
   if (!w || w.began || !w.dayType) return false;
   const ctx = ctxFor(w.where);
   const variant = Math.max(0, 'ABC'.indexOf(w.variant || 'A'));
-  const plan = buildDayEdited(w.dayType, ctx, s.profile.goal, variant, s.planEdits);
+  const edited = buildDayEdited(w.dayType, ctx, s.profile.goal, variant, s.planEdits);
+  const plan = edited.length ? edited : buildDay(w.dayType, ctx, s.profile.goal, variant);   // never an empty workout
+  const userReps = sanitizeEdits(s.planEdits?.[w.dayType]).sets;
   const reduced = w.sets < BASE_SETS;
   const old = w.exercises;
   const used = new Set();
@@ -42,7 +44,9 @@ export function rebuildActive() {
     used.add(hit);
     if (hit.log.length !== n) hit.log = Array.from({ length: n }, (_, i) => hit.log[i] || { ...hit.log[hit.log.length - 1], done: false });
     hit.sets = n;
-    if (hit.id === x.id && hit.reps !== x.reps) { hit.reps = x.reps; hit.log.forEach(l => { if (!l.done && !hit.prefill) l.r = String(x.reps); }); }
+    // A swapped slot keeps the replacement's own default reps unless the user edited the reps of the slot it replaced.
+    const reps = hit.id === x.id || userReps[x.id]?.reps ? x.reps : repsFor(exById(hit.id), s.profile.goal);
+    if (hit.reps !== reps) { hit.reps = reps; hit.log.forEach(l => { if (!l.done) l.r = String(reps); }); }   // typed weights stay
     return hit;
   });
   save();
@@ -74,9 +78,13 @@ export const variantLetter = (sp = currentSplit(), v = nextVariant(), dt = nextD
 export const cycleIndex = () => { const sp = currentSplit(); return sp ? (S().rotation % sp.days.length) + 1 : 1; };
 export const defaultWhere = () => (trainingLocation() === 'both' ? S().lastWhere || 'gym' : trainingLocation());
 
+// baseCount = length of the unedited plan: the «fewer than 5» note is about injuries/equipment, not the user's own removals.
 export function planPreview(where = defaultWhere()) {
   const dt = nextDayType();
-  return { dayType: dt, exercises: dt ? buildDayEdited(dt, ctxFor(where), S().profile.goal, nextVariant(), S().planEdits) : [], variant: variantLetter() };
+  const ctx = ctxFor(where), goal = S().profile.goal;
+  const base = dt ? buildDay(dt, ctx, goal, nextVariant()) : [];
+  const edited = dt ? buildDayEdited(dt, ctx, goal, nextVariant(), S().planEdits) : [];
+  return { dayType: dt, exercises: edited.length ? edited : base, baseCount: base.length, variant: variantLetter() };
 }
 
 // Honest note when injuries, location or equipment leave fewer than 5 exercises.
@@ -133,14 +141,15 @@ export function startWorkout(ci) {
   const wid = 'W' + Date.now().toString(36);
   const workout = { wid, startedAt: new Date().toISOString(), split: s.settings.split, dayType, variant: variantLetter(), where, sets, notes,
     checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, adapt, exercises: [], began: null };
-  workout.exercises = plan.map(x => slotFor(x.id, x.muscle, setsFor(x), x.reps));
+  // An editor that removed everything must not give an empty workout: fall back to the generated plan.
+  workout.exercises = (plan.length ? plan : base).map(x => slotFor(x.id, x.muscle, setsFor(x), x.reps));
   if (base.length < 5) (workout.info ||= []).push(shortNote(base.length));
   // Replace exercises flagged painful at check-in with another one for the same muscle.
   workout.exercises.forEach((slot, i) => {
     if (!ci.pains.includes(slot.id)) return;
     slot.history.push(slot.id);
     const alt = swapCandidate(slot, workout, { ...ctx, exclude: new Set([...ctx.exclude, ...ci.pains]) });
-    if (alt) Object.assign(workout.exercises[i], slotFor(alt.id, slot.muscle, sets, slot.reps), { history: slot.history, swappedFrom: slot.history[0], swapReason: 'pain' });
+    if (alt) Object.assign(workout.exercises[i], slotFor(alt.id, slot.muscle, slot.sets, slot.reps), { history: slot.history, swappedFrom: slot.history[0], swapReason: 'pain' });
     else { Object.assign(slot, { skipped: true, swappedFrom: null }); (workout.info ||= []).push(`${exName(slot.id)} болить, а заміни немає, тому її пропущено`); }
   });
   s.active = workout;

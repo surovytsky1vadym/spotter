@@ -4,15 +4,21 @@ import { icon } from '../ui/icons.js';
 import { cover, button, muscleTile, tag } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
-import { fmtKg, plural, pl, clock } from '../core/format.js';
+import { fmtKg, plural, pl, clock, rangeLabel } from '../core/format.js';
 import { stagger } from '../core/motion.js';
 import { MUSCLE, EQUIPMENT } from '../data/labels.js';
 import { splitById, splitLabel } from '../data/splits.js';
-import { exById, exName, dayTitle, dayColor, estMinutes } from '../domain/plan.js';
+import { exById, exName, dayTitle, dayColor, estMinutes, timedSec } from '../domain/plan.js';
 import { routineCard } from './routine.js';
 import { generalWarmup } from '../domain/warmup.js';
 import { planEditHref } from './plan-edit.js';
 import { saveFlow, cancelFlow, openPicker, totals, doneSets } from './workout.js';
+
+// «4 × 10» for a uniform plan; «3–4 × 8–10» when exercises differ. Timed holds (seconds) are left out of the reps part.
+export const setsReps = list => {
+  const reps = rangeLabel(list.filter(x => !timedSec(exById(x.id))).map(x => x.reps));
+  return `${rangeLabel(list.map(x => x.sets))}${reps ? ` × ${reps}` : ''}`;
+};
 
 export function previewView() {
   const s = load(); const w = s.active;
@@ -87,7 +93,7 @@ export function previewView() {
           h('strong', {}, 'Ще немає збережених результатів. '), 'План складено за твоєю метою, досвідом і обладнанням. Ваги запам’ятаються після цього тренування.'))) : null,
       warmCard || null,
       h('section', { class: 'sect' },
-        h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Вправи'), h('span', { class: 'sect-note num' }, `${w.sets} × ${w.exercises[0]?.reps || 10}`)),
+        h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Вправи'), h('span', { class: 'sect-note num' }, setsReps(live))),
         h('ol', { class: 'ex-list' }, rows),
         !began && h('div', { class: 'pv-edit' }, button('Редагувати план', { variant: 'quiet', icon: 'edit', cls: 'b-full', onClick: () => go(planEditHref(w.dayType, true), { dir: 'push' }) }))),
       h('div', { class: 'pv-danger' }, button('Скасувати тренування', { variant: 'quiet', cls: 'btn-danger-text', onClick: cancelFlow }))));

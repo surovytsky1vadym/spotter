@@ -184,3 +184,11 @@
 .pe-empty { padding: var(--s4); }
 .pe-foot { display: flex; flex-direction: column; gap: var(--s2); }
 .pv-edit { margin-top: var(--s2); }
+
+/* Plan editor: last exercise hint, added exercises that are not available here */
+.pe-x:disabled { opacity: .3; pointer-events: none; }
+.pe-hint { margin: 0; font-size: var(--fs-13); line-height: 1.35; color: var(--text-3); }
+.pe-blocked { opacity: .82; }
+.pe-blocked .pe-name { color: var(--text-2); }
+.pe-why { margin: 0; font-size: var(--fs-13); line-height: 1.4; color: var(--text-3); }
+.pe-why b { color: var(--text-2); font-weight: 650; }

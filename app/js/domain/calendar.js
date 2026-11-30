@@ -3,7 +3,7 @@ import { splitById } from '../data/splits.js';
 
 export const BYDAY = { 1: 'MO', 2: 'TU', 3: 'WE', 4: 'TH', 5: 'FR', 6: 'SA', 7: 'SU' };
 // Default spread when the user has not picked weekdays (ISO numbers), same as the week strip.
-export const DEFAULT_WEEKDAYS = { 1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] };
+export const DEFAULT_WEEKDAYS = { 1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6], 7: [1, 2, 3, 4, 5, 6, 7] };
 export const SUMMARY = 'Тренування Spotter';
 
 export const isoWeekday = d => ((d.getDay() + 6) % 7) + 1;
@@ -16,7 +16,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 export function effectiveWeekdays(settings) {
   const wd = settings?.weekdays;
   if (Array.isArray(wd) && wd.length) return [...wd].sort((a, b) => a - b);
-  const n = Math.min(Math.max(Number(settings?.days) || 3, 1), 6);
+  const n = Math.min(Math.max(Number(settings?.days) || 3, 1), 7);
   return DEFAULT_WEEKDAYS[n];
 }
 
@@ -29,18 +29,19 @@ export function planDates(state, now = new Date(), weeks = 4) {
   const wd = new Set(effectiveWeekdays(state?.settings));
   const today = startOfDay(now);
   const start = addDays(today, -((today.getDay() + 6) % 7));
-  const doneBy = new Map();
-  for (const r of state?.history || []) { const k = dateKey(new Date(r.date)); if (!doneBy.has(k)) doneBy.set(k, r); }
+  const doneBy = new Map();   // date key -> every record of that day, in saved order
+  for (const r of state?.history || []) { const k = dateKey(new Date(r.date)); (doneBy.get(k) || doneBy.set(k, []).get(k)).push(r); }
   let k = 0;
   const rot = Number.isInteger(state?.rotation) && state.rotation >= 0 ? state.rotation : 0;
   const out = [];
   for (let i = 0; i < weeks * 7; i++) {
-    const date = addDays(start, i), key = dateKey(date), done = doneBy.get(key) || null;
+    const date = addDays(start, i), key = dateKey(date), records = doneBy.get(key) || [], done = records[records.length - 1] || null;
     const isToday = key === dateKey(today), past = date < today;
     let dayType = null, planned = false;
     if (done) dayType = done.dayType;
-    else if (!past && wd.has(isoWeekday(date)) && sp) { planned = true; dayType = sp.days[(rot + k++) % sp.days.length]; }
-    out.push({ date, key, weekday: isoWeekday(date), today: isToday, past, planned, dayType, done });
+    // Today always shows what Home offers (the rotation's next day), even when today is not a chosen weekday.
+    else if (!past && (isToday || wd.has(isoWeekday(date))) && sp) { planned = true; dayType = sp.days[(rot + k++) % sp.days.length]; }
+    out.push({ date, key, weekday: isoWeekday(date), today: isToday, past, planned, dayType, done, records });
   }
   return out;
 }

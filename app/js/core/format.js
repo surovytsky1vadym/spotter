@@ -48,3 +48,6 @@ export const isStandalone = () =>
 
 export const isIOS = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// «4», «3–4»: one number when all values agree, else min–max. Empty → ''.
+export const rangeLabel = nums => { const v = nums.filter(Number.isFinite); if (!v.length) return ''; const a = Math.min(...v), b = Math.max(...v); return a === b ? String(a) : `${a}–${b}`; };
