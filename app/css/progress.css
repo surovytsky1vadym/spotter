@@ -351,3 +351,14 @@
 .b-notecard .grow, .b-notecard span { flex: 1; }
 .b-settings .large-title { padding-top: var(--s3); }
 .b-prcards > .b-row { padding: var(--s4); }
+
+/* hero bar: no material until the cover has scrolled away (.solid), then a full-bleed soft fade, never a boxed black band over the hero */
+.b-herobar.scrolled:not(.solid)::before { opacity: 0; }
+.b-herobar::before { inset: 0 calc(-1 * var(--gutter)) -18px; background: linear-gradient(to bottom, var(--bar-bg) 0, var(--bar-bg) calc(100% - 18px), transparent 100%);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent); mask-image: linear-gradient(#000 calc(100% - 18px), transparent); box-shadow: none; }
+.b-herobar.solid::before { opacity: 1; }
+.b-detail > .b-herobar::before { inset: 0 0 -18px; }
+.b-herobar .nav-back { margin-left: 0; }
+/* light theme: the hero top scrim is a whisper, not a grey smear */
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .b-video-scrim { background: linear-gradient(180deg, rgba(0,0,0,.10) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 62%, var(--bg) 100%); } }
+:root[data-theme="light"] .b-video-scrim { background: linear-gradient(180deg, rgba(0,0,0,.10) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 62%, var(--bg) 100%); }

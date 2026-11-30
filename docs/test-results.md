@@ -6,28 +6,28 @@ Spec: Team6_A4.pdf, Step 3 — all 22 Given/When/Then criteria. Verdict = run on
 
 | AC | Result | SE light layout | SE dark layout | Note |
 |---|---|---|---|---|
-| S1-HAPPY | **PASS** | OK (16 screens) | OK (15 screens) | Gain + Beginner + Gym → "Create plan" → 5 exercises, each 4 sets × reps (4×10) |
-| S1-EDGE | **PASS** | OK (21 screens) | OK (20 screens) | Home → "Create plan" → 0 of 5 exercises need a gym machine; all bodyweight or dumbbell |
+| S1-HAPPY | **PASS** | OK (15 screens) | OK (15 screens) | Gain + Beginner + Gym → "Create plan" → 5 exercises, each 4 sets × reps (4×10) |
+| S1-EDGE | **PASS** | OK (20 screens) | OK (21 screens) | Home → "Create plan" → 0 of 5 exercises need a gym machine; all bodyweight or dumbbell |
 | S1-NEG | **PASS** | OK (11 screens) | OK (11 screens) | App asks for the goal on quiz step 1, so the block happens on "Далі" there; "Створити план" is only on step 8. |
-| S2-HAPPY | **PASS** | OK (15 screens) | OK (16 screens) | Plan 5×4; sleep 8 h, energy 4, no pain → "Start workout" → plan unchanged 5×4 |
+| S2-HAPPY | **PASS** | OK (16 screens) | OK (16 screens) | Plan 5×4; sleep 8 h, energy 4, no pain → "Start workout" → plan unchanged 5×4 |
 | S2-EDGE-ENERGY | **PASS** | OK (18 screens) | OK (18 screens) | Energy 1/5 or 2/5 → every exercise 3 sets instead of 4, note "Підходи зменшено: мало енергії" |
-| S2-EDGE-SLEEP | **PASS** | OK (15 screens) | OK (16 screens) | Sleep picker offers "≤4" as its lowest option (covers 4 h). |
-| S2-EDGE-PAIN | **PASS** | OK (15 screens) | OK (15 screens) | Flag Bench Press as painful → replaced by another chest exercise; still 5 exercises |
-| S2-NEG | **PASS** | OK (14 screens) | OK (14 screens) | Energy empty → "Start workout" → workout does not start; "Оціни енергію від 1 до 5" |
+| S2-EDGE-SLEEP | **PASS** | OK (16 screens) | OK (16 screens) | Sleep picker offers "≤4" as its lowest option (covers 4 h). |
+| S2-EDGE-PAIN | **PASS** | OK (15 screens) | OK (16 screens) | Flag Bench Press as painful → replaced by another chest exercise; still 5 exercises |
+| S2-NEG | **PASS** | OK (15 screens) | OK (15 screens) | Energy empty → "Start workout" → workout does not start; "Оціни енергію від 1 до 5" |
 | S3-HAPPY | **PASS** | OK (21 screens) | OK (21 screens) | Plan of 5 → open any exercise → demo video ≤60 s plays; 3 form cues under it |
-| S3-EDGE | **PASS** | OK (17 screens) | OK (18 screens) | Exercise replaced after check-in → open it → video and cues of the new exercise, not the old one |
+| S3-EDGE | **PASS** | OK (18 screens) | OK (18 screens) | Exercise replaced after check-in → open it → video and cues of the new exercise, not the old one |
 | S3-NEG | **PASS** | OK (16 screens) | OK (17 screens) | No internet → open exercise → 3 cues still shown; "Відео недоступне. Натисни, щоб спробувати ще раз" |
-| S4-HAPPY | **PASS** | OK (18 screens) | OK (18 screens) | Squat → Жим ногами (same muscle: quads). |
-| S4-EDGE | **PASS** | OK (17 screens) | OK (18 screens) | Squat → Жим ногами → Розгинання ніг у тренажері. |
+| S4-HAPPY | **PASS** | OK (18 screens) | OK (17 screens) | Squat → Жим ногами (same muscle: quads). |
+| S4-EDGE | **PASS** | OK (18 screens) | OK (17 screens) | Squat → Жим ногами → Розгинання ніг у тренажері. |
 | S4-NEG | **PASS** | OK (18 screens) | OK (18 screens) | App asks for a swap reason first (1 extra tap) before showing the message; "removed" = marked "Пропущено" and excluded from the set count. |
-| S5-HAPPY | **PASS** | OK (25 screens) | OK (24 screens) | Finished all 5, enters sets & weights, "Save" → History shows today's date and all 5 exercises with sets and weights |
-| S5-HAPPY-PAIN | **PASS** | OK (24 screens) | OK (24 screens) | Elbow pain on Bench Press → marks it painful, "Save" → Bench Press saved with "Біль" tag in History |
+| S5-HAPPY | **PASS** | OK (24 screens) | OK (25 screens) | Finished all 5, enters sets & weights, "Save" → History shows today's date and all 5 exercises with sets and weights |
+| S5-HAPPY-PAIN | **PASS** | OK (25 screens) | OK (25 screens) | Elbow pain on Bench Press → marks it painful, "Save" → Bench Press saved with "Біль" tag in History |
 | S5-EDGE | **PASS** | OK (25 screens) | OK (25 screens) | Skipped exercise is listed in the session with a "Пропущено" tag and no sets. |
 | S5-NEG | **PASS** | OK (21 screens) | OK (21 screens) | Weight -10 kg or letters → "Save" → nothing saved; "Вага має бути числом від 0 до 300 кг" |
 | S6-HAPPY | **PASS** | OK (22 screens) | OK (22 screens) | Workout 1 saved with Bench Press 40 kg → check-in for Workout 2 → Bench Press pre-filled with 40 kg |
 | S6-HAPPY-OURS | **PASS** | OK (22 screens) | OK (22 screens) | Workout 1: Bench Press 40 kg × 4 sets → energy 2/5 for Workout 2 → Bench Press shows 3 sets, still 40 kg |
-| S6-EDGE | **PASS** | OK (22 screens) | OK (21 screens) | Bench Press marked painful in Workout 1 → check-in for Workout 2 → no Bench Press; another chest exercise instead |
-| S6-NEG | **PASS** | OK (22 screens) | OK (21 screens) | On reopen the app offers to resume the unsaved Workout 1 ("Тренування триває"); Workout 2 starts after "Скасувати тренування". |
+| S6-EDGE | **PASS** | OK (22 screens) | OK (22 screens) | Bench Press marked painful in Workout 1 → check-in for Workout 2 → no Bench Press; another chest exercise instead |
+| S6-NEG | **PASS** | OK (22 screens) | OK (22 screens) | On reopen the app offers to resume the unsaved Workout 1 ("Тренування триває"); Workout 2 starts after "Скасувати тренування". |
 
 **22/22 PASS** on iPhone 15.
 
@@ -37,28 +37,28 @@ No horizontal overflow on any visited screen or sheet, light or dark.
 
 ## Screens visited per test
 
-- **S1-HAPPY**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout
-- **S1-EDGE**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4
+- **S1-HAPPY**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout
+- **S1-EDGE**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4
 - **S1-NEG**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building
-- **S2-HAPPY**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout
+- **S2-HAPPY**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout
 - **S2-EDGE-ENERGY**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/workout [sheet: Скасувати тренування?]
-- **S2-EDGE-SLEEP**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout
+- **S2-EDGE-SLEEP**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout
 - **S2-EDGE-PAIN**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout
-- **S2-NEG**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin
+- **S2-NEG**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin
 - **S3-HAPPY**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/0 [sheet: Barbell Back Squat], #/ex/1, #/ex/2, #/ex/3, #/ex/4
-- **S3-EDGE**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/1, #/ex/1 [sheet: Machine Chest Press]
+- **S3-EDGE**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/1, #/ex/1 [sheet: Machine Chest Press]
 - **S3-NEG**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0
 - **S4-HAPPY**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/0 [sheet: Чому замінюємо?]
-- **S4-EDGE**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/0 [sheet: Чому замінюємо?]
+- **S4-EDGE**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/0 [sheet: Чому замінюємо?]
 - **S4-NEG**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/4, #/ex/4 [sheet: Чому замінюємо?], #/ex/4 [sheet: Немає альтернативи для цього м’яза вдома. Пропустити?]
-- **S5-HAPPY**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>, #/progress, #/progress/activity, #/history/<wid>
-- **S5-HAPPY-PAIN**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>, #/progress, #/progress/activity, #/history/<wid>
+- **S5-HAPPY**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>, #/progress, #/progress/activity, #/history/<wid>
+- **S5-HAPPY-PAIN**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>, #/progress, #/progress/activity, #/history/<wid>
 - **S5-EDGE**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>, #/progress, #/progress/activity, #/history/<wid>
 - **S5-NEG**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4
 - **S6-HAPPY**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>
 - **S6-HAPPY-OURS**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>
 - **S6-EDGE**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>
-- **S6-NEG**: #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/, #/workout [sheet: Скасувати тренування?], #/ex/2, #/ex/3, #/ex/4
+- **S6-NEG**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/workout [sheet: Скасувати тренування?], #/ex/2, #/ex/3, #/ex/4
 
 ## Bugs found
 
