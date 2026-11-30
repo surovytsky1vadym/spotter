@@ -100,7 +100,9 @@ async function previewNames(page) {
 // sleep: 4..10 (4 = "≤4" on the slider), energy: 1..5 or null, pains: [exercise names]
 async function checkin(page, { sleep = null, energy = null, pains = [] } = {}) {
   if (!/#\/checkin$/.test(await page.evaluate(() => location.hash))) {
-    await page.locator(V + '.hero-cta').click(); // hero card "Почати"
+    // Batch 9: after a workout, Home's «Далі» row opens a read-only preview of the next day; «Почати» there starts the check-in.
+    if (await page.locator(V + '.hero-cta').count()) await page.locator(V + '.hero-cta').click(); // hero card "Почати"
+    else { await page.locator(V + '.next-row').click(); await hashIs(page, /#\/next$/); await footerBtn(page).click(); }
     await hashIs(page, /#\/checkin$/);
   }
   if (sleep != null) await page.locator(V + '#sleep').evaluate((el, v) => { el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, sleep);
