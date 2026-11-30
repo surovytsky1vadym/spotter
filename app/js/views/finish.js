@@ -66,8 +66,15 @@ export function finishView(wid) {
     if (setWorkoutNote(s, wid, t)) { save(); track('workout_edited', { wid, fields: ['note'] }); }
   };
   const data = { volume, sets, planned, prs: prs.length };
+  // One praise line, always: the first workout, a record, a step up, or a plain well done for a small one.
+  const praise = s.history.length <= 1 ? 'Перше тренування — найважче. Є!'
+    : prs.length ? `${prs.length === 1 ? 'Новий рекорд' : 'Нові рекорди'}. Так тримати!`
+    : delta != null && delta > 0 ? 'Більше, ніж минулого разу. Так тримати!'
+    : 'Ще одне тренування в запасі. Так тримати!';
   const thumbImg = h('img', { class: 'share-thumb-img', alt: 'Картка з підсумком тренування', width: 90, height: 160 });
-  const thumb = h('button', { type: 'button', class: 'share-thumb', 'aria-label': 'Поділитися карткою', onclick: () => shareCard(rec, data) }, thumbImg);
+  const thumb = h('button', { type: 'button', class: 'share-strip', 'aria-label': 'Поділитися карткою', onclick: () => shareCard(rec, data) },
+    h('span', { class: 'share-thumb' }, thumbImg),
+    h('span', { class: 'share-strip-text' }, h('span', { class: 'share-strip-t' }, 'Картка для сторіз'), h('span', { class: 'share-strip-s' }, 'Торкнись, щоб поділитися')));
   const canvas = h('canvas', { class: 'fin-confetti', 'aria-hidden': 'true' });
   const node = h('div', { class: `finish c-${fam}` },
     h('div', { class: 'fin-hero' },
@@ -76,10 +83,12 @@ export function finishView(wid) {
       h('div', { class: 'fin-bar' }, barbell({ planned: Math.min(planned, 4), done: Math.round((sets / Math.max(planned, 1)) * Math.min(planned, 4)), color, colors: tints(color), width: 300 })),
       h('p', { class: 'kicker accent-text' }, `${dayTitle(rec.dayType, rec.variant)} · ${fmtDate(rec.date)}`),
       h('h1', { class: 'display fin-title' }, 'Збережено'),
-      h('div', { class: 'fin-hero-vol' }, vv, h('span', { class: 'fin-hero-unit' }, volParts(volume)[1])),
+      h('div', { class: 'fin-hero-vol' }, vv),
+      h('p', { class: 'fin-hero-label' }, `${volParts(volume)[1]} підняли разом`),
       delta != null && delta > 0 && h('p', { class: 'fin-delta' }, `+${delta}% до минулого ${dayName}`),
       h('p', { class: 'fin-meta num' }, meta),
-      !prs.length && !prevSame && h('p', { class: 'fin-first' }, `Перший ${dayName} записано. Наступного разу тут будуть рекорди`),
+      h('p', { class: 'fin-praise' }, praise),
+      thumb,
       h('p', { class: 'done-line sr' }, `${sets} з ${planned} підходів`)),
     h('div', { class: 'page fin-page' },
       (rec.adapt || []).length > 0 && h('div', { class: 'note note-info note-adapt' }, h('span', { class: 'note-ic' }, icon('sparkle', 18)),
@@ -89,7 +98,7 @@ export function finishView(wid) {
           h('span', { class: 'pr-ic' }, icon('trophy', 20)),
           h('div', { class: 'min0 grow' }, h('p', { class: 'pr-name' }, exName(p.id) || p.name), h('p', { class: 'pr-sub' }, p.kind === 'weight' ? `Було ${fmtKg(p.prev)} кг` : `Оцінка 1ПМ, було ${fmtKg(p.prev)} кг`)),
           h('span', { class: 'pr-val display num' }, `${fmtKg(p.kind === 'weight' ? p.value : Math.round(p.value))}`, h('small', {}, ' кг')))))),
-      remembered.length > 0 && h('section', { class: 'sect' }, h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Запам’ятали на наступний раз')),
+      remembered.some(x => x.sets.length >= 3) && h('section', { class: 'sect' }, h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Запам’ятали ваги для наступного разу')),
         h('ul', { class: 'card card-list mem-list' }, remembered.map(x => h('li', {}, h('span', { class: 'mem-ic' }, icon('rotate', 16)), h('span', { class: 'min0 grow ellip' }, exName(x.id) || x.name),
           h('span', { class: 'num mem-w' }, `${fmtKg(x.sets[x.sets.length - 1].w)} кг`))))),
       routineCard({ title: 'Заминка', minutes: cd.minutes, moves: cd.moves, spared: cd.spared, state: rec.coolDown, hint: 'спокійна розтяжка', ok: 'Зроблено', doneText: 'Зроблено. Гарна робота', skippedText: 'Пропущено',
@@ -101,20 +110,18 @@ export function finishView(wid) {
           onblur: () => flushNote(), onchange: () => flushNote() }, rec.note || '')),
       h('section', { class: 'card rate-card' },
         h('h2', { class: 'card-title', id: 'rate-label' }, 'Як тобі тренування?'),
-        rate, rateLabel),
-      h('section', { class: 'card share-card' },
-        h('div', { class: 'min0 grow' }, h('h2', { class: 'card-title' }, 'Картка для сторіз'), h('p', { class: 'help' }, 'Збережи або надішли підсумок тренування.'),
-          button('Поділитися', { variant: 'secondary', icon: 'share', onClick: () => shareCard(rec, data) })),
-        thumb)));
+        rate, rateLabel)));
 
-  const footer = h('a', { class: 'btn btn-primary btn-lg', href: '#/home', onclick: e => { e.preventDefault(); flushNote(); go('#/home', { dir: 'down', replace: true }); } }, h('span', { class: 'btn-label' }, 'Готово'));
+  const footer = h('div', { class: 'footer-row fin-actions' },
+    button('Поділитися', { variant: 'secondary', size: 'lg', icon: 'share', onClick: () => shareCard(rec, data) }),
+    h('a', { class: 'btn btn-primary btn-lg', href: '#/home', onclick: e => { e.preventDefault(); flushNote(); go('#/home', { dir: 'down', replace: true }); } }, h('span', { class: 'btn-label' }, 'Готово')));
   let stop = () => {};
   return {
     title: 'Тренування збережено', chrome: 'none', className: 'full-bleed view-finish', node, footer,
     onMount: el => {
       haptic([30, 60, 30]);
       requestAnimationFrame(() => { stop = confetti(canvas); });
-      countUp(vv, volume, { fmt: n => volParts(n)[0], delay: 250, dur: 1100 });
+      countUp(vv, volume, { fmt: n => (volume >= 10000 ? fmtKg(Math.round(n / 100) / 10) : volParts(Math.round(n))[0]), delay: 250, dur: 1100 });   // same unit all the way: tonnes count in tonnes, never kg first
       renderCard(rec, data).then(b => { if (b) thumbImg.src = URL.createObjectURL(b); }).catch(() => { thumb.hidden = true; });
       stagger(el.querySelectorAll('.fin-page > *'), { step: 80, delay: 200, y: 18, dur: 560 });
     },
