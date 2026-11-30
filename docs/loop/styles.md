@@ -22,3 +22,4 @@
 | plates r3b | refined plates + glyph family | 8.9 (r3b) | 2 | plateaued → synthesis «Штанга» | shots/loop/samples-r3b |
 | synthesis «Штанга» | flat plates system, bar+sheet set screen, story card, motion | 8.7 (r4) | 1 | active base; needs a signature moment | shots/loop/samples-r4 |
 | synthesis r4b | edge-to-edge bar, plate wall, story cards, motion | 8.9 (r4b) | 2 | active; next: signature PR moment (plateau +0.2) | shots/loop/samples-r4b |
+| synthesis r4c | + signature PR ritual (load bar → red PR story screen) | 9.0 (r4c), PR screen 9.4 | 3 | best available; critic: roll out app-wide (below 9.7 bar) | shots/loop/samples-r4c |
