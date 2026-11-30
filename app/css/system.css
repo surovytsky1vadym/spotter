@@ -389,3 +389,4 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 .choice-photo .choice-hint, .choice-photo[aria-checked="true"] .choice-hint { color: rgba(255,255,255,.82); }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .b-delta.up, :root:not([data-theme="dark"]) .b-row-delta.up { color: #0B7D5B; } }
 :root[data-theme="light"] .b-delta.up, :root[data-theme="light"] .b-row-delta.up { color: #0B7D5B; }
+.b-wd .b-wd-btn.on { background: var(--accent); color: var(--accent-ink); box-shadow: none; font-weight: 800; }
