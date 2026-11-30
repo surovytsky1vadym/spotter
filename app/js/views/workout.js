@@ -2,7 +2,7 @@
 // rest timer pill, video player sheet, Quick Swap (S4), pick exercise, pain toggle, skip.
 import { h, svg } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { button, chip, sheet, sheetHead, confirmSheet, toast, barbell, ytThumb, fieldError, tag, playerPoster } from '../ui/components.js';
+import { term, button, chip, sheet, sheetHead, confirmSheet, toast, barbell, ytThumb, fieldError, tag, playerPoster } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
@@ -258,7 +258,7 @@ export function exerciseView(i) {
     const check = h('button', { type: 'button', class: 'warm-check' + (l.done ? ' on' : ''), 'aria-pressed': String(l.done), 'aria-label': `Розминка ${m + 1} виконана`,
       onclick: () => { l.done = !l.done; check.classList.toggle('on', l.done); check.setAttribute('aria-pressed', String(l.done)); row.classList.toggle('done', l.done); save(); haptic(l.done ? 10 : 6); document.activeElement?.blur?.(); } }, icon('check', 22, { stroke: 2.6 }));
     const row = h('div', { class: 'warm-row' + (l.done ? ' done' : '') },
-      h('span', { class: 'set-num warm-num' }, 'Р'),
+      h('span', { class: 'set-num warm-num' }, term('Р', 'warm')),
       h('label', { class: 'set-field' }, wIn, plateBtn(() => kgOk(l.w) ?? 0)),
       h('label', { class: 'set-field' }, rIn),
       check);
@@ -268,7 +268,7 @@ export function exerciseView(i) {
   function fillWarm() {
     warmIns.length = 0;
     const rs = warmRows();
-    warmHost.replaceChildren(...(rs.length ? [h('div', { class: 'warm-block' }, h('p', { class: 'warm-cap' }, h('span', { class: 'tag-warm' }, 'Розминка'), 'не рахується в обсязі'), rs), h('p', { class: 'warm-cap work' }, 'Робочі підходи')] : []));
+    warmHost.replaceChildren(...(rs.length ? [h('div', { class: 'warm-block' }, h('p', { class: 'warm-cap' }, h('span', { class: 'tag-warm' }, 'Розминка'), 'не входить у підсумок'), rs), h('p', { class: 'warm-cap work' }, 'Робочі підходи')] : []));
   }
   fillWarm();
   const rows = x.log.map((l, j) => {
@@ -420,7 +420,7 @@ export function exerciseView(i) {
           h('div', { class: 'sets-head' },
             h('h2', { class: 'sets-title', id: 'sets-title' }, `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
             x.prefill != null && !e.bw ? h('span', { class: 'memory-chip' }, icon('rotate', 14), `Минулого разу ${fmtKg(x.prefill)} кг`) : count),
-          h('div', { class: 'set-cols', 'aria-hidden': 'true' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : 'Повт'), h('span', {}, '')),
+          h('div', { class: 'set-cols' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : term('Повт', 'reps')), h('span', {}, '')),
           h('div', { class: 'sets' }, warmHost, rows),
           painBtn,
           fb),

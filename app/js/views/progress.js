@@ -14,7 +14,7 @@ import { barChart, heatmap, sparkline, countUp, fmtNum } from '../ui/charts.js';
 import { bodyMap, heatLegend } from '../ui/bodymap.js';
 import { segmented } from '../ui/components.js';
 import { activityCard, largeTitle } from './history.js';
-import { button } from '../ui/components.js';
+import { button, term } from '../ui/components.js';
 import { exTile } from './library.js';
 
 const ACCENT = '#FF5A1F';
@@ -52,7 +52,7 @@ function heroStats(s) {
   return h('div', { class: 'b-herostats' },
     h('div', { class: 'b-herostats-top' },
       h('div', {},
-        h('p', { class: 'b-kicker' }, showLast ? 'Обсяг минулого тижня' : 'Обсяг цього тижня'),
+        h('p', { class: 'b-kicker' }, term('Обсяг', 'volume'), showLast ? ' минулого тижня' : ' цього тижня'),
         h('p', { class: 'b-bignum' }, big, h('span', { class: 'b-bignum-u' }, volParts(heroVol)[1])),
         // Honest comparison: same point of last week. A drop mid-week isn't a verdict, so show the reference instead.
         prev > 0 && !showLast && h('div', { class: 'b-delta-wrap' },

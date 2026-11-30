@@ -66,6 +66,7 @@ export function checkinView() {
   const energyField = h('section', { class: 'ci-card card' + (ci.error ? ' has-error' : ''), 'aria-labelledby': 'energy-label' },
     h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic c-energy' }, icon('bolt', 18)), h('h2', { class: 'ci-q', id: 'energy-label' }, 'Скільки сил сьогодні?')),
     h('div', { class: 'energy', role: 'radiogroup', 'aria-labelledby': 'energy-label', 'aria-describedby': 'energy-error' }, ebtns),
+    h('p', { class: 'energy-ends', 'aria-hidden': 'true' }, h('span', {}, '1 — без сил'), h('span', {}, '5 — повний бак')),
     energyLabel, energyNote, err);
 
   // --- where ---
@@ -120,7 +121,7 @@ export function checkinView() {
     h('div', { class: 'page ci-page' },
       where,
       h('section', { class: 'ci-card card', 'aria-labelledby': 'sleep-label' },
-        h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic c-sleep' }, icon('moon', 18)), h('h2', { class: 'ci-q', id: 'sleep-label' }, 'Скільки годин сну?')),
+        h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic c-sleep' }, icon('moon', 18)), h('h2', { class: 'ci-q', id: 'sleep-label' }, 'Скільки спав(ла)?')),
         h('div', { class: 'ci-readout' }, big, unit),
         range, ticks, sleepNote),
       energyField,

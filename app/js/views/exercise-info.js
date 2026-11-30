@@ -13,7 +13,7 @@ import { bodyMap, heatLegend, viewFor } from '../ui/bodymap.js';
 import { exImages } from '../data/ex-images.js';
 import { openSheet, equipLine, availableSet } from './library.js';
 
-import { toast, sheetHead, segmented, playerPoster } from '../ui/components.js';
+import { term, toast, sheetHead, segmented, playerPoster } from '../ui/components.js';
 import { heroBar, wireHero } from './history.js';
 
 export function videoPlayer(e) {
@@ -93,7 +93,7 @@ function historyBlock(s, e) {
     chartBox,
     h('div', { class: 'b-ehist-facts' },
       pr && !bw && h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, 'Рекорд'), h('span', { class: 'b-fact-v num' }, `${fmtKg(pr.weight.w)} кг × ${pr.weight.r}`)),
-      pr?.e1rm && !bw && h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, '1ПМ ≈'), h('span', { class: 'b-fact-v num' }, `${fmtKg(Math.round(pr.e1rm.value))} кг`)),
+      pr?.e1rm && !bw && h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, term('1ПМ', 'e1rm'), ' ≈'), h('span', { class: 'b-fact-v num' }, `${fmtKg(Math.round(pr.e1rm.value))} кг`)),
       h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, 'Тренувань'), h('span', { class: 'b-fact-v num' }, String(series.length)))),
     h('div', { class: 'b-lastsets' },
       h('p', { class: 'b-lastsets-h' }, `Останній раз, ${fmtDate(last.x.toISOString())}`),

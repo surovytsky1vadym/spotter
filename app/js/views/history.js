@@ -12,7 +12,7 @@ import { recordStats, newPRs } from '../domain/progress.js';
 import { secondaryOf } from '../domain/recovery.js';
 import { bodyMap } from '../ui/bodymap.js';
 import { countUp } from '../ui/charts.js';
-import { navHeader, tabHeader, wireHeader, sheet, sheetHead, button, toast, confirmSheet } from '../ui/components.js';
+import { navHeader, tabHeader, wireHeader, sheet, sheetHead, button, toast, confirmSheet, term } from '../ui/components.js';
 import { load as loadState, save } from '../core/state.js';
 import { refresh } from '../core/router.js';
 import { track } from '../core/events.js';
@@ -131,8 +131,8 @@ export function historyDetailView(wid) {
   const volEl = h('span', { class: 'num' });
   const stats = h('div', { class: 'b-grid4' },
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Час'), h('span', { class: 'b-tile-value' }, countUp(h('span', { class: 'num' }), st.minutes, { format: n => String(Math.round(n)) }), h('small', {}, 'хв'))),
-    h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Обсяг'), h('span', { class: 'b-tile-value' },
-      countUp(volEl, st.volume, { format: n => volParts(n)[0] }), h('small', {}, volParts(st.volume)[1]))),
+    h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, term('Обсяг', 'volume')), h('span', { class: 'b-tile-value' },
+      countUp(volEl, st.volume, { format: n => (st.volume >= 10000 ? fmtKg(Math.round(n / 100) / 10) : volParts(n)[0]) }), h('small', {}, volParts(st.volume)[1]))),
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Підходи'), h('span', { class: 'b-tile-value' }, h('span', { class: 'num' }, String(st.sets)), h("small", {}, st.planned ? `/${st.planned}` : ""))),
     h('div', { class: 'b-tile' + (prs.length ? ' b-tile-hot' : '') }, h('span', { class: 'b-tile-label' }, 'Рекорди'), h('span', { class: 'b-tile-value' }, h('span', { class: 'num' }, String(prs.length)), prs.length ? icon('trophy', 18) : null)));
 
