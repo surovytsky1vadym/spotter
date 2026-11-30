@@ -2,7 +2,7 @@
 
 > **FILTERED RUN - partial results, not the full report.**
 
-Date: 2026-11-29  
+Date: 2026-11-30  
 Script: `node tests/acceptance.mjs` (Playwright 1.49.1, WebKit)  
 Spec: Team6_A4.pdf, Step 3 — all 22 Given/When/Then criteria. Verdict = run on `devices['iPhone 15']`, light. Layout smoke = every test re-run at iPhone SE size (375×667) in light and dark; asserts `document.documentElement.scrollWidth <= innerWidth` on every screen and sheet visited. Each test runs in a fresh browser context.
 
@@ -11,8 +11,9 @@ Spec: Team6_A4.pdf, Step 3 — all 22 Given/When/Then criteria. Verdict = run on
 | S6-HAPPY | **PASS** | — | — | Workout 1 saved with Bench Press 40 kg → check-in for Workout 2 → Bench Press pre-filled with 40 kg |
 | S6-HAPPY-OURS | **PASS** | — | — | Workout 1: Bench Press 40 kg × 4 sets → energy 2/5 for Workout 2 → Bench Press shows 3 sets, still 40 kg |
 | S6-EDGE | **PASS** | — | — | Bench Press marked painful in Workout 1 → check-in for Workout 2 → no Bench Press; another chest exercise instead |
+| S6-NEG | **PASS** | — | — | On reopen the app offers to resume the unsaved Workout 1 ("Тренування триває"); Workout 2 starts after "Скасувати тренування". |
 
-**3/3 PASS** on iPhone 15.
+**4/4 PASS** on iPhone 15.
 
 ## Layout smoke (iPhone SE 375×667)
 
@@ -23,6 +24,7 @@ No horizontal overflow on any visited screen or sheet, light or dark.
 - **S6-HAPPY**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>
 - **S6-HAPPY-OURS**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>
 - **S6-EDGE**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/ex/2, #/ex/3, #/ex/4, #/done/<wid>
+- **S6-NEG**: #/, #/welcome, #/install, #/quiz/1, #/quiz/2, #/quiz/3, #/quiz/4, #/quiz/5, #/quiz/6, #/quiz/7, #/quiz/8, #/building, #/reveal, #/home, #/checkin, #/workout, #/ex/0, #/ex/1, #/workout [sheet: Скасувати тренування?], #/ex/2, #/ex/3, #/ex/4
 
 ## Bugs found
 
@@ -41,3 +43,7 @@ None in this run.
 - **S5-EDGE.** History shows all 5 rows: 4 with sets and 1 tagged "Пропущено" with no sets. The list row says "4 вправи · Пропущено 1".
 - **S6-HAPPY.** Pre-fill is the weight of the **last logged set** of that exercise in the most recent saved workout (`app.js:598`).
 - **S6-NEG (can't be met as designed).** An unsaved Workout 1 is not discarded when the app closes. On reopen, Today offers to resume it ("Тренування триває") and hides "Почати тренування", so Workout 2 can only open after "Скасувати тренування". After that, every THEN condition holds: no pre-filled weights, "Ще немає збережених результатів" shown, and the plan matches the goal/level/location plan.
+
+## Layout lint (tests/layout-lint.mjs; dark, 3 viewports)
+
+No findings on 63 screen x viewport combinations.

@@ -15,6 +15,7 @@
 // 14 tap targets: buttons/links/inputs smaller than 44x44 (the hit box; allowlist TAP_ALLOW below, each with a reason)
 // 15 back/close buttons overlapping text of the screen (a chevron drawn over a title)
 // 16 toast: a shown toast must be a compact pill (height <= 64, inside the gutters) on every screen that can raise one
+// 17 uncaught page errors / console errors while a screen renders or is interacted with (a view that throws can leave the previous one on screen)
 // Usage: node tests/layout-lint.mjs   (needs the app at http://127.0.0.1:8765/; BASE env overrides)
 // Also exported: runLayoutLint(browser, base) -> { fails, lines } for tests/acceptance.mjs.
 import { webkit, devices } from 'playwright';
@@ -217,9 +218,12 @@ export async function runLayoutLint(browser, base, { log = () => {} } = {}) {
     for (const seeded of [true, false]) {
       const ctx = await browser.newContext({ ...vp.dev, colorScheme: 'dark', serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' });
       if (seeded) await ctx.addInitScript(x => { try { if (!localStorage.getItem('spotter.v1')) localStorage.setItem('spotter.v1', JSON.stringify(x)); } catch {} }, buildSeed(new Date()));
-      const page = await ctx.newPage(); const hdr = {};
+      const page = await ctx.newPage(); const hdr = {}; const errs = [];
+      page.on('pageerror', e => errs.push(`page error: ${String(e.message || e).slice(0, 90)}`));
+      page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::|ytimg|youtube/i.test(m.text())) errs.push(`console error: ${m.text().slice(0, 90)}`); });
       const lintHere = async (route, label) => {
         screens++;
+        for (const m of errs.splice(0)) fails.push(`${vp.key} ${label}: ${m}`);
         await page.evaluate(() => { const v = document.querySelector('.view:not(.leaving)'); if (v) v.scrollTop = 0; });
         const res = await page.evaluate(lintInPage, { gutter: GUTTER, cardSel: CARD_SEL, allow: CARD_PADDING_ALLOW.map(a => a[0]), tapAllow: TAP_ALLOW.map(a => a[0]) });
         for (const m of res.out) fails.push(`${vp.key} ${label}: ${m}`);

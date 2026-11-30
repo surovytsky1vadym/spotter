@@ -191,7 +191,7 @@ export function historyDetailView(wid) {
         h('h2', { class: 'b-h2' }, 'Що працювало'),
         h('div', { class: 'b-card b-worked' },
           bodyMap({ heat: recordHeat(rec), view: 'both', size: 190 }),
-          h('div', { class: 'b-worked-list' }, st.muscles.map(m => h('span', { class: 'b-mchip' }, h('i', { class: 'b-dot', 'data-m': m, style: `--fam: var(--c-${DAY_TYPES[rec.dayType]?.color || 'full'})` }), MUSCLE[m] || m))))),
+          h('div', { class: 'b-worked-list' }, st.muscles.map(m => h('span', { class: 'b-mchip' }, (() => { const d = h('i', { class: 'b-dot', 'data-m': m }); d.style.setProperty('--fam', `var(--c-${DAY_TYPES[rec.dayType]?.color || 'full'})`); return d; })(), MUSCLE[m] || m))))),
       h('section', { class: 'b-sec' },
         h('h2', { class: 'b-h2' }, `${rec.exercises.length} ${plural(rec.exercises.length, ['вправа', 'вправи', 'вправ'])}`),
         exList),
