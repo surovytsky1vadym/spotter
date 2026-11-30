@@ -77,3 +77,8 @@ d. **Scale**: the winner (≥ 9.7) becomes the design tokens/components (DESIGN.
   not pasted). The critic confirms the ported element still scores at least as high in its new context.
 
 5. Repeat. At the end: `node tests/visual.mjs --write-pending`, before/after gallery artifact, draft PR, NEXT.md + MORNING.md update.
+
+## Budget + models (owner 2026-12-01 morning)
+- Budget: **two session limits** from now. When the session limit is hit the 2nd time: commit, write status to NEXT.md, stop the loop.
+  (Session-limit hits so far under this budget: 0.)
+- Opus for hard work (critic, art direction, sample/design builders, rollout); Sonnet only for mechanical work (shot sweeps, ledgers).
