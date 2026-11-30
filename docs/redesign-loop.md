@@ -36,8 +36,10 @@ b. **Sample small**: a Sonnet builder renders each direction on the same 3 small
    workout set card, one list/settings screen (plus a logo variant per direction). Standalone pages in docs/loop/samples/<dir>/
    reusing app CSS tokens overridden per direction; shot at iPhone 15 dark DPR 1 (+ light once). The app itself is not changed.
 c. **Rate**: a fresh critic scores every sample (aesthetics + defects, /10), side by side, picks the most beautiful, may
-   suggest a hybrid; result in docs/loop/rN-samples.md. If the best sample < 9, iterate once more on the top 2.
-d. **Scale**: the winner becomes the design tokens/components (DESIGN.md updated), a builder rolls it out app-wide,
+   suggest a hybrid; result in docs/loop/rN-samples.md. **A direction wins only at ≥ 9.7/10 aesthetics (owner rule).**
+   Below that: refine the top 2 (or a hybrid) with the critic's notes, re-sample, re-rate; repeat until one reaches 9.7.
+   Until then the app keeps its current design (defect fixes only).
+d. **Scale**: the winner (≥ 9.7) becomes the design tokens/components (DESIGN.md updated), a builder rolls it out app-wide,
    then the normal loop (shoot → critic → fix) continues on the whole app.
 
 5. Repeat. At the end: `node tests/visual.mjs --write-pending`, before/after gallery artifact, draft PR, NEXT.md + MORNING.md update.
