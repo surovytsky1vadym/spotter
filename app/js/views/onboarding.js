@@ -73,15 +73,24 @@ export function welcomeView() {
 }
 
 export function installView() {
+  // One calm card: the tip, one line of why, the steps folded away. «Продовжити тут» is the primary action.
+  const steps = h('div', { class: 'install-steps', hidden: true }, installSteps());
+  const showBtn = button('Покажи як', { variant: 'secondary', size: 'lg', onClick: () => {
+    steps.hidden = !steps.hidden; showBtn.querySelector('.btn-label').textContent = steps.hidden ? 'Покажи як' : 'Сховати кроки';
+    if (!steps.hidden) steps.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+  } });
   return {
     title: 'Встановлення', chrome: 'back', className: 'view-install',
     node: h('div', {},
-      navHeader({ title: 'На головний екран', back: '#/welcome', }),
-      h('div', { class: 'page' },
-        h('p', { class: 'lead' }, 'Spotter працює як застосунок з головного екрана: дані не зітруться, а тренування відкривається в один дотик.'),
-        installSteps(),   // the same numbered-disc component as Settings > Встановлення (r1 #45)
-        h('div', { class: 'callout' }, icon('info', 20), h('p', {}, 'Якщо пройдеш опитування тут, у Safari, після встановлення доведеться почати знову.')))),
-    footer: button('Продовжити в браузері', { variant: 'secondary', size: 'lg', onClick: () => go('#/quiz/1', { dir: 'push' }) }),
+      navHeader({ title: 'Порада: додай Spotter на головний екран', back: '#/welcome' }),
+      h('div', { class: 'page install-card' },
+        h('span', { class: 'install-tile', 'aria-hidden': 'true' }, brandMark(44)),
+        h('p', { class: 'install-lede' }, 'Так тренування відкривається в один дотик, а твої дані точно не зітруться.'),
+        steps)),
+    footer: h('div', { class: 'install-actions' },
+      button('Продовжити тут', { size: 'lg', onClick: () => go('#/quiz/1', { dir: 'push' }) }),
+      showBtn,
+      h('p', { class: 'install-later' }, 'Можна й пізніше: Профіль → Встановлення')),
   };
 }
 

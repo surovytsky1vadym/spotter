@@ -18,21 +18,21 @@ export const DAY_TYPES = {
 
 // Splits the user chooses from. No default — the choice itself is research data.
 export const SPLITS = [
-  { id: 'fb1',   name: 'Full Body ×1',      days: ['full'],                                       about: 'Одне повне тренування на тиждень. Мінімум, щоб тримати форму.' },
-  { id: 'fb2',   name: 'Full Body ×2',      days: ['full', 'full'],                               about: 'Два тренування на все тіло.' },
-  { id: 'fb3',   name: 'Full Body ×3',      days: ['full', 'full', 'full'],                       about: 'Класика для старту: кожен м’яз тричі на тиждень.' },
-  { id: 'pp',    name: 'Push / Pull',       days: ['push_full', 'pull_full'],                     about: 'Жимові рухи з квадрицепсами, потім тягові із задньою поверхнею.' },
-  { id: 'ul',    name: 'Upper / Lower',     days: ['upper', 'lower'],                             about: 'Один день на верх тіла, один на ноги.' },
-  { id: 'fbul',  name: 'Full Body + Upper / Lower', days: ['full', 'upper', 'lower'],             about: 'Повне тренування, далі окремо верх і низ.' },
-  { id: 'ppl',   name: 'PPL',               days: ['push', 'pull', 'legs'],                       about: 'Push, Pull, Legs: груди й плечі, спина й біцепс, ноги.' },
+  { id: 'fb1',   name: 'Full Body ×1',      days: ['full'],                                       about: 'Одне тренування на тиждень на все тіло. Мінімум, щоб тримати форму.' },
+  { id: 'fb2',   name: 'Full Body ×2',      days: ['full', 'full'],                               about: 'Двічі на тиждень тренуємо все тіло. Просто, і цього вже вистачає, щоб рости.' },
+  { id: 'fb3',   name: 'Full Body ×3',      days: ['full', 'full', 'full'],                       about: 'Усе тіло 3 рази на тиждень — найкраще для старту. Кожен м’яз встигає відпочити між тренуваннями.' },
+  { id: 'pp',    name: 'Push / Pull',       days: ['push_full', 'pull_full'],                     about: 'Один день жимових вправ разом з ногами, інший — тягових.' },
+  { id: 'ul',    name: 'Upper / Lower',     days: ['upper', 'lower'],                             about: 'Один день на верх тіла, інший — на низ.' },
+  { id: 'fbul',  name: 'Full Body + Upper / Lower', days: ['full', 'upper', 'lower'],             about: 'Спочатку все тіло, потім окремо верх і низ.' },
+  { id: 'ppl',   name: 'PPL',               days: ['push', 'pull', 'legs'],                       about: 'Три дні: груди й плечі, спина й біцепс, ноги.' },
   { id: 'arnold',name: 'Arnold',            days: ['chest_back', 'arms_delts', 'legs'],           about: 'Груди зі спиною, плечі з руками, ноги.' },
-  { id: 'ul2',   name: 'Upper / Lower ×2',  days: ['upper', 'lower', 'upper', 'lower'],           about: 'Кожна половина тіла двічі на тиждень.' },
-  { id: 'pp2',   name: 'Push / Pull ×2',    days: ['push_full', 'pull_full', 'push_full', 'pull_full'], about: 'Жим і тяга двічі на тиждень.' },
+  { id: 'ul2',   name: 'Upper / Lower ×2',  days: ['upper', 'lower', 'upper', 'lower'],           about: 'Верх і низ тіла, кожен по два рази на тиждень.' },
+  { id: 'pp2',   name: 'Push / Pull ×2',    days: ['push_full', 'pull_full', 'push_full', 'pull_full'], about: 'Жимові й тягові дні, кожен по два рази на тиждень.' },
   { id: 'ulull', name: 'Upper / Lower ×2 + Legs', days: ['upper', 'lower', 'upper', 'lower', 'legs'], about: 'Верх і низ двічі, плюс окремий день ніг.' },
-  { id: 'ulppl', name: 'ULPPL', label: 'Верх / Низ + PPL',             days: ['upper', 'lower', 'push', 'pull', 'legs'],     about: 'Два гібридні дні, потім три цільові.' },
-  { id: 'bro',   name: 'Bro Split',         days: ['chest', 'back', 'delts', 'arms', 'legs'],     about: 'По одній групі м’язів на день.' },
-  { id: 'ppl2',  name: 'PPL ×2',            days: ['push', 'pull', 'legs', 'push', 'pull', 'legs'], about: 'Кожен м’яз двічі на тиждень.' },
-  { id: 'arnold2', name: 'Arnold ×2',       days: ['chest_back', 'arms_delts', 'legs', 'chest_back', 'arms_delts', 'legs'], about: 'Цикл Arnold двічі на тиждень.' },
+  { id: 'ulppl', name: 'ULPPL', label: 'Верх / Низ + PPL',             days: ['upper', 'lower', 'push', 'pull', 'legs'],     about: 'П’ять днів: верх, низ, потім груди з плечима, спина й ноги.' },
+  { id: 'bro',   name: 'Bro Split',         days: ['chest', 'back', 'delts', 'arms', 'legs'],     about: 'Кожен день — одна група м’язів: груди, спина, плечі, руки, ноги.' },
+  { id: 'ppl2',  name: 'PPL ×2',            days: ['push', 'pull', 'legs', 'push', 'pull', 'legs'], about: 'Три різні дні, які повторюються двічі: кожен м’яз працює двічі на тиждень.' },
+  { id: 'arnold2', name: 'Arnold ×2',       days: ['chest_back', 'arms_delts', 'legs', 'chest_back', 'arms_delts', 'legs'], about: 'Цикл «груди зі спиною, плечі з руками, ноги» двічі на тиждень.' },
 ];
 
 // Readable split name for chips and headers (falls back to the code name).
@@ -42,3 +42,24 @@ export const splitById = id => SPLITS.find(s => s.id === id) || null;
 
 // A split "fits" when one pass of its days matches the days the user trains per week.
 export const splitFits = (split, userDays) => !!split && split.days.length === userDays;
+
+// Quiz split step: one preselected recommendation plus two good alternatives for the chosen days; everything else is "other".
+// Beginners and returning lifters start with whole-body or simple halves; experienced lifters get the classic splits.
+const REC = {
+  1: { novice: ['fb1'] },
+  2: { novice: ['fb2', 'ul', 'pp'], expert: ['ul', 'fb2', 'pp'] },
+  3: { novice: ['fb3', 'ppl', 'fbul'], expert: ['ppl', 'fb3', 'fbul'] },
+  4: { novice: ['ul2', 'pp2'], expert: ['ul2', 'pp2'] },
+  5: { novice: ['ulppl', 'ulull', 'bro'], expert: ['ulppl', 'bro', 'ulull'] },
+  6: { novice: ['ppl2', 'arnold2'], expert: ['ppl2', 'arnold2'] },
+};
+// → { rec: split, alt: [split, ...] (up to 2), rest: [split, ...] (all remaining) }
+export function splitChoices(days, level) {
+  const row = REC[days] || {};
+  const ids = (level === 'advanced' || level === 'intermediate' ? row.expert : row.novice) || row.novice || [];
+  const fit = ids.map(splitById).filter(Boolean);
+  const rec = fit[0] || SPLITS.find(sp => splitFits(sp, days)) || SPLITS[2];
+  const alt = fit.slice(1, 3);
+  const used = new Set([rec, ...alt].map(sp => sp.id));
+  return { rec, alt, rest: SPLITS.filter(sp => !used.has(sp.id)) };
+}
