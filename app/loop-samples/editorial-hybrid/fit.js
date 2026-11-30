@@ -1,0 +1,1 @@
+document.fonts.ready.then(()=>{document.querySelectorAll('.h1').forEach(h=>{let s=parseFloat(getComputedStyle(h).fontSize);while((h.scrollWidth>358||h.getBoundingClientRect().width>358)&&s>40){s-=1;h.style.fontSize=s+'px'}})});
