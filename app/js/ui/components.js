@@ -26,16 +26,19 @@ export const tag = (text, cls = '') => h('span', { class: `tag ${cls}`.trim() },
 
 // ---------- toast (Dynamic-Island-like pill at the top) ----------
 let toastTimer;
-export function toast(text, { tone = 'default', ic, ms = 2600 } = {}) {
+export function toast(text, { tone = 'default', ic, ms = 2600, action } = {}) {
   const el = document.getElementById('toast');
   if (!el) return;
-  el.replaceChildren(ic || tone !== 'default' ? icon(ic || (tone === 'error' ? 'info' : 'check'), 18) : '', h('span', {}, text));
+  // action: { label, onClick } adds a text button (undo); the toast then waits a bit longer and takes taps.
+  const act = action && h('button', { type: 'button', class: 'toast-action', onclick: () => { clearTimeout(toastTimer); el.classList.remove('show'); action.onClick(); } }, action.label);
+  el.replaceChildren(ic || tone !== 'default' ? icon(ic || (tone === 'error' ? 'info' : 'check'), 18) : '', h('span', { class: 'toast-text' }, text), act || '');
   el.dataset.tone = tone;
+  el.classList.toggle('has-action', !!act);
   el.classList.remove('show');
   void el.offsetWidth;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  toastTimer = setTimeout(() => el.classList.remove('show'), act ? Math.max(ms, 5000) : ms);
 }
 export const hideToast = () => document.getElementById('toast')?.classList.remove('show');
 

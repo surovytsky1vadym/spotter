@@ -40,11 +40,14 @@ export function suggestWeight({ ex, last, plannedReps, energy }) {
   return { kg: last.w, kind: 'hold', from: last.w };
 }
 
-// F2. Conservative first-ever weight: bar 20 kg, dumbbells 6 kg (6–8 range), bodyweight/other: none.
+// F2. Conservative first-ever weight: bar 20 kg, dumbbells 6 kg (6–8 range), machines/cables: a light hint
+// of 2–3 stack plates (~15 kg, kind 'hint'), bodyweight: none.
+export const MACHINE_HINT_KG = 15;
 export function startWeight(ex) {
   if (!ex || ex.bw) return null;
   if (ex.equip === 'barbell') return { kg: 20, kind: 'start' };
   if (ex.equip === 'dumbbell') return { kg: 6, kind: 'start' };
+  if (ex.equip === 'machine' || ex.equip === 'cable') return { kg: MACHINE_HINT_KG, kind: 'hint' };
   return null;
 }
 

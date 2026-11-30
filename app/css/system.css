@@ -250,7 +250,8 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 .ex-li:not(:has(.ex-change)) > .ex-row { grid-column: 1 / -1; padding-right: 92px; }
 
 /* toast: always a compact pill (r2 #1) */
-.toast { height: auto; max-height: 64px; width: max-content; max-width: calc(100% - 32px); }
+.toast:not(.has-action) { height: auto; max-height: 64px; }
+.toast { width: max-content; max-width: calc(100% - 32px); }
 /* a horizontal chip scroller clips its children's hit-area extension: give it the room */
 .b-filterrow, .hscroll { padding-block: 6px; margin-block: -6px; }
 .seg-sm .seg-btn::after, .seg-btn.sm::after { inset: -8px 0; }

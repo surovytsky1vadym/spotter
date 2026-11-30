@@ -278,3 +278,9 @@ button.avatar:active { transform: scale(.92); }
 .toggle[aria-pressed="true"] .toggle-track { background: var(--danger); }
 .toggle[aria-pressed="true"] .toggle-track::after { transform: translateX(20px); }
 .toggle[aria-pressed="true"] { color: var(--text); }
+
+/* Batch 9: toast with an undo action */
+.toast.has-action { pointer-events: auto; max-height: none; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; }
+.toast-text { min-width: 0; }
+.toast-action { flex: none; height: 36px; padding: 0 14px; border-radius: var(--r-pill); background: rgba(255,255,255,.12); color: #F5F5F4; font-size: var(--fs-15); font-weight: 700; }
+.toast-action:active { transform: scale(.95); }
