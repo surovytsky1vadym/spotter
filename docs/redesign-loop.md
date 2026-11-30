@@ -78,7 +78,9 @@ d. **Scale**: the winner (≥ 9.7) becomes the design tokens/components (DESIGN.
 
 5. Repeat. At the end: `node tests/visual.mjs --write-pending`, before/after gallery artifact, draft PR, NEXT.md + MORNING.md update.
 
-## Budget + models (owner 2026-12-01 morning)
-- Budget: **two session limits** from now. When the session limit is hit the 2nd time: commit, write status to NEXT.md, stop the loop.
-  (Session-limit hits so far under this budget: 0.)
-- Opus for hard work (critic, art direction, sample/design builders, rollout); Sonnet only for mechanical work (shot sweeps, ledgers).
+## Budget + models (owner 2026-12-01 morning, corrected)
+- Budget: **one session limit**. Opus for hard work until ~50% of it, then a **checkpoint**: measure what is done
+  (rounds, scores before/after, what each Opus agent built and how well), write it to docs/loop/checkpoint.md, then
+  switch builders/critics to cheaper models (Sonnet; Haiku for mechanical sweeps) for the remaining ~50%.
+- Usage % is not visible to the orchestrator: checkpoint when the owner says /usage ≈ 50%, or, failing that, after the
+  plates r3b build + its rating (estimated ≈ 50%). At the session limit: commit, status to NEXT.md, stop.
