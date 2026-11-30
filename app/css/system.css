@@ -150,3 +150,66 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 .hero { box-shadow: var(--shadow-2); }
 /* compact tab header: one solid bar + hairline, no soft fade that let the next section title ghost through */
 .tab-compact::before { inset: 0; background: var(--bar-bg); -webkit-mask-image: none; mask-image: none; box-shadow: 0 .5px 0 var(--line-2); }
+
+/* ---- chart tooltip: same surface as the rest of the dark UI, above the point ---- */
+.ch-tip { background: var(--surface-3); color: var(--text); box-shadow: var(--shadow-pop); }
+.ch-tip span { opacity: .75; }
+
+/* ---- back screens: 44px nav row, then the large title 4px below (it was tucked 20px up under the chevron) ---- */
+.nav-bar.is-large + .large-title { margin-top: 4px; }
+
+/* ---- photo choices (settings location = quiz location): same type, selection drawn as an inset outline so the card never grows ---- */
+.b-loc-card { height: 112px; }
+.b-loc-name { font-family: var(--font-ui); font-style: normal; text-transform: none; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.b-loc-card.on { background: var(--surface-3); box-shadow: none; outline: 2px solid var(--accent); outline-offset: -2px; }
+.choice-photo[aria-checked="true"] { box-shadow: none; outline: 2px solid var(--accent); outline-offset: -2px; }
+.b-restore { width: 36px; height: 36px; flex: none; }
+
+/* ---- plan editor: both steppers share one row (the card was ~186px tall for two numbers) ---- */
+.pe-steps { flex-direction: row; justify-content: space-between; gap: var(--s3); }
+.pe-step { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; min-height: 0; font-size: var(--fs-13); }
+.pe-step-b { width: 40px; height: 40px; }
+.pe-step-v { min-width: 36px; }
+.pe-card { gap: var(--s2); }
+
+/* ---- history: four identical stat tiles, left-aligned muscle chips ---- */
+.b-tile-hot { background: var(--surface); }
+.b-worked-list { justify-content: flex-start; }
+
+/* ---- check-in: the default sleep value reads as a value, not as disabled ---- */
+.ci-big.ghost { color: var(--text); opacity: .72; }
+.ci-range.untouched::-webkit-slider-thumb { background: #fff; }
+/* hero photo ends in a soft edge, not a hard line */
+.ci-hero .cover { -webkit-mask-image: linear-gradient(#000 calc(100% - 48px), transparent); mask-image: linear-gradient(#000 calc(100% - 48px), transparent); }
+
+/* ---- plates sheet: a bumper plate in side view (height by weight, IWF colour, rim highlight), not a dot ---- */
+.plate-dot { width: 12px; height: var(--ph, 24px); border-radius: 3px; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.25), inset 3px 0 0 rgba(255,255,255,.28); }
+.plate-dot.p25 { --ph: 36px; } .plate-dot.p20 { --ph: 34px; } .plate-dot.p15 { --ph: 30px; } .plate-dot.p10 { --ph: 26px; }
+.plate-dot.p5 { --ph: 22px; } .plate-dot.p2 { --ph: 18px; } .plate-dot.p1 { --ph: 16px; }
+.plate-row { min-height: 48px; }
+
+/* ---- third-party stills: desaturated so their blue floors / green walls never break the palette ---- */
+.yt-thumb img, .vp-media img, .b-thumb img, .b-video-poster > img, .b-video-blur img { filter: grayscale(1) contrast(1.1); }
+
+/* ---- tab bar: all four tabs carry a label (HIG: all or none); the active one is told apart by colour, not by moving ---- */
+.tab-label, .tab.active .tab-label { opacity: 1; font-size: 10px; font-weight: 600; }
+.tab-ic { top: 6px; }
+.tab.active .tab-ic, .tab.active:active .tab-ic { transform: none; }
+.tab.active:active .tab-ic { transform: scale(.88); }
+@media (prefers-reduced-motion: reduce) { .tab-label, .tab.active .tab-label { opacity: 1; } }
+
+/* ---- light mode: the poster/hero wash is a 6% ember on neutral, not a pink that reads as an error ---- */
+:root:not(.is-dark) .b-video-poster { background: radial-gradient(80% 60% at 50% 38%, rgba(255,90,31,.06), transparent 78%), var(--surface-2); }
+
+/* ---- «Мій зал»: 54 machines as a grouped list (52px rows, trailing check), not 120px tiles with one repeated glyph ---- */
+.gym-wrap .equip-grid { grid-template-columns: 1fr; grid-auto-rows: auto; gap: 0; background: var(--surface); border-radius: var(--r-card); overflow: hidden; box-shadow: var(--shadow-1); }
+.gym-card { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s3); min-height: 52px; padding: 8px; border-radius: 0; background: transparent; box-shadow: none; position: relative; }
+.gym-card + .gym-card:not([hidden]) { box-shadow: inset 0 .5px 0 var(--line); }
+.gym-card[aria-checked="true"], .gym-card[aria-checked="false"] { background: transparent; box-shadow: none; opacity: 1; }
+.gym-card + .gym-card[aria-checked] { box-shadow: inset 0 .5px 0 var(--line); }
+.gym-card .equip-ic { display: none; }
+.gym-card .equip-txt { flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--s3); padding: 0 40px 0 var(--s2); }
+.gym-card .equip-hint { white-space: nowrap; flex: none; }
+.gym-card .choice-mark { top: 50%; margin-top: -11px; right: var(--s4); }
+.gym-label { padding-right: 0; }
+.gym-wrap .gym-sec .b-sec-head, .gym-wrap .gym-sec > .b-h2 { padding: 0; }
