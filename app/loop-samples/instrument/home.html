@@ -1,0 +1,38 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=390,initial-scale=1"><title>Instrument · Home</title><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&family=JetBrains+Mono:wght@500;700&subset=cyrillic&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"><style>
+.top{height:36px;padding:0 16px;display:flex;justify-content:space-between;align-items:center}
+.top b{font:800 15px var(--ui);letter-spacing:-.02em;text-transform:uppercase;display:flex;align-items:center;gap:8px}.top b i{width:14px;height:14px;background:var(--volt);display:inline-block;border-radius:3px}
+.panel{margin:16px 16px 0;border:1px solid var(--line);border-radius:8px;background:var(--surface);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px;overflow:hidden}
+.ph{padding:16px;display:flex;justify-content:space-between}
+.pt{display:grid;grid-template-columns:1fr 168px;gap:0;padding:0 16px;align-items:end}
+h1{font:800 64px/.9 var(--ui);letter-spacing:-.04em;text-transform:uppercase}
+h1 small{display:block;margin-top:12px;font:500 11px var(--mono);letter-spacing:.06em;color:var(--text-2)}
+.img{width:168px;height:126px;border:1px solid var(--line);border-radius:4px;overflow:hidden}.img picture{display:block;width:100%;height:100%}.img img{display:block;width:100%;height:100%;object-fit:cover}
+.dr{display:flex;gap:0;margin:16px 16px 0;border-top:1px solid var(--line);font:500 15px var(--mono);font-variant-numeric:tabular-nums}
+.dr div{flex:1;padding:12px 0 0}.dr div+div{padding-left:12px;border-left:1px solid var(--line)}.dr span{color:var(--text-3);font-size:11px;display:block;margin-bottom:4px;letter-spacing:.06em}
+.go{margin:16px;height:56px;border-radius:8px;background:var(--volt);color:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 20px;font:800 15px var(--ui);letter-spacing:.02em;text-transform:uppercase}
+.wk{margin:16px 16px 0;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--surface)}
+.wk .h{display:flex;justify-content:space-between;margin-bottom:12px}
+.cells{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.c{text-align:center;font:500 11px var(--mono);color:var(--text-3)}
+.c i{display:block;height:40px;margin-top:6px;border-radius:4px;border:1px solid var(--line)}
+.c.done{color:var(--text)}.c.done i{background:var(--text);border-color:var(--text)}
+.c.today{color:var(--volt-t)}.c.today i{border:2px solid var(--volt-t);background:color-mix(in srgb,var(--volt) 25%,transparent)}
+.c.plan i{border-color:var(--text-3)}.last{margin:16px 16px 0;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.last div{display:flex;justify-content:space-between;align-items:center;height:48px;padding:0 16px;font:500 13px var(--mono)}.last div+div{border-top:1px solid var(--line)}.last b{font:800 15px var(--ui);text-transform:uppercase;letter-spacing:-.01em}.last span{color:var(--text-2)}
+.met{margin-top:16px;display:flex;justify-content:space-between;align-items:center;font:500 13px var(--mono)}.met .bar{letter-spacing:1px;color:var(--volt-t);font-size:15px}.met .bar s{text-decoration:none;color:var(--text-3)}
+</style></head><body>
+<div class="sb"><span>09:41</span><span>●●● ▮</span></div>
+<div class="top"><b><i></i>Spotter</b><span class="m11">B · 02/03</span></div>
+<div class="panel">
+ <div class="ph m11"><span>СЕСІЯ 03/03 · PPL</span><span>ПТ 04.12</span></div>
+ <div class="pt"><h1>Leg<br>Day<small>НАСТУПНЕ ТРЕНУВАННЯ</small></h1><div class="img"><picture><source srcset="dither-light.png" media="(prefers-color-scheme:light)"><img src="dither-dark.png" alt=""></picture></div></div>
+ <div class="dr"><div><span>ВПРАВИ</span>05</div><div><span>ХВ</span>~50</div><div><span>ПІДХОДИ</span>20</div></div>
+ <a class="go">Почати <span class="mono">→</span></a>
+</div>
+<div class="wk"><div class="h m11"><span>Цей тиждень</span><span>КАЛЕНДАР ›</span></div>
+ <div class="cells"><div class="c done">ПН<i></i></div><div class="c plan">ВТ<i class="hatch"></i></div><div class="c done">СР<i></i></div><div class="c plan">ЧТ<i class="hatch"></i></div><div class="c today">ПТ<i></i></div><div class="c plan">СБ<i class="hatch"></i></div><div class="c plan">НД<i class="hatch"></i></div></div>
+ <div class="met"><span style="color:var(--text-2)">ПІДХОДИ 34/54</span><span class="bar">▮▮▮▮▮▮▯▯▯▯</span></div>
+</div>
+<div class="last"><div><b>Pull Day</b><span>СР 02.12 · 11,8 Т</span></div><div><b>Push Day</b><span>ПН 30.11 · 12,6 Т</span></div></div>
+<nav class="tab"><div class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>Дім</div><div><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Прогрес</div><div><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg>Вправи</div><div><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Профіль</div></nav>
+</body></html>
