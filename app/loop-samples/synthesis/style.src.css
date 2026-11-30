@@ -3,7 +3,7 @@
 --bg:#0F0F10;--surface:#18181A;--surface-2:#222225;
 --line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.22);
 --text:#F2F1EE;--text-2:#A8A7A3;--text-3:#878682;
---rubber:#3A3A3F;--rub-edge:rgba(255,255,255,.16);--plate-s:#F2F1EE;--wall:#55555B;
+--rubber:#3A3A3F;--rub-edge:rgba(255,255,255,.16);--plate-s:#F2F1EE;--wall:#55555B;--wplate:#8C8F94;--sheet:var(--card);
 --steel:#8C8F94;--steel-hi:#C9CBCF;
 --ring:#3A3A3F;--ring-edge:rgba(255,255,255,.16);--rim-ink:rgba(255,255,255,.22);--hub:#151517;--hub-rim:rgba(255,255,255,.10);
 --accent:#D63B2D;--accent-edge:#9E2A1F;--accent-ink:#FFFFFF;--accent-t:#FF6B5C;
@@ -15,7 +15,7 @@ color-scheme:dark}
 --bg:#F2F1EE;--surface:#FFFFFF;--surface-2:#E7E6E2;
 --line:rgba(20,20,22,.10);--line-2:rgba(20,20,22,.28);
 --text:#141416;--text-2:#55555A;--text-3:#6A6A70;
---rubber:#2C2C2F;--rub-edge:rgba(255,255,255,.10);--plate-s:rgba(44,44,47,.72);--wall:rgba(44,44,47,.72);
+--rubber:#2C2C2F;--rub-edge:rgba(255,255,255,.10);--plate-s:rgba(44,44,47,.72);--wall:rgba(44,44,47,.72);--wplate:#2C2C2F;--sheet:0 -1px 0 var(--line),0 -8px 24px rgba(0,0,0,.05);
 --steel:#7D8085;--steel-hi:#A9ACB1;
 --ring:#E7E6E2;--ring-edge:rgba(20,20,22,.28);--rim-ink:#55555A;--hub:#FFFFFF;--hub-rim:#2C2C2F;
 --accent-t:#B32A1D;
@@ -37,7 +37,7 @@ svg.g{display:block;overflow:visible;flex:none}
 .hd.r{font-weight:500}
 .meta{font:400 15px/20px 'Golos Text';color:var(--text-2)}
 .wm{font:italic 800 22px/24px 'Playfair Display',Georgia,serif;letter-spacing:-.01em;display:flex;align-items:baseline}
-.wm i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin-left:2px}
+.wm i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--text);margin-left:2px}
 .date{font:400 13px/18px 'Golos Text';color:var(--text-2);margin-top:2px}
 .av{position:absolute;right:10px;top:56px;width:44px;height:44px;display:grid;place-items:center}
 .av i{width:32px;height:32px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font:600 13px 'Golos Text';font-style:normal;color:var(--text)}
@@ -47,10 +47,17 @@ svg.g{display:block;overflow:visible;flex:none}
 .stat small{font:600 17px 'Golos Text';margin-left:6px;color:var(--text-2)}
 .row2{display:flex;justify-content:space-between;align-items:baseline}
 /* CTA: flat red, key edge, no glow */
-.cta{position:absolute;left:16px;right:16px;height:56px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font:600 17px/1 'Golos Text';display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 0 var(--accent-edge);overflow:hidden}
+.cta{position:absolute;left:16px;right:16px;height:56px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font:600 17px/1 'Golos Text';display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:none;overflow:hidden}
 .cta.big{height:64px}
-.cta.ok:before,.cta.ok:after{content:"";position:absolute;top:0;bottom:0;width:20px;background:repeating-linear-gradient(45deg,rgba(0,0,0,.06) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,rgba(0,0,0,.06) 0 1px,transparent 1px 4px)}
-.cta.ok:before{left:6px}.cta.ok:after{right:6px}
+.cta:active{transform:scale(.97);background:#B8301F}
+.bleed{position:absolute;left:-24px;width:441px;display:flex;justify-content:center;align-items:center}
+.hero{display:flex;align-items:flex-end;gap:12px;height:66px}
+.hero>b{font-weight:700;font-size:72px;line-height:66px;letter-spacing:-.02em;white-space:nowrap}
+.hero>b small{font-size:.62em;letter-spacing:0;margin-left:1px}
+.hc{display:flex;flex-direction:column;gap:2px;padding-bottom:6px}
+.hc b{font:600 17px/20px 'Golos Text';color:var(--text-2)}
+.hc span{font:500 15px/18px 'Golos Text';color:var(--text-2);white-space:nowrap}
+.pers{font-weight:500}
 .cta.alt{background:var(--surface-2);color:var(--text);box-shadow:var(--key)}
 /* tab bar: the only glass */
 .tabbar{position:absolute;left:0;right:0;bottom:0;height:84px;padding:6px 8px 0;display:flex;background:var(--tab);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);border-top:1px solid var(--line);z-index:9}
@@ -63,7 +70,7 @@ svg.g{display:block;overflow:visible;flex:none}
 .col{width:44px;display:flex;flex-direction:column;align-items:center;gap:4px;font:500 12px/16px 'Golos Text';color:var(--text-2)}
 .col .m{width:28px;height:28px;display:grid;place-items:center}
 .col.done{color:var(--text)}
-.col.today{color:var(--text);font-weight:700}
+.col.today{color:var(--text);font-weight:600}
 .col.today .ring{width:28px;height:28px;border-radius:50%;border:2px solid var(--text)}
 .col .hl{width:10px;height:1px;background:var(--line-2)}
 .lr{display:flex;align-items:center;height:48px;border-top:1px solid var(--line)}
@@ -75,8 +82,8 @@ svg.g{display:block;overflow:visible;flex:none}
 .wh .x{width:44px;height:44px;display:grid;place-items:center;margin-left:3px;color:var(--text)}
 .wh .c{display:flex;flex-direction:column;align-items:center;gap:6px;font:600 15px/18px 'Golos Text'}
 .wh .seg{display:flex;gap:4px}
-.wh .seg i{display:block;width:26px;height:3px;border-radius:2px;background:var(--line-2);overflow:hidden}
-.wh .seg b{display:block;height:100%;background:var(--text)}
+.wh .seg i{display:block;width:24px;height:3px;border-radius:2px;background:var(--line-2)}
+.wh .seg i.d{background:var(--text-2)}.wh .seg i.c{background:var(--text)}
 .wh .tm{text-align:right;padding-right:16px;font:600 15px/18px 'Science Gothic';font-variation-settings:'wdth' 120}
 /* set: zone 1 */
 .cap{font:400 13px/16px 'Golos Text';color:var(--text-2);text-align:center}
@@ -89,7 +96,7 @@ svg.g{display:block;overflow:visible;flex:none}
 .keys{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .keys a{height:44px;border-radius:14px;background:var(--surface-2);box-shadow:var(--key);display:grid;place-items:center;font:600 17px 'Golos Text';font-variant-numeric:tabular-nums}
 /* set: zone 2, the sheet */
-.sheet{position:absolute;left:0;right:0;top:412px;bottom:0;display:flex;flex-direction:column;padding-bottom:40px!important;background:var(--surface);border-radius:22px 22px 0 0;padding:8px 16px 0;box-shadow:var(--card)}
+.sheet{position:absolute;left:0;right:0;top:412px;bottom:0;display:flex;flex-direction:column;padding-bottom:40px!important;background:var(--surface);border-radius:22px 22px 0 0;padding:8px 16px 0;box-shadow:var(--sheet)}
 .rows{position:relative;margin-bottom:8px}
 .sr{position:relative;height:48px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
 .sr:last-child{border-bottom:0}
@@ -100,13 +107,14 @@ svg.g{display:block;overflow:visible;flex:none}
 .sr.live .n{font:700 17px/20px 'Golos Text';color:var(--text)}
 .sr.live .v{font-weight:700;color:var(--text)}
 .sr.live .rt{color:var(--text)}
-.sr.live:before{content:"";position:absolute;left:-10px;top:12px;width:3px;height:24px;border-radius:2px;background:var(--accent)}
+.sr.live:before{content:"";position:absolute;left:-10px;top:12px;width:3px;height:24px;border-radius:2px;background:var(--text)}
 .sr.pend .n,.sr.pend .v{color:var(--text-3);font-weight:400}
 .sr.pend .n{font-size:17px}
 .last{height:16px;margin-top:auto;padding-top:0;font:400 13px/16px 'Golos Text';color:var(--text-2);text-align:center}
 .sheet .cta{position:relative;left:auto;right:auto;margin-top:12px}
-.tx{height:44px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;font:500 15px 'Golos Text';color:var(--text-2)}
-.tx a{height:44px;min-width:44px;display:flex;align-items:center}
+.tx{height:44px;margin-top:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tx a{height:44px;border-radius:14px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;gap:6px;font:500 13px 'Golos Text';color:var(--text)}
+.tx a svg{color:var(--text-2)}
 /* rest */
 .dial{position:absolute;left:36.5px;top:116px;overflow:visible}
 .clock{position:absolute;left:36.5px;top:116px;width:320px;height:320px;padding:0 40px;display:flex;align-items:center;justify-content:center;font:300 112px/1 'Science Gothic';font-variation-settings:'wdth' 80;letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
@@ -115,18 +123,22 @@ svg.g{display:block;overflow:visible;flex:none}
 .seg3 a+a:before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:1px;background:var(--line-2)}
 .feel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:44px}
 .feel a{height:44px;border-radius:999px;display:grid;place-items:center;font:500 15px 'Golos Text';color:var(--text);box-shadow:inset 0 0 0 1px var(--line-2)}
-.feel a.on{background:var(--text);color:var(--bg);font-weight:600;box-shadow:none}
+.feel a.on{background:var(--surface-2);color:var(--text);font-weight:600;box-shadow:inset 0 0 0 1.5px var(--text)}
+.rb{position:absolute;width:48px;height:48px;border-radius:50%;background:var(--surface-2);box-shadow:var(--key);display:grid;place-items:center;font:600 15px 'Golos Text';font-variant-numeric:tabular-nums}
+.skip{display:inline-flex;align-items:center;height:44px;padding:0 12px;font:500 15px 'Golos Text';color:var(--text)}
 .next{height:48px;display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .next b{display:block;font:600 17px/22px 'Golos Text'}
 .next small{display:block;font:400 13px/16px 'Golos Text';color:var(--text-2)}
 .cta.alt{height:56px}
 /* stats */
 .h-large{font:600 34px/40px 'Golos Text';letter-spacing:-.02em}
-.sc{position:absolute;left:16px;right:16px;height:44px;border-radius:14px;background:var(--surface-2);display:grid;grid-template-columns:repeat(3,1fr);box-shadow:var(--key)}
+.sc{position:absolute;left:16px;right:16px;height:44px;border-radius:14px;background:var(--surface);display:grid;grid-template-columns:repeat(3,1fr);box-shadow:var(--card)}
 .sc a{display:grid;place-items:center;position:relative;font:500 15px 'Golos Text';color:var(--text-2)}
 .sc a span{position:relative}
-.sc a.on{color:var(--bg);font-weight:600}
-.sc a.on:before{content:"";position:absolute;inset:3px;border-radius:11px;background:var(--text)}
+.sc a.on{color:var(--text);font-weight:600}
+.sc a.on:before{content:"";position:absolute;inset:3px;border-radius:11px;background:var(--surface-2);box-shadow:var(--key)}
+.scrub{position:absolute;width:132px;height:28px;border-radius:999px;background:var(--surface-2);display:grid;place-items:center;font:600 13px 'Golos Text';white-space:nowrap}
+.axis{font-size:11px!important;color:var(--text-3)!important}
 .pick{height:44px;display:flex;align-items:center;gap:8px;font:600 22px 'Golos Text'}
 .abs{position:absolute;left:0;top:0}
 .axis,.wl{position:absolute;font:500 12px/16px 'Golos Text';color:var(--text-2)}
@@ -174,87 +186,110 @@ body.iconpage{width:520px;height:440px;display:grid;place-items:center}
 .irow{display:flex;align-items:flex-end;gap:20px}
 .irow img{box-shadow:0 0 0 1px var(--line-2)}
 .ilab{font:500 13px 'Golos Text';color:var(--text-2)}
-/* story card 9:16 (360x640 css = 1080x1920 @3x). Forced themes. */
-body.storyb{width:360px;height:640px;
---bg:#0F0F10;--surface:#18181A;--line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.22);--text:#F2F1EE;--text-2:#A8A7A3;
---rubber:#3A3A3F;--rub-edge:rgba(255,255,255,.16);--wall:#55555B;--steel:#8C8F94;--steel-hi:#C9CBCF;background:var(--bg);color:var(--text)}
-body.storyb.cream{--bg:#F2F1EE;--surface:#FFFFFF;--line:rgba(20,20,22,.10);--line-2:rgba(20,20,22,.28);--text:#141416;--text-2:#55555A;
---rubber:#2C2C2F;--rub-edge:rgba(255,255,255,.10);--wall:rgba(44,44,47,.72);--steel:#7D8085;--steel-hi:#A9ACB1}
+/* story card v2 9:16 (360x640 css = 1080x1920 @3x). Three colourways, forced tokens. */
+body.storypage{width:360px;height:640px}
+.storyb{position:relative;width:360px;height:640px;overflow:hidden;background:var(--bg);color:var(--text);
+--bg:#0F0F10;--line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.22);--text:#F2F1EE;--text-2:#A8A7A3;
+--rubber:#3A3A3F;--rub-edge:rgba(255,255,255,.16);--steel:#8C8F94;--steel-hi:#C9CBCF;--wplate:#3A3A3F;--accent:#D63B2D;--dot:#D63B2D}
+.storyb.cream{--bg:#F2F1EE;--line:rgba(20,20,22,.10);--line-2:rgba(20,20,22,.28);--text:#141416;--text-2:#55555A;
+--rubber:#2C2C2F;--rub-edge:rgba(255,255,255,.10);--steel:#7D8085;--steel-hi:#A9ACB1;--wplate:#2C2C2F}
+.storyb.red{--bg:#E5483A;--line:rgba(20,20,22,.2);--line-2:rgba(20,20,22,.5);--text:#141416;--text-2:#141416;
+--rubber:#141416;--rub-edge:transparent;--steel:rgba(20,20,22,.6);--steel-hi:rgba(20,20,22,.6);--wplate:#141416;--accent:#F2F1EE;--dot:#F2F1EE}
 .story{position:absolute;inset:0;padding:28px 16px 24px;display:flex;flex-direction:column}
 .st-top{display:flex;justify-content:space-between;align-items:center;height:28px}
 .pill{display:flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line-2);font:600 13px 'Golos Text'}
 .pill i{width:6px;height:6px;border-radius:50%;background:var(--text)}
 .st-d{font:500 13px 'Golos Text';color:var(--text-2)}
-.st-bar{margin-top:30px;height:120px}
-.st-num{margin-top:26px;font:800 53.33px/1 'Science Gothic';font-variation-settings:'wdth' 150;letter-spacing:-.01em;display:flex;align-items:baseline;gap:10px}
-.st-num span{font:600 36px/1 'Golos Text';color:var(--text-2)}
-.st-sub{margin-top:12px;font:400 15px/20px 'Golos Text';color:var(--text-2)}
+.st-bar{margin:20px -40px 0;height:116px;display:flex;justify-content:center}
+.st-num{margin-top:18px;width:328px;height:72px;font-weight:800;font-size:80px;line-height:72px;font-variation-settings:'wdth' 150;letter-spacing:-.02em;white-space:nowrap;overflow:hidden}
+.st-sub{margin-top:10px;font:400 15px/20px 'Golos Text';color:var(--text-2)}
 .st-sub b{color:var(--text);font-weight:600}
-.st-delta{margin-top:20px;font:700 28px/32px 'Golos Text';letter-spacing:-.01em}
-.st-strip{margin-top:18px}
-.st-ax{display:flex;justify-content:space-between;margin-top:6px;font:500 12px/16px 'Golos Text';color:var(--text-2)}
-.st-line{margin-top:auto;padding-top:16px;font:italic 800 26px/30px 'Playfair Display',Georgia,serif}
-.st-foot{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font:500 12px 'Golos Text';color:var(--text-2)}
+.st-delta{margin-top:12px;font:700 24px/28px 'Golos Text';letter-spacing:-.01em}
+.st-strip{position:relative;margin-top:8px;padding-top:22px}
+.st-strip svg{display:block;overflow:visible}
+.st-y{position:absolute;width:32px;text-align:center;font:600 12px/16px 'Golos Text';color:var(--text-2)}
+.st-y.on{color:var(--text)}
+.st-ax{margin-top:4px;text-align:center;font:500 12px/16px 'Golos Text';color:var(--text-2)}
+.st-line{margin-top:auto;font:italic 800 26px/30px 'Playfair Display',Georgia,serif}
+.st-handle{margin-top:6px;font:600 13px/18px 'Golos Text'}
+.st-foot{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font:500 12px 'Golos Text';color:var(--text-2)}
 .st-mark{font:italic 900 30px/1 'Playfair Display',Georgia,serif;color:var(--text);display:flex;align-items:baseline}
-.st-mark i{width:8px;height:8px;border-radius:50%;background:#D63B2D;margin-left:2px}
+.st-mark i{width:8px;height:8px;border-radius:50%;background:var(--dot);margin-left:2px}
 
-/* ---------- motion (3.2 s loop). Plates slide from the sleeve (spring ~220 ms), collar overshoot 2 px,
-   digits roll with a spring settle, ✓ then the M glyph collapses into the row's S glyph (260 ms). ---------- */
-.motion{--T:3.2s}
+/* ---------- motion: 3.6 s loop. 1% = 36 ms ---------- */
+.motion{--T:3.6s}
 .motion *{animation-duration:var(--T);animation-iteration-count:infinite;animation-fill-mode:both}
 .motion .sr.live:before{display:none}
-.motion .gut{position:absolute;left:-10px;top:108px;width:3px;height:24px;border-radius:2px;background:var(--accent);z-index:2;animation-name:gut;animation-timing-function:linear}
-@keyframes gut{0%,52%{transform:translateY(0)}58%,100%{transform:translateY(48px)}}
-.motion .inc{transform-box:view-box;animation-name:incL;animation-timing-function:linear}
+.motion .gut{position:absolute;left:-10px;top:108px;width:3px;height:24px;border-radius:2px;background:var(--text);z-index:2;animation-name:gut;animation-timing-function:linear}
+@keyframes gut{0%,37.5%{transform:translateY(0)}40.3%,100%{transform:translateY(48px)}}
+.motion .inc{animation-name:incL;animation-timing-function:linear}
 .motion .inc.R{animation-name:incR}
-@keyframes incL{0%,7.9%{transform:translateX(-62px);opacity:0}8%{transform:translateX(-62px);opacity:1}12.5%{transform:translateX(1.5px)}14%{transform:translateX(-.5px)}15%,100%{transform:translateX(0);opacity:1}}
-@keyframes incR{0%,7.9%{transform:translateX(62px);opacity:0}8%{transform:translateX(62px);opacity:1}12.5%{transform:translateX(-1.5px)}14%{transform:translateX(.5px)}15%,100%{transform:translateX(0);opacity:1}}
+@keyframes incL{0%,6.6%{transform:translateX(-62px);opacity:0}6.67%{transform:translateX(-62px);opacity:1;animation-timing-function:cubic-bezier(.2,.7,.3,1)}11.4%{transform:translateX(1.5px)}12.2%{transform:translateX(-.5px)}12.8%,100%{transform:translateX(0);opacity:1}}
+@keyframes incR{0%,6.6%{transform:translateX(62px);opacity:0}6.67%{transform:translateX(62px);opacity:1;animation-timing-function:cubic-bezier(.2,.7,.3,1)}11.4%{transform:translateX(-1.5px)}12.2%{transform:translateX(.5px)}12.8%,100%{transform:translateX(0);opacity:1}}
 .motion .clip{animation-name:clipL;animation-timing-function:linear}
 .motion .clip.R{animation-name:clipR}
-@keyframes clipL{0%,14.9%{transform:translateX(-12px);opacity:0}15%{transform:translateX(-12px);opacity:1}17%{transform:translateX(2px)}18.5%,100%{transform:translateX(0);opacity:1}}
-@keyframes clipR{0%,14.9%{transform:translateX(12px);opacity:0}15%{transform:translateX(12px);opacity:1}17%{transform:translateX(-2px)}18.5%,100%{transform:translateX(0);opacity:1}}
+@keyframes clipL{0%,12.7%{transform:translateX(-12px);opacity:0}12.8%{transform:translateX(-12px);opacity:1}14.4%{transform:translateX(2px)}15.8%,100%{transform:translateX(0);opacity:1}}
+@keyframes clipR{0%,12.7%{transform:translateX(12px);opacity:0}12.8%{transform:translateX(12px);opacity:1}14.4%{transform:translateX(-2px)}15.8%,100%{transform:translateX(0);opacity:1}}
 .motion .mv-cap,.motion .mv-k{height:16px}
 .motion .mv-cap span,.motion .mv-k span{position:absolute;left:0;right:0}
 .motion .mv-k span{text-align:left}
 .motion .c1{animation-name:out1}.motion .c2{animation-name:in1}
-@keyframes out1{0%,11%{opacity:1}14%,100%{opacity:0}}
-@keyframes in1{0%,11%{opacity:0}14%,100%{opacity:1}}
+@keyframes out1{0%,10.5%{opacity:1}13.3%,100%{opacity:0}}
+@keyframes in1{0%,10.5%{opacity:0}13.3%,100%{opacity:1}}
 .motion .k1{animation-name:out2}.motion .k2{animation-name:in2}
-@keyframes out2{0%,57%{opacity:1}61%,100%{opacity:0}}
-@keyframes in2{0%,57%{opacity:0}61%,100%{opacity:1}}
+@keyframes out2{0%,38.9%{opacity:1}41.7%,100%{opacity:0}}
+@keyframes in2{0%,38.9%{opacity:0}41.7%,100%{opacity:1}}
 .motion .roll{position:relative}
 .motion .roll span{position:absolute;left:0;top:0}
 .motion .r1{animation-name:r1;animation-timing-function:cubic-bezier(.4,0,.2,1)}
 .motion .r2{animation-name:r2;animation-timing-function:linear}
-@keyframes r1{0%,8%{transform:translateY(0);opacity:1}13%,100%{transform:translateY(-70px);opacity:0}}
-@keyframes r2{0%,8%{transform:translateY(70px);opacity:0}12%{transform:translateY(-5px);opacity:1}14%{transform:translateY(1.5px)}15.5%,100%{transform:translateY(0);opacity:1}}
+@keyframes r1{0%,6.67%{transform:translateY(0);opacity:1}11.7%,100%{transform:translateY(-70px);opacity:0}}
+@keyframes r2{0%,6.67%{transform:translateY(70px);opacity:0}11.1%{transform:translateY(-5px);opacity:1}12.5%{transform:translateY(1.5px)}13.9%,100%{transform:translateY(0);opacity:1}}
 .motion .tap{animation-name:tap;animation-timing-function:linear}
-@keyframes tap{0%,4%{transform:none;background:var(--surface-2);color:var(--text)}5%,8%{transform:scale(.96);background:var(--text);color:var(--bg)}11%,100%{transform:none;background:var(--surface-2);color:var(--text)}}
+@keyframes tap{0%,4.1%{transform:none;background:var(--surface-2);color:var(--text)}4.2%,6.67%{transform:scale(.96);background:var(--text);color:var(--bg)}8.3%,100%{transform:none;background:var(--surface-2);color:var(--text)}}
 .motion .mv-ok{animation-name:okp;animation-timing-function:linear}
-@keyframes okp{0%,43%{transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 0 var(--accent-edge)}44.5%,47%{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 var(--accent-edge)}49%,100%{transform:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 0 var(--accent-edge)}}
+@keyframes okp{0%,27.7%{transform:none;background:var(--accent)}28.6%,30.28%{transform:scale(.97);background:#B8301F}31.9%{transform:scale(1.012);background:var(--accent)}33.2%{transform:scale(.998)}34.2%,100%{transform:none;background:var(--accent)}}
 .motion .mv-bar{animation-name:barfade;animation-timing-function:linear}
-@keyframes barfade{0%,46.9%{opacity:1}47%{opacity:0}60%{opacity:0}68%,100%{opacity:1}}
-.motion .ghost{position:absolute;left:16px;top:132px;width:361px;height:96px;transform-origin:50% 50%;animation-name:ghost;animation-timing-function:cubic-bezier(.3,0,.1,1);pointer-events:none;z-index:5}
-@keyframes ghost{0%,46.9%{opacity:0;transform:none}47%{opacity:1;transform:none}55%{opacity:1;transform:translate(-160.5px,360px) scale(.111)}57%,100%{opacity:0;transform:translate(-160.5px,360px) scale(.111)}}
-.motion .mv-r1 .v,.motion .mv-r1 .n{animation-name:r1done;animation-timing-function:steps(1,end)}
-@keyframes r1done{0%,54%{color:var(--text);font-weight:700}55%,100%{color:var(--text-2);font-weight:400}}
-.motion .mv-r1 .n{animation-name:r1n}
-@keyframes r1n{0%,54%{color:var(--text);font-size:17px;font-weight:700}55%,100%{color:var(--text-2);font-size:13px;font-weight:600}}
+@keyframes barfade{0%,30.2%{opacity:1}30.3%,41.7%{opacity:0}47.2%,100%{opacity:1}}
+.motion .ghost{position:absolute;left:-24px;top:132px;width:441px;height:104px;animation-name:ghostY;animation-timing-function:cubic-bezier(.3,0,.2,1);pointer-events:none;z-index:5}
+.motion .gi{width:441px;height:104px;display:flex;justify-content:center;transform-origin:50% 50%;animation-name:ghostX;animation-timing-function:cubic-bezier(.5,0,.2,1)}
+/* y leads, x + scale follow: the flight lands along row 1 itself, never over the warm-up rows */
+@keyframes ghostY{0%,30.2%{opacity:0;transform:none}30.28%{opacity:1;transform:none}34.6%{opacity:1;transform:translateY(356px)}37.5%{opacity:1;transform:translateY(356px)}38.3%,100%{opacity:0;transform:translateY(356px)}}
+@keyframes ghostX{0%,30.28%{transform:none}32%{transform:scale(.45)}37.5%,100%{transform:translateX(-160.5px) scale(.0907)}}
+.motion .tg1{display:block;animation-name:tg1;animation-timing-function:steps(1,end)}
+@keyframes tg1{0%,30.2%{opacity:1}30.28%,37.4%{opacity:0}37.5%,100%{opacity:1}}
+.motion .mv-r1 .v{animation-name:r1done;animation-timing-function:steps(1,end)}
+@keyframes r1done{0%,37.4%{color:var(--text);font-weight:700}37.5%,100%{color:var(--text-2);font-weight:400}}
+.motion .mv-r1 .n{animation-name:r1n;animation-timing-function:steps(1,end)}
+@keyframes r1n{0%,37.4%{color:var(--text);font-size:17px;font-weight:700}37.5%,100%{color:var(--text-2);font-size:13px;font-weight:600}}
 .motion .rt{position:relative;min-width:40px;justify-content:flex-end}
 .motion .rt em{font-style:normal;position:absolute;right:0;top:50%;margin-top:-9px;line-height:18px}
-.motion .mv-r1 .now{animation-name:fadeOut55}
-.motion .mv-r1 .ok{animation-name:fadeIn55}
-.motion .mv-r2 .now{animation-name:fadeIn55;color:var(--text)}
-@keyframes fadeOut55{0%,54%{opacity:1}57%,100%{opacity:0}}
-@keyframes fadeIn55{0%,54%{opacity:0}57%,100%{opacity:1}}
+.motion .mv-r1 .now{animation-name:fo}
+.motion .mv-r1 .ok{animation-name:fi}
+.motion .mv-r2 .now{animation-name:fi2;color:var(--text)}
+@keyframes fo{0%,37.5%{opacity:1}38.9%,100%{opacity:0}}
+@keyframes fi{0%,37.5%{opacity:0}38.9%,100%{opacity:1}}
+@keyframes fi2{0%,38%{opacity:0}39.5%,100%{opacity:1}}
 .motion .gx{position:relative;display:block}
-.motion .gd{position:absolute;inset:0;animation-name:fadeIn55}
+.motion .gd{position:absolute;inset:0;animation-name:fi2}
 .motion .mv-r2 .v,.motion .mv-r2 .n{animation-name:r2live;animation-timing-function:steps(1,end)}
-@keyframes r2live{0%,55%{color:var(--text-3);font-weight:400}56%,100%{color:var(--text);font-weight:700}}
-.motion .wh .seg i:first-child b{animation-name:seg1;animation-timing-function:ease-out}
-@keyframes seg1{0%,56%{width:0}62%,100%{width:33%}}
+@keyframes r2live{0%,37.9%{color:var(--text-3);font-weight:400}38%,100%{color:var(--text);font-weight:700}}
+/* PR beat */
+.motion .sceneB{position:absolute;inset:0;background:var(--bg);z-index:20;animation-name:sceneB;animation-timing-function:linear}
+@keyframes sceneB{0%,55.5%{opacity:0;visibility:hidden}55.56%{opacity:0;visibility:visible}59.7%,100%{opacity:1;visibility:visible}}
+.motion .prdrop{animation-name:prdrop;animation-timing-function:linear}
+@keyframes prdrop{0%,59.6%{transform:translateY(-24px);opacity:0}59.72%{transform:translateY(-24px);opacity:1;animation-timing-function:cubic-bezier(.55,0,1,.45)}65.28%{transform:translateY(0)}67.2%{transform:translateY(-2px)}68.9%,100%{transform:translateY(0);opacity:1}}
+.motion .mv-80{animation-name:f80}
+@keyframes f80{0%,68%{opacity:0}70.8%,100%{opacity:1}}
+.motion .scrim{position:absolute;inset:0;background:#000;animation-name:scrim;animation-timing-function:linear}
+@keyframes scrim{0%,75%{opacity:0}83.3%,100%{opacity:.55}}
+.motion .mv-story{position:absolute;left:49px;top:150px;width:295px;height:525px;border-radius:22px;overflow:hidden;animation-name:story;animation-timing-function:cubic-bezier(.2,.8,.25,1)}
+.motion .mv-story .storyb{transform:scale(.8195);transform-origin:0 0}
+@keyframes story{0%,75%{transform:translateY(760px)}84.7%{transform:translateY(-6px)}87.5%,100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){
- .motion .inc,.motion .inc.R,.motion .clip,.motion .clip.R{animation-name:rmIn}
+ .motion .inc,.motion .inc.R,.motion .clip,.motion .clip.R,.motion .prdrop{animation-name:rmIn}
  .motion .r1{animation-name:out1}.motion .r2{animation-name:in1}
- .motion .ghost{display:none}.motion .gut{animation-name:none}
- @keyframes rmIn{0%,8%{opacity:0;transform:none}14%,100%{opacity:1;transform:none}}}
+ .motion .ghost{display:none!important}.motion .gut{animation-name:none}
+ .motion .mv-story{animation-name:rmStory}
+ @keyframes rmIn{0%,8%{opacity:0;transform:none}14%,100%{opacity:1;transform:none}}
+ @keyframes rmStory{0%,75%{opacity:0}85%,100%{opacity:1}}}

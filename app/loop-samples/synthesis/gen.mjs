@@ -29,7 +29,7 @@ export function barbell(kg, o) {
     if (big) s += steel(d > 0 ? x0 : x0 - collW, cy - collH / 2, collW, collH, Math.min(.3 * u, 1));
     let x = x0 + d * (big ? collW + gap : 0), inc = '';
     list.forEach((k, i) => {
-      const [h, th] = SPEC[k], pw = Math.max(th * u, 2), ph = h * u, px = d > 0 ? x : x - pw, py = cy - ph / 2;
+      const [h, th] = SPEC[k], pw = Math.max(th * u * (o.pk || 1), 2), ph = h * u, px = d > 0 ? x : x - pw, py = cy - ph / 2;
       const rx = Math.min(.5 * u, pw / 2.2);
       let r;
       if (pend) r = pw < 4 ? `<rect x="${r2(px)}" y="${r2(py)}" width="${r2(pw)}" height="${r2(ph)}" rx="${r2(rx)}" fill="var(--line-2)"/>` : `<rect x="${r2(px + .5)}" y="${r2(py + .5)}" width="${r2(pw - 1)}" height="${r2(ph - 1)}" rx="${r2(rx)}" ${outline}/>`;
@@ -51,7 +51,7 @@ export function barbell(kg, o) {
 export function dumbbell(kg, o) {
   const { W, H } = o, cx = W / 2, cy = H / 2, st = o.state || 'done', pend = st === 'pending', big = H >= 40;
   const hw = big ? H * 1.25 : W * .36, pw = big ? H * .17 : Math.max(5, W * .12), ph = H * (big ? .78 : .8), hh = big ? H * .08 : 2.4;
-  const ow = big ? H * .06 : 2, oh = ph * .82;
+  const ow = big ? 6 : 2, oh = ph * .82;
   let s = `<svg class="g db" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"${st === 'warm' ? ' opacity=".55"' : ''}>`;
   const R = (x, y, w, h, rx, f) => pend ? `<rect x="${r2(x + .5)}" y="${r2(y + .5)}" width="${r2(w - 1)}" height="${r2(h - 1)}" rx="${r2(rx)}" ${outline}/>` : `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(rx)}" fill="${f}"/>`;
   s += R(cx - hw / 2 - ow - pw - 2, cy - hh / 2, hw + 2 * (ow + pw + 2), hh, hh / 2, 'var(--steel)');
@@ -65,29 +65,27 @@ export function dumbbell(kg, o) {
   }
   return s + '</svg>';
 }
-// pin stack: 12 slats, 1 px gaps, selected slat accent, group centred
+// pin stack: 12 slats x 2 px, 1 px gaps, on a 2 px --line-2 rail, no box; selected slat accent
 export function stack(sel, o) {
   const { W, H } = o, n = 12, st = o.state || 'done', pend = st === 'pending', big = H >= 40;
-  const gap = 1, bh = (H - (n - 1) * gap) / n, bw = big ? H * 1.1 : Math.min(18, W * .4), pin = big ? 18 : 6, x0 = (W - bw - pin) / 2;
+  const bh = big ? 2 : Math.max((H - 4 - 11) / 12, .6), gap = 1, tot = n * bh + (n - 1) * gap, y0 = (H - tot) / 2;
+  const bw = big ? 44 : Math.min(18, W * .45), x0 = (W - bw) / 2;
   let s = `<svg class="g st" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"${st === 'warm' ? ' opacity=".55"' : ''}>`;
+  s += `<rect x="${r2(x0 - 5)}" y="${r2(y0 - 2)}" width="2" height="${r2(tot + 4)}" rx="1" fill="var(--line-2)"/>`;
   for (let i = 0; i < n; i++) {
-    const y = i * (bh + gap), on = i < sel, liveS = o.live && i === sel - 1;
-    const f = pend ? (on ? outline : `fill="var(--line)"`) : liveS ? `fill="var(--accent)"` : on ? `fill="${big ? 'var(--rubber)' : 'var(--plate-s)'}"` : `fill="var(--line)"`;
-    s += `<rect x="${r2(x0)}" y="${r2(y)}" width="${r2(bw)}" height="${r2(bh)}" rx="${big ? 1.5 : .5}" ${f}/>`;
+    const y = y0 + i * (bh + gap), on = i < sel, liveS = o.live && i === sel - 1;
+    const f = pend ? 'var(--line-2)' : liveS ? 'var(--accent)' : on ? (big ? 'var(--text)' : 'var(--plate-s)') : 'var(--line-2)';
+    s += `<rect x="${r2(x0)}" y="${r2(y)}" width="${r2(bw)}" height="${r2(bh)}" rx="${r2(Math.min(1, bh / 2))}" fill="${f}"${!pend && !on && !liveS ? ' opacity=".6"' : ''}/>`;
   }
-  const py = (sel - 1) * (bh + gap) + bh / 2;
-  s += `<rect x="${r2(x0 + bw + 1)}" y="${r2(py - (big ? 1.5 : 1))}" width="${pin - 1}" height="${big ? 3 : 2}" rx="1" fill="${pend ? 'var(--line-2)' : 'var(--steel)'}"/>`;
   return s + '</svg>';
 }
-// bodyweight: 2 px bar + 3 x ticks
+// bodyweight: 2 px bar + 3 ticks of 12 / 20 / 12 px
 export function bodyweight(reps, o) {
-  const { W, H } = o, st = o.state || 'done', pend = st === 'pending', big = H >= 40;
-  const tick = big ? 28 : Math.round(H * .6), tw = big ? 4 : 2, top = big ? 6 : 3;
+  const { W, H } = o, st = o.state || 'done', pend = st === 'pending', big = H >= 40, k = big ? 1 : H / 26;
+  const tw = big ? 3 : 2, top = big ? (H - 24) / 2 : 2, span = big ? 64 : W - 8, bx = (W - span) / 2;
   let s = `<svg class="g bw" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"${st === 'warm' ? ' opacity=".55"' : ''}>`;
-  const span = big ? W * .6 : W - 6, bx = (W - span) / 2;
-  s += `<rect x="${r2(bx)}" y="${top}" width="${r2(span)}" height="2" rx="1" fill="${pend ? 'var(--line-2)' : 'var(--steel)'}"/>`;
-  const xs = [-1, 0, 1].map(k => W / 2 + k * span * .26 - tw / 2);
-  xs.forEach((x, i) => { const f = pend ? 'var(--line-2)' : (o.live && i === 2) ? 'var(--accent)' : big ? 'var(--text)' : 'var(--plate-s)'; s += `<rect x="${r2(x)}" y="${top + 2}" width="${tw}" height="${tick}" rx="${tw / 2}" fill="${f}"/>`; });
+  s += `<rect x="${r2(bx)}" y="${r2(top)}" width="${r2(span)}" height="2" rx="1" fill="${pend ? 'var(--line-2)' : 'var(--steel)'}"/>`;
+  [12, 20, 12].forEach((h, i) => { const x = W / 2 + (i - 1) * span * .28 - tw / 2, f = pend ? 'var(--line-2)' : (o.live && i === 1) ? 'var(--accent)' : big ? 'var(--text)' : 'var(--plate-s)'; s += `<rect x="${r2(x)}" y="${r2(top + 4)}" width="${tw}" height="${r2(h * k)}" rx="${tw / 2}" fill="${f}"/>`; });
   return s + '</svg>';
 }
 // timed: flat mini dial, ring 8 px
@@ -128,51 +126,59 @@ write('style.css', css);
 
 const wm = `<div class="wm">Spotter<i></i></div>`;
 // header: segments = progress of each exercise; seg 1 = sets done / sets total (same state on set and rest)
-const wheader = (name, segs, tm = '18:42') => `<div class="wh"><a class="x" aria-label="Закрити">${xIcon}</a><div class="c"><span>${name}</span><div class="seg" aria-label="Вправа 1 з 5">${segs.map(f => `<i><b style="width:${Math.round(f * 100)}%"></b></i>`).join('')}</div></div><div class="tm">${tm}</div></div>`;
+// segments = exercises: done --text-2, current --text, pending --line-2 (identical on every workout screen)
+const wheader = (name, cur, tm = '18:42') => `<div class="wh"><a class="x" aria-label="Закрити">${xIcon}</a><div class="c"><span>${name}</span><div class="seg" aria-label="Вправа ${cur + 1} з 5">${[0, 1, 2, 3, 4].map(i => `<i class="${i < cur ? 'd' : i === cur ? 'c' : ''}"></i>`).join('')}</div></div><div class="tm">${tm}</div></div>`;
 
 // ================= 1 home =================
-const wk = (k, l) => k === 'done' ? `<div class="col done"><div class="m">${front(28, 'var(--plate-s)')}</div><span>${l}</span></div>`
+const wk = (k, l) => k === 'done' ? `<div class="col done"><div class="m">${front(28, 'var(--text)', { hole: 6 / 28, ring: false })}</div><span>${l}</span></div>`
   : k === 'today' ? `<div class="col today"><div class="m"><i class="ring"></i></div><span>${l}</span></div>`
   : k === 'plan' ? `<div class="col"><div class="m">${front(28, null)}</div><span>${l}</span></div>`
   : `<div class="col"><div class="m"><i class="hl"></i></div><span>${l}</span></div>`;
+// hero numeral: integer at 72, decimal part at .62em
+const numH = v => v.includes(',') ? v.replace(/,(\d+)$/, '<small>,$1</small>') : v;
 write('home-nophoto.html', page('Штанга · Дім', `${status}
 <div class="a" style="top:56px">${wm}<div class="date">Пʼятниця, 4 грудня</div></div><a class="av" aria-label="Профіль"><i>В</i></a>
-<div class="kick a" style="top:116px">Сьогодні · 3/3</div>
+<div class="kick a" style="top:116px">Тренування 3 з 3 цього тижня</div>
 <div class="day a" style="top:136px">Ноги</div>
 <div class="meta a" style="top:208px">5 вправ · ~50 хв · ноги не пропускаємо</div>
-<div class="a glyph" style="top:244px;height:112px">${barbell(77.5, { W: 361, H: 112, change: [1, 2], clip: true })}</div>
-<div class="a row2" style="top:368px"><span class="stat">${t(77.5)}<small>кг</small></span><span class="meta">+2,5 від минулого разу</span></div>
-<a class="cta" style="top:420px">Почати тренування</a>
-<div class="a row2" style="top:504px"><span class="hd">Тиждень</span><span class="hd r">4 тижні без пропусків</span></div>
-<div class="week" style="top:530px">${wk('done', 'Пн')}${wk('rest', 'Вт')}${wk('done', 'Ср')}${wk('rest', 'Чт')}${wk('today', 'Пт')}${wk('rest', 'Сб')}${wk('rest', 'Нд')}</div>
-<div class="a" style="top:610px"><div class="hd">Останні сесії</div>
-<div class="lr" style="margin-top:8px"><span class="l">${barbell(100, { W: 40, H: 20 })}Ср · Тяга</span><span class="r">10,2 т · 52 хв</span></div>
-<div class="lr end"><span class="l">${barbell(60, { W: 40, H: 20 })}Пн · Жим</span><span class="r">8,6 т · 47 хв</span></div></div>
+<div class="bleed" style="top:240px;height:140px">${barbell(77.5, { W: 441, H: 140, change: [1, 2], clip: true, pk: 1.18 })}</div>
+<div class="a hero" style="top:394px"><b class="num" style="font-variation-settings:'wdth' 128">${numH('77,5')}</b><span class="hc"><b>кг</b><span>+2,5 від минулого</span></span></div>
+<a class="cta" style="top:478px">Почати тренування</a>
+<div class="a row2" style="top:558px"><span class="hd">Тиждень</span><span class="hd r">4 тижні без пропусків</span></div>
+<div class="week" style="top:582px">${wk('done', 'Пн')}${wk('rest', 'Вт')}${wk('done', 'Ср')}${wk('rest', 'Чт')}${wk('today', 'Пт')}${wk('rest', 'Сб')}${wk('rest', 'Нд')}</div>
+<div class="meta a pers" style="top:642px">Ще одне — і тиждень закрито</div>
+<div class="a" style="top:678px"><div class="lr end"><span class="l">${barbell(100, { W: 40, H: 20 })}Ср · Тяга</span><span class="r">10,2 т · 52 хв</span></div></div>
 ${tabbar('home')}`));
 
 // ================= 2 set =================
-// zone 1 "the bar": kicker, M glyph + caption, fixed 2-col numerals + attached steppers
-// zone 2 "the sheet": ruled set list, last-time caption, ✓, text row
+// zone 1 "the bar" (bleeds off both edges), zone 2 "the sheet". One red: live increment + CTA.
 const row = ({ g, n, v, st, r = '' }) => `<div class="sr ${st}">${g}<span class="n">${n}</span><span class="v">${v}</span><span class="rt">${r}</span></div>`;
-const numH = v => v.includes(',') ? v.replace(/,(\d+)$/, '<small>,$1</small>') : v;
-const setPage = ({ file, title, head, kick, glyph, cap, in1, in2, st1, st2, rows, last }) => write(file, page(title, `${status}${head}
-<div class="kick a" style="top:112px">${kick}</div>
-<div class="a glyph" style="top:136px;height:96px">${glyph}</div>
-<div class="cap a" style="top:240px">${cap}</div>
-<div class="nums a" style="top:264px">
- <div class="nc"><b class="num live" data-fit data-wdth="${in1[0].replace(/\D/g, '').length >= 3 ? 115 : 140}" data-min="90">${numH(in1[0])}</b><u>${in1[1]}</u><div class="keys"><a>${st1[0]}</a><a>${st1[1]}</a></div></div>
+const fIc = {
+  tech: `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 5.3v5.4L10.8 8z" fill="currentColor"/></svg>`,
+  swap: `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5h10l-2.5-2.5M13.5 10.5h-10L6 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  pain: `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.6v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.1" r="1" fill="currentColor"/></svg>`,
+};
+const footer = `<div class="tx"><a>${fIc.tech}Техніка</a><a>${fIc.swap}Замінити</a><a>${fIc.pain}Біль</a></div>`;
+const zone1 = ({ kick, glyph, cap, in1, in2, st1, st2, mv = false }) => `
+<div class="kick a${mv ? ' mv-k' : ''}" style="top:112px">${kick}</div>
+<div class="bleed${mv ? ' mv-bar' : ''}" style="top:132px;height:104px">${glyph}</div>
+<div class="cap a${mv ? ' mv-cap' : ''}" style="top:244px">${cap}</div>
+<div class="nums a" style="top:266px">
+ <div class="nc"><b class="num live${mv ? ' roll' : ''}" data-fit data-wdth="${in1[0].replace(/\D/g, '').length >= 3 ? 115 : 140}" data-min="90">${mv ? in1[0] : numH(in1[0])}</b><u>${in1[1]}</u><div class="keys"><a>${st1[0]}</a><a${mv ? ' class="tap"' : ''}>${st1[1]}</a></div></div>
  <div class="nc"><b class="num" data-fit data-wdth="${in2[0].replace(/\D/g, '').length >= 3 ? 115 : 140}" data-min="90">${numH(in2[0])}</b><u>${in2[1]}</u><div class="keys"><a>${st2[0]}</a><a>${st2[1]}</a></div></div>
-</div>
+</div>`;
+const setPage = ({ file, title, head, rows, last, ...z }) => write(file, page(title, `${status}${head}${zone1(z)}
 <section class="sheet">
  <div class="rows">${rows.map(row).join('')}</div>
  <div class="last">${last}</div>
- <a class="cta big ok">${check('#fff', 22)}Зарахувати підхід</a>
- <div class="tx"><a>Техніка</a><a>Замінити</a><a>Біль</a></div>
+ <a class="cta big">${check('#fff', 22)}Зарахувати підхід</a>
+ ${footer}
 </section>${homeInd}`));
 const S = (fn, v, o = {}) => fn(v, { W: 40, H: 20, ...o });
 const done = check('var(--text-2)', 18);
-setPage({ file: 'set.html', title: 'Штанга · Підхід', head: wheader('Back Squat', [0, 0, 0, 0, 0]), kick: 'Підхід 1/3 · робочий',
-  glyph: barbell(77.5, { W: 361, H: 96, live: [2], clip: true }), cap: '25 + 2,5 + 1,25 на кожну сторону',
+const BAR_SET = o => barbell(77.5, { W: 441, H: 104, clip: true, pk: 1.18, ...o });
+setPage({ file: 'set.html', title: 'Штанга · Підхід', head: wheader('Back Squat', 0), kick: 'Підхід 1/3 · робочий',
+  glyph: BAR_SET({ live: [2] }), cap: '25 + 2,5 + 1,25 на кожну сторону',
   in1: [t(77.5), 'кг'], in2: ['5', 'повторів'], st1: ['−2,5', '+2,5'], st2: ['−1', '+1'],
   rows: [
     { g: S(barbell, 20, { state: 'warm' }), n: 'Розм.', v: '20 × 8', st: 'warm', r: done },
@@ -181,8 +187,8 @@ setPage({ file: 'set.html', title: 'Штанга · Підхід', head: wheader
     { g: S(barbell, 77.5, { state: 'pending' }), n: '2', v: '77,5 × 5', st: 'pend' },
     { g: S(barbell, 77.5, { state: 'pending' }), n: '3', v: '77,5 × 5', st: 'pend' }],
   last: 'Минулого разу 75 × 5 · рекорд 80 × 3' });
-setPage({ file: 'set-dumbbell.html', title: 'Штанга · Гантелі', head: wheader('Жим гантелей', [1, 1, 1, 0, 0], '38:20'), kick: 'Підхід 1/3 · робочий',
-  glyph: dumbbell(22.5, { W: 361, H: 96, live: true }), cap: '22,5 кг у кожній руці · +2,5 від минулого',
+setPage({ file: 'set-dumbbell.html', title: 'Штанга · Гантелі', head: wheader('Жим гантелей', 3, '38:20'), kick: 'Підхід 1/3 · робочий',
+  glyph: dumbbell(22.5, { W: 441, H: 96, live: true }), cap: '22,5 кг у кожній руці · +2,5 від минулого',
   in1: [t(22.5), 'кг'], in2: ['10', 'повторів'], st1: ['−2,5', '+2,5'], st2: ['−1', '+1'],
   rows: [
     { g: S(dumbbell, 12.5, { state: 'warm' }), n: 'Розм.', v: '12,5 × 10', st: 'warm', r: done },
@@ -195,58 +201,72 @@ setPage({ file: 'set-dumbbell.html', title: 'Штанга · Гантелі', he
 // ================= 3 rest =================
 {
   const SZ = 320, R = SZ / 2, RUB = 28, rc = R - RUB / 2, arcR = R - 2.5, frac = 48 / 120;
-  const rim = 'ПАУЗА · BACK SQUAT · ПІДХІД 1 · ';
-  let ticks = ''; for (let i = 0; i < 60; i++) { const a = i / 60 * 2 * Math.PI, ro = R - RUB - 6, ri = ro - (i % 5 ? 4 : 9); ticks += `<line x1="${r2(R + Math.sin(a) * ri)}" y1="${r2(R - Math.cos(a) * ri)}" x2="${r2(R + Math.sin(a) * ro)}" y2="${r2(R - Math.cos(a) * ro)}" stroke="var(--text)" stroke-opacity="${i % 5 ? .14 : .32}" stroke-width="1"/>`; }
+  // lettering on the top 180° only (reads left to right); ticks on the bottom arc only
+  let ticks = ''; for (let i = 0; i <= 30; i++) { const a = Math.PI / 2 + i / 30 * Math.PI + .0001, ro = R - 7, ri = R - RUB + 7, mj = i % 5 === 0; const r0 = mj ? ri : ri + 4, r1 = mj ? ro : ro - 4; ticks += `<line x1="${r2(R + Math.sin(a) * r0)}" y1="${r2(R - Math.cos(a) * r0)}" x2="${r2(R + Math.sin(a) * r1)}" y2="${r2(R - Math.cos(a) * r1)}" stroke="var(--rim-ink)" stroke-width="1"/>`; }
   const ea = frac * 2 * Math.PI;
-  write('rest.html', page('Штанга · Пауза', `${status}${wheader('Back Squat', [1 / 3, 0, 0, 0, 0])}
+  write('rest.html', page('Штанга · Пауза', `${status}${wheader('Back Squat', 0)}
 <svg class="dial" viewBox="0 0 ${SZ} ${SZ}" width="${SZ}" height="${SZ}" aria-hidden="true">
 <circle cx="${R}" cy="${R}" r="${R - RUB}" fill="var(--hub)"/>
 <circle cx="${R}" cy="${R}" r="${rc}" fill="none" stroke="var(--ring)" stroke-width="${RUB}"/>
 <circle cx="${R}" cy="${R}" r="${R - .5}" fill="none" stroke="var(--ring-edge)"/><circle cx="${R}" cy="${R}" r="${R - RUB + .5}" fill="none" stroke="var(--ring-edge)"/>
 <circle cx="${R}" cy="${R}" r="${R - RUB - 1.5}" fill="none" stroke="var(--hub-rim)" stroke-width="2"/>
-<path id="tp" d="M${R} ${R}m-${rc} 0a${rc} ${rc} 0 1 1 ${2 * rc} 0a${rc} ${rc} 0 1 1 -${2 * rc} 0" fill="none"/>
-<text font-family="Golos Text" font-weight="600" font-size="10" fill="var(--rim-ink)" letter-spacing="2" dominant-baseline="central"><textPath href="#tp" textLength="${r2(2 * Math.PI * rc - 4)}" lengthAdjust="spacing">${rim}${rim}</textPath></text>
+<path id="tp" d="M${R - rc} ${R}A${rc} ${rc} 0 0 1 ${R + rc} ${R}" fill="none"/>
+<text font-family="Golos Text" font-weight="600" font-size="10" fill="var(--rim-ink)" letter-spacing="2.4" dominant-baseline="central" text-anchor="middle"><textPath href="#tp" startOffset="50%">ПАУЗА · BACK SQUAT · ПІДХІД 1</textPath></text>
 ${ticks}
 <circle cx="${R}" cy="${R}" r="${arcR}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${r2(2 * Math.PI * arcR * frac)} 3000" transform="rotate(-90 ${R} ${R})"/>
 <circle cx="${r2(R + Math.sin(ea) * arcR)}" cy="${r2(R - Math.cos(ea) * arcR)}" r="5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>
 </svg>
 <div class="clock" data-fit data-wdth="80" data-min="60">0:48</div>
+<a class="rb" style="left:16px;top:388px" aria-label="Мінус 15 секунд">−15</a><a class="rb" style="right:16px;top:388px" aria-label="Плюс 15 секунд">+15</a>
 <div class="meta a c" style="top:448px">Минуло 1:12 · пауза 2:00</div>
-<div class="seg3" style="top:480px"><a>−15 с</a><a>Пропустити</a><a>+15 с</a></div>
-<div class="hd a" style="top:556px">Як пішов підхід?</div>
-<div class="feel a" style="top:580px"><a>Легко</a><a class="on">Саме те</a><a>На межі</a></div>
-<div class="a next" style="top:640px">${barbell(77.5, { W: 40, H: 20, state: 'pending' })}<div><b>Далі: підхід 2 · 77,5 × 5</b><small>Було 75 × 5. Сьогодні більше</small></div></div>
-<a class="cta alt" style="top:712px">Почати підхід</a>${homeInd}`));
+<div class="a c" style="top:468px;height:44px"><a class="skip">Пропустити паузу</a></div>
+<div class="hd a" style="top:532px">Як пішов підхід?</div>
+<div class="feel a" style="top:556px"><a>Легко</a><a class="on">Саме те</a><a>На межі</a></div>
+<div class="a next" style="top:620px">${barbell(77.5, { W: 40, H: 20, state: 'pending' })}<div><b>Далі: підхід 2 · 77,5 × 5</b><small>Було 75 × 5. Сьогодні більше</small></div></div>
+<a class="cta alt" style="top:692px">Почати підхід</a>${homeInd}`));
 }
 
 // ================= 4 stats =================
-{
-  const W8 = [65, 67.5, 67.5, 70, 72.5, 75, 77.5, 80], LB = ['5 жов', '12', '19', '26', '2 лис', '9', '16', '23'];
-  const X0 = 52, P = 41, CW = 28, BASE = 388, PH = 10, PG = 2; // BASE = baseline y
-  let wall = `<line x1="16" x2="377" y1="${BASE + .5}" y2="${BASE + .5}" stroke="var(--line-2)"/>`;
+// real plate wall: each column is a loading pin; 1 plate = +1,25 per side (+2,5 on the bar) over a 60 baseline
+const W8 = [65, 67.5, 67.5, 70, 72.5, 75, 77.5, 80], LB = ['5 жов', '12', '19', '26', '2 лис', '9', '16', '23'];
+function plateWall({ X0, P, CW, BASE, PH = 12, PG = 2, PRH = 14, pin = 8, step = 1.25, lift = -1, prId = '' }) {
+  let s = `<line x1="${X0 - 2}" x2="${X0 + 7 * P + CW + 2}" y1="${BASE + .5}" y2="${BASE + .5}" stroke="var(--line-2)"/>`;
+  const tops = [];
   W8.forEach((kg, i) => {
-    const n = Math.round((kg - 60) / 2.5), x = X0 + i * P, pr = i === 7, topY = BASE - n * (PH + PG);
+    const n = Math.round((kg - 60) / 2 / step), x = X0 + i * P, pr = i === 7;
+    let y = BASE, g = '', prPlate = '';
     for (let k = 0; k < n; k++) {
-      const y = BASE - (k + 1) * (PH + PG), acc = pr && k === n - 1;
-      wall += `<rect x="${x}" y="${y}" width="${CW}" height="${PH}" rx="2" fill="${acc ? 'var(--accent)' : 'var(--wall)'}"/><rect x="${x + 2}" y="${y}" width="${CW - 4}" height="1" fill="#fff" opacity="${acc ? .28 : .12}"/>`;
+      const h = pr && k === n - 1 ? PRH : PH; y -= PG + h;
+      const acc = pr && k === n - 1;
+      const pl = `<rect x="${x}" y="${y}" width="${CW}" height="${h}" rx="2" fill="${acc ? 'var(--accent)' : 'var(--wplate)'}"/><rect x="${x + 2}" y="${y}" width="${CW - 4}" height="1" fill="#fff" opacity="${acc ? .3 : .16}"/>`;
+      if (acc) prPlate = pl; else g += pl;
     }
+    tops.push(y);
+    const pinEl = `<rect x="${x + CW / 2 - 1}" y="${y - pin}" width="2" height="${BASE - y + pin}" fill="var(--line-2)"/>`;
+    const body = pinEl + g + (prPlate ? `<g class="prdrop">${prPlate}</g>` : '');
+    s += i === lift ? `<g transform="translate(0 -4)">${body}</g>` : body;
   });
-  const prTop = BASE - 8 * (PH + PG);
+  return { svg: s, tops };
+}
+{
+  const X0 = 16, P = 44, CW = 30, BASE = 430, LIFT = 3;
+  const w = plateWall({ X0, P, CW, BASE, lift: LIFT });
+  const cx = i => X0 + i * P + CW / 2;
   write('stats.html', page('Штанга · Прогрес', `${status}
 <div class="h-large a" style="top:60px">Прогрес</div>
 <div class="sc" style="top:110px"><a class="on"><span>Сила</span></a><a><span>Обсяг</span></a><a><span>Історія</span></a></div>
-<div class="a pick" style="top:166px">Back Squat<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="var(--text-2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div class="a row2" style="top:212px"><span class="stat">+15<small>кг</small></span><span class="meta">за 8 тижнів · 65 → 80</span></div>
-<svg class="abs" width="393" height="852" viewBox="0 0 393 852" aria-hidden="true">${wall}</svg>
-<span class="axis" style="left:16px;top:${BASE - 18}px">60</span>
-<span class="num prv" style="left:${X0 + 7 * P + CW / 2 - 22}px;top:${prTop - 26}px">80</span>
-${LB.map((l, i) => `<span class="wl${i === 7 ? ' on' : ''}" style="left:${X0 + i * P + CW / 2 - 22}px;top:${BASE + 8}px">${l}</span>`).join('')}
-<div class="prc" style="top:432px">${front(28, 'var(--plate-s)', { hole: .28 })}<div class="tx2"><small>Новий рекорд · 23 лис</small><b>80 кг × 3</b></div><a class="sh">${shareIc}Похвалитися</a></div>
-<div class="a ton" style="top:516px"><span>Тоннаж за тиждень</span><span><b>9,8 т</b> · +44% за 8 тижнів</span></div>
-<div class="a" style="top:584px"><div class="hd">Інші рекорди</div>
+<div class="a pick" style="top:162px">Back Squat<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 5l5 5 5-5" fill="none" stroke="var(--text-2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="a row2" style="top:206px"><span class="stat">+15<small>кг</small></span><span class="meta">за 8 тижнів · 65 → 80</span></div>
+<svg class="abs" width="393" height="852" viewBox="0 0 393 852" aria-hidden="true">${w.svg}</svg>
+<span class="axis" style="left:359px;top:${BASE - 14}px">60</span>
+<span class="num prv" style="left:${cx(7) - 22}px;top:${w.tops[7] - 8 - 22}px">80</span>
+<span class="scrub" style="left:${cx(LIFT) - 66}px;top:${w.tops[LIFT] - 4 - 8 - 16 - 28}px">26 жов · 70 × 5</span>
+${LB.map((l, i) => `<span class="wl${i === 7 ? ' on' : ''}" style="left:${i ? cx(i) - 22 : 16}px;top:${BASE + 8}px${i ? '' : ';text-align:left'}">${l}</span>`).join('')}
+<div class="prc" style="top:470px">${front(28, 'var(--text)', { hole: 6 / 28, ring: false })}<div class="tx2"><small>Новий рекорд · 23 лис</small><b>80 кг × 3</b></div><a class="sh">${shareIc}Похвалитися</a></div>
+<div class="a ton" style="top:554px"><span>Тоннаж за тиждень</span><span><b>9,8 т</b> · +44% за 8 тижнів</span></div>
+<div class="a" style="top:618px"><div class="hd">Інші рекорди</div>
 <div class="lr" style="margin-top:6px"><span class="l">${barbell(60, { W: 40, H: 20 })}Жим лежачи</span><span class="r">60 × 5 · 21 лис</span></div>
-<div class="lr"><span class="l">${barbell(110, { W: 40, H: 20 })}Станова тяга</span><span class="r">110 × 3 · 14 лис</span></div>
-<div class="lr end"><span class="l">${barbell(40, { W: 40, H: 20 })}Жим стоячи</span><span class="r">40 × 5 · 7 лис</span></div></div>
+<div class="lr end"><span class="l">${barbell(110, { W: 40, H: 20 })}Станова тяга</span><span class="r">110 × 3 · 14 лис</span></div></div>
 ${tabbar('prog')}`));
 }
 
@@ -287,49 +307,62 @@ ${fam(672, 'Час', 'міні-диск паузи', timed(45, { W: 52, H: 52, l
 ${homeInd}`));
 }
 
-// ================= 7 PR story card (9:16, 360x640 css = 1080x1920 @3x) =================
-{
-  const W8 = [65, 67.5, 67.5, 70, 72.5, 75, 77.5, 80];
-  let strip = ''; const P = 36, CW = 24, X0 = (328 - (7 * P + CW)) / 2, BASE = 88;
-  W8.forEach((kg, i) => { const n = Math.round((kg - 60) / 2.5), x = X0 + i * P; for (let k = 0; k < n; k++) { const y = BASE - (k + 1) * 11, acc = i === 7 && k === n - 1; strip += `<rect x="${x}" y="${y}" width="${CW}" height="9" rx="2" fill="${acc ? 'var(--text)' : 'var(--wall)'}"/>`; } });
-  strip = `<svg width="328" height="${BASE + 2}" viewBox="0 0 328 ${BASE + 2}" aria-hidden="true">${strip}<line x1="0" x2="328" y1="${BASE + .5}" y2="${BASE + .5}" stroke="var(--line-2)"/></svg>`;
-  const body = cls => page('Штанга · Рекорд', `<div class="story ${cls}">
+// ================= 7 PR story card v2 (9:16, 360x640 css = 1080x1920 @3x), three colourways =================
+const storyCard = (cw, tagline = 'Ноги не пропускаю.') => {
+  const w = plateWall({ X0: 22, P: 40, CW: 26, BASE: 92, PH: 8, PG: 3, PRH: 10, pin: 6, step: 1.25 });
+  const cx = i => 22 + i * 40 + 13;
+  return `<div class="storyb ${cw}"><div class="story">
 <div class="st-top"><span class="pill"><i></i>Новий рекорд</span><span class="st-d">23 листопада</span></div>
-<div class="st-bar">${barbell(80, { W: 328, H: 120, live: [1], clip: true })}</div>
-<div class="st-num">80<span>×</span>3</div>
-<div class="st-sub"><b>Back Squat</b> · кг × повтори</div>
-<div class="st-delta"><b>+15 кг</b> за 8 тижнів</div>
-<div class="st-strip">${strip}<div class="st-ax"><span>65</span><span>жовтень → листопад</span><span>80</span></div></div>
-<div class="st-line">Ноги не пропускаю.</div>
+<div class="st-bar">${barbell(80, { W: 408, H: 116, live: [1], clip: true, pk: 1.18 })}</div>
+<div class="st-num num" data-fit data-wdth="150" data-min="110">80×3</div>
+<div class="st-sub"><b>Back Squat</b> · новий рекорд · кг × повтори</div>
+<div class="st-delta">+15 кг за 8 тижнів</div>
+<div class="st-strip"><svg width="328" height="96" viewBox="0 0 328 96" aria-hidden="true">${w.svg}</svg>
+<span class="st-y" style="left:${cx(0) - 16}px;top:${22 + w.tops[0] - 6 - 18}px">65</span><span class="st-y on" style="left:${cx(7) - 16}px;top:${22 + w.tops[7] - 6 - 18}px">80</span>
+<div class="st-ax">жовтень → листопад</div></div>
+<div class="st-line">${tagline}</div>
+<div class="st-handle">@vadym</div>
 <div class="st-foot"><span>24 тренування · 0 пропусків</span><span class="st-mark">S<i></i></span></div>
-</div>`, { cls: 'storyb' });
-  write('story.html', body(''));
-  write('story-cream.html', body('').replace('<body class="storyb">', '<body class="storyb cream">'));
-}
+</div></div>`;
+};
+write('story.html', page('Штанга · Рекорд', storyCard('dark'), { cls: 'storypage' }));
+write('story-red.html', page('Штанга · Рекорд', storyCard('red'), { cls: 'storypage' }));
+write('story-cream.html', page('Штанга · Рекорд', storyCard('cream'), { cls: 'storypage' }));
 
-// ================= 8 motion (real CSS animation, 3.2 s loop) =================
+// ================= 8 motion (real CSS animation, 3.6 s loop) =================
+// beats: tap +2,5 → plates slide from the sleeve (220 ms) + digit roll → collar overshoot 2 px → ✓ press (scale .97, #B8301F, 90 ms, spring back)
+// → M→S flight lands on row 1 (260 ms, target hidden until landing) → set 2 live → PR beat: red plate drops onto the wall (24 px, 2 px bounce) → story card slides up
 {
   const rows = [
     { g: S(barbell, 20, { state: 'warm' }), n: 'Розм.', v: '20 × 8', st: 'warm', r: done },
     { g: S(barbell, 50, { state: 'warm' }), n: 'Розм.', v: '50 × 5', st: 'warm', r: done }];
-  write('motion.html', page('Штанга · Рух', `${status}${wheader('Back Squat', [0, 0, 0, 0, 0])}
-<div class="kick a mv-k" style="top:112px"><span class="k1">Підхід 1/3 · робочий</span><span class="k2">Підхід 2/3 · робочий</span></div>
-<div class="a glyph mv-bar" style="top:136px;height:96px">${barbell(77.5, { W: 361, H: 96, live: [2], inc: 2, clip: true })}</div>
-<div class="cap a mv-cap" style="top:240px"><span class="c1">25 + 2,5 на кожну сторону</span><span class="c2">25 + 2,5 + 1,25 на кожну сторону</span></div>
-<div class="nums a" style="top:264px">
- <div class="nc"><b class="num roll live" data-fit data-wdth="115" data-min="90"><span class="r1">75</span><span class="r2">77<small>,5</small></span></b><u>кг</u><div class="keys"><a>−2,5</a><a class="tap">+2,5</a></div></div>
- <div class="nc"><b class="num">5</b><u>повторів</u><div class="keys"><a>−1</a><a>+1</a></div></div>
-</div>
+  const w = plateWall({ X0: 16, P: 44, CW: 30, BASE: 430 });
+  const cx = i => 16 + i * 44 + 15;
+  write('motion.html', page('Штанга · Рух', `${status}${wheader('Back Squat', 0)}${zone1({ mv: true,
+    kick: '<span class="k1">Підхід 1/3 · робочий</span><span class="k2">Підхід 2/3 · робочий</span>',
+    glyph: BAR_SET({ live: [2], inc: 2 }), cap: '<span class="c1">25 + 2,5 на кожну сторону</span><span class="c2">25 + 2,5 + 1,25 на кожну сторону</span>',
+    in1: ['<span class="r1">75</span><span class="r2">77<small>,5</small></span>', 'кг'], in2: ['5', 'повторів'], st1: ['−2,5', '+2,5'], st2: ['−1', '+1'] })}
 <section class="sheet">
  <div class="rows">${rows.map(row).join('')}<i class="gut"></i>
-  <div class="sr live mv-r1">${S(barbell, 77.5)}<span class="n">1</span><span class="v">77,5 × 5</span><span class="rt"><em class="now">зараз</em><em class="ok">${done}</em></span></div>
+  <div class="sr live mv-r1"><span class="tg1">${S(barbell, 77.5)}</span><span class="n">1</span><span class="v">77,5 × 5</span><span class="rt"><em class="now">зараз</em><em class="ok">${done}</em></span></div>
   <div class="sr pend mv-r2"><span class="gx">${S(barbell, 77.5, { state: 'pending' })}<span class="gd">${S(barbell, 77.5)}</span></span><span class="n">2</span><span class="v">77,5 × 5</span><span class="rt"><em class="now">зараз</em></span></div>
   ${row({ g: S(barbell, 77.5, { state: 'pending' }), n: '3', v: '77,5 × 5', st: 'pend' })}</div>
  <div class="last">Минулого разу 75 × 5 · рекорд 80 × 3</div>
- <a class="cta big ok mv-ok">${check('#fff', 22)}Зарахувати підхід</a>
- <div class="tx"><a>Техніка</a><a>Замінити</a><a>Біль</a></div>
+ <a class="cta big mv-ok">${check('#fff', 22)}Зарахувати підхід</a>
+ ${footer}
 </section>
-<div class="ghost" aria-hidden="true">${barbell(77.5, { W: 361, H: 96 })}</div>
+<div class="ghost" aria-hidden="true"><div class="gi">${BAR_SET({})}</div></div>
+<div class="sceneB" aria-hidden="true">
+ <div class="h-large a" style="top:60px">Новий рекорд</div>
+ <div class="a pick" style="top:110px">Back Squat · 80 × 3</div>
+ <div class="a row2" style="top:156px"><span class="stat">+15<small>кг</small></span><span class="meta">за 8 тижнів · 65 → 80</span></div>
+ <svg class="abs" width="393" height="852" viewBox="0 0 393 852">${w.svg}</svg>
+ <span class="axis" style="left:359px;top:416px">60</span>
+ <span class="num prv mv-80" style="left:${cx(7) - 22}px;top:${w.tops[7] - 8 - 22}px">80</span>
+ ${LB.map((l, i) => `<span class="wl${i === 7 ? ' on' : ''}" style="left:${i ? cx(i) - 22 : 16}px;top:438px${i ? '' : ';text-align:left'}">${l}</span>`).join('')}
+ <div class="scrim"></div>
+ <div class="mv-story">${storyCard('red')}</div>
+</div>
 ${homeInd}`, { cls: 'motion' }));
 }
 
