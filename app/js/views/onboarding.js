@@ -83,7 +83,7 @@ export function installView() {
     title: 'Встановлення', chrome: 'back', className: 'view-install',
     node: h('div', {},
       navHeader({ title: 'Порада: додай Spotter на головний екран', back: '#/welcome' }),
-      h('div', { class: 'page install-card' },
+      h('div', { class: 'page install-body' },
         h('span', { class: 'install-tile', 'aria-hidden': 'true' }, brandMark(44)),
         h('p', { class: 'install-lede' }, 'Так тренування відкривається в один дотик, а твої дані точно не зітруться.'),
         steps)),

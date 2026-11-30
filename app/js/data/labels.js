@@ -6,6 +6,8 @@ export const MUSCLE = {
   quads: 'Квадрицепси', hamstrings: 'Біцепс стегна', glutes: 'Сідниці', calves: 'Литки', core: 'Кор',
 };
 export const MUSCLES = Object.keys(MUSCLE);
+// Accusative, for «Головна вправа на …».
+export const MUSCLE_ACC = { chest: 'груди', back: 'спину', lats: 'найширші', shoulders: 'плечі', side_delts: 'середні дельти', rear_delts: 'задні дельти', biceps: 'біцепс', triceps: 'трицепс', quads: 'квадрицепси', hamstrings: 'біцепс стегна', glutes: 'сідниці', calves: 'литки', core: 'кор' };
 // Colour family of each muscle (rings, chips, body map).
 export const MUSCLE_FAMILY = {
   chest: 'push', shoulders: 'push', triceps: 'push', side_delts: 'push', rear_delts: 'push',

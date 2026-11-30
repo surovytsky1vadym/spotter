@@ -63,7 +63,7 @@ function heroStats(s) {
         icon('flame', 22), h('span', { class: 'b-streak-n num' }, String(st.weeks)), h('span', { class: 'b-streak-l' }, plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])))),
     h('div', { class: 'b-minis' },
       mini('тренування', w.workouts, w.workoutsTarget),
-      mini('підходів', w.sets),
+      mini(plural(w.sets, ['підхід', 'підходи', 'підходів']), w.sets),
       mini('хвилин', w.minutes)));
 }
 

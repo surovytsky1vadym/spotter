@@ -5,7 +5,7 @@ import { button, barbell, toast, photoFor } from '../ui/components.js';
 import { go } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
-import { fmtKg, fmtDate, plural, fmtInt, volParts } from '../core/format.js';
+import { fmtKg, fmtDate, plural, fmtInt, volParts, ofSets } from '../core/format.js';
 import { countUp, confetti, stagger, haptic } from '../core/motion.js';
 import { FAMILY_COLOR } from '../data/labels.js';
 import { splitById, splitLabel } from '../data/splits.js';
@@ -46,7 +46,7 @@ export function finishView(wid) {
   const dayName = dayLabel(rec.dayType);
   const cd = coolDown(rec.dayType, s.profile?.injuries || []);
   const vv = h('span', { class: 'fin-hero-num display num' }, volParts(volume)[0]);
-  const meta = [`${rec.durationMin} хв`, `${sets}/${planned} підходів`, prs.length > 0 && `${prs.length} ${plural(prs.length, ['рекорд', 'рекорди', 'рекордів'])}`].filter(Boolean).join(' · ');
+  const meta = [`${rec.durationMin} хв`, `${sets}/${planned} ${plural(planned, ['підхід', 'підходи', 'підходів'])}`, prs.length > 0 && `${prs.length} ${plural(prs.length, ['рекорд', 'рекорди', 'рекордів'])}`].filter(Boolean).join(' · ');
 
   const rate = h('div', { class: 'rate', role: 'radiogroup', 'aria-labelledby': 'rate-label' },
     [1, 2, 3, 4, 5].map(v => h('button', { type: 'button', class: 'rate-btn', role: 'radio', 'aria-checked': String(rec.fit === v), 'aria-label': `${v} з 5`,
@@ -89,7 +89,7 @@ export function finishView(wid) {
       h('p', { class: 'fin-meta num' }, meta),
       h('p', { class: 'fin-praise' }, praise),
       thumb,
-      h('p', { class: 'done-line sr' }, `${sets} з ${planned} підходів`)),
+      h('p', { class: 'done-line sr' }, `${sets} з ${ofSets(planned)}`)),
     h('div', { class: 'page fin-page' },
       (rec.adapt || []).length > 0 && h('div', { class: 'note note-info note-adapt' }, h('span', { class: 'note-ic' }, icon('sparkle', 18)),
         h('div', { class: 'min0' }, h('p', { class: 'note-sub adapt-h' }, 'Що було змінено під тебе'), rec.adapt.map(n => h('p', { class: 'note-text adapt-line' }, n)))),

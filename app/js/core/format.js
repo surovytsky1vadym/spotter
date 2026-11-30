@@ -16,6 +16,8 @@ export function plural(n, [one, few, many]) {
   if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
   return many;
 }
+// «з 1 підходу», «з 4 підходів»: genitive after «з» (never «1 підходів»).
+export const ofSets = n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'підходу' : 'підходів'}`;
 export const pl = (n, forms) => `${n} ${plural(n, forms)}`;
 
 // "Неділя, 29 листопада"

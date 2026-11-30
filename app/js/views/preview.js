@@ -4,7 +4,7 @@ import { icon } from '../ui/icons.js';
 import { cover, button, muscleTile, tag } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
-import { fmtKg, plural, pl, clock, rangeLabel } from '../core/format.js';
+import { fmtKg, plural, pl, clock, rangeLabel, ofSets } from '../core/format.js';
 import { stagger } from '../core/motion.js';
 import { MUSCLE, EQUIPMENT } from '../data/labels.js';
 import { splitById, splitLabel } from '../data/splits.js';
@@ -84,7 +84,7 @@ export function previewView() {
         h('h1', { class: 'display pv-title' }, dayTitle(w.dayType, w.variant)),
         h('div', { class: 'pv-stats' },
           h('span', { class: 'pv-stat' }, h('span', { class: 'pv-stat-v display num' }, String(live.length)), h('span', { class: 'pv-stat-l' }, plural(live.length, ['вправа', 'вправи', 'вправ']))),
-          h('span', { class: 'pv-stat workout-count' }, h('span', { class: 'pv-stat-v display num' }, String(done)), h('span', { class: 'pv-stat-l' }, ` з ${total} підходів`)),
+          h('span', { class: 'pv-stat workout-count' }, h('span', { class: 'pv-stat-v display num' }, String(done)), h('span', { class: 'pv-stat-l' }, ` з ${ofSets(total)}`)),
           h('span', { class: 'pv-stat' }, h('span', { class: 'pv-stat-v display num pv-time' }, elapsed), h('span', { class: 'pv-stat-l' }, began ? 'минуло' : 'хвилин'))))),
     h('div', { class: 'page pv-page' },
       (changes || !hasMemory) ? h('div', { class: 'stack' },

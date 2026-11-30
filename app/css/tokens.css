@@ -37,10 +37,10 @@
     color-scheme: light;
     --bg: #F4F3F1; --bg-elev: #FFFFFF; --surface: #FFFFFF; --surface-2: #EEEDEA; --surface-3: #E4E2DE;
     --line: rgba(10,10,11,.08); --line-2: rgba(10,10,11,.14);
-    --text: #0A0A0B; --text-2: #52525B; --text-3: #75757E;
-    --accent-ink: #0A0A0B; --accent-text: #D9440C; --accent-soft: rgba(255,90,31,.12);
+    --text: #0A0A0B; --text-2: #52525B; --text-3: #62626B;
+    --accent-ink: #0A0A0B; --accent-text: #B23A0A; --accent-soft: rgba(255,90,31,.12);
     --c-push: #F0484E; --c-pull: #8B6CF0; --c-legs: #E89A00; --c-full: #12B886; --c-arms: #0FB5A3; --c-core: #E2559F;
-    --success: #12B886; --danger: #E5322A; --warning: #B88A00;
+    --success: #12B886; --danger: #C9302A; --warning: #B88A00;
     --glass: rgba(250,249,247,.9); --glass-strong: rgba(250,249,247,.98); --glass-line: rgba(10,10,11,.08);
     --scrim: rgba(10,10,11,.32);
     --highlight: none;
@@ -54,10 +54,10 @@
   color-scheme: light;
   --bg: #F4F3F1; --bg-elev: #FFFFFF; --surface: #FFFFFF; --surface-2: #EEEDEA; --surface-3: #E4E2DE;
   --line: rgba(10,10,11,.08); --line-2: rgba(10,10,11,.14);
-  --text: #0A0A0B; --text-2: #52525B; --text-3: #75757E;
-  --accent-ink: #0A0A0B; --accent-text: #D9440C; --accent-soft: rgba(255,90,31,.12);
+  --text: #0A0A0B; --text-2: #52525B; --text-3: #62626B;
+  --accent-ink: #0A0A0B; --accent-text: #B23A0A; --accent-soft: rgba(255,90,31,.12);
   --c-push: #F0484E; --c-pull: #8B6CF0; --c-legs: #E89A00; --c-full: #12B886; --c-arms: #0FB5A3; --c-core: #E2559F;
-  --success: #12B886; --danger: #E5322A; --warning: #B88A00;
+  --success: #12B886; --danger: #C9302A; --warning: #B88A00;
   --glass: rgba(250,249,247,.9); --glass-strong: rgba(250,249,247,.98); --glass-line: rgba(10,10,11,.08);
   --scrim: rgba(10,10,11,.32);
   --highlight: none;

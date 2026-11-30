@@ -71,7 +71,7 @@
 .b-row-btn { transition: background-color .15s; }
 .b-row-btn:active { background: var(--surface-2); }
 .b-row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.b-row-title { font-size: var(--fs-15); font-weight: 600; letter-spacing: -0.01em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-row-title { font-size: var(--fs-15); font-weight: 600; letter-spacing: -0.01em; color: var(--text); line-height: 1.25; }   /* Ukrainian exercise names are long: wrap, never cut */
 .b-row-sub { font-size: var(--fs-13); color: var(--text-3); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .b-row-value { font-size: var(--fs-15); color: var(--text-2); max-width: 56%; text-align: right; overflow-wrap: anywhere; }
 .b-row-val { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.05; flex: none; }

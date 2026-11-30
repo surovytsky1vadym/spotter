@@ -89,9 +89,9 @@ function weekdaysSection(s) {
       h('span', { class: 'b-dn-v num', 'aria-live': 'polite' }, String(days || '—')),
       stepBtn(1, 'plus', 'Більше днів')),
     h('div', { class: 'b-wd', role: 'group', 'aria-label': 'Дні тренувань' }, DAYS_SHORT.map((d, k) =>
-      h('button', { type: 'button', class: 'b-wd-btn' + (cur.has(k + 1) ? ' on' : ''), 'aria-pressed': String(cur.has(k + 1)), onclick: () => toggle(k + 1) }, d))),
+      h('button', { type: 'button', class: 'b-wd-btn' + (cur.has(k + 1) ? ' on' : ''), 'aria-pressed': String(cur.has(k + 1)), onclick: () => toggle(k + 1) }, cur.has(k + 1) ? icon('check', 14, { stroke: 2.8 }) : null, d))),
     h('p', { class: 'b-help' }, !n
-      ? 'Дні тижня не обрано: застосунок працює без прив’язки до днів. Обери дні, щоб бачити розклад і додати нагадування.'
+      ? 'Дні не обрано: тренування без розкладу. Обери дні, щоб бачити розклад і додати нагадування.'
       : `${n} ${plural(n, ['день', 'дні', 'днів'])} на тиждень. Кількість дописується сама з обраних днів.`),
     sp && !splitFits(sp, days) && h('div', { class: 'b-card b-pad' },
       h('p', { class: 'b-row-title' }, splitLabel(sp)),

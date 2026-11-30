@@ -16,6 +16,8 @@
 // 15 back/close buttons overlapping text of the screen (a chevron drawn over a title)
 // 16 toast: a shown toast must be a compact pill (height <= 64, inside the gutters) on every screen that can raise one
 // 17 uncaught page errors / console errors while a screen renders or is interacted with (a view that throws can leave the previous one on screen)
+// 18 a lone numeric text node next to element siblings (a stray «0» from `count && h(...)`), see Batch 9 I-31
+// Quiz steps 2-7 and the install card are linted with a seeded quiz draft; SE also runs in light mode (Batch 9 I-32)
 // Usage: node tests/layout-lint.mjs   (needs the app at http://127.0.0.1:8765/; BASE env overrides)
 // Also exported: runLayoutLint(browser, base) -> { fails, lines } for tests/acceptance.mjs.
 import { webkit, devices } from 'playwright';
@@ -31,7 +33,8 @@ export const LINT_VIEWPORTS = [
   { key: 'ip13pro', dev: devices['iPhone 13 Pro'] },
 ];
 const SEEDED = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/profile', '#/checkin', '#/workout', '#/history/w014', '#/exercise/bench_press', '#/exercise/machine_incline_press', '#/settings/split', '#/settings/equipment', '#/settings/gym', '#/settings/theme', '#/settings/weekdays', '#/calendar', '#/plan/edit/push'];
-const FRESH = ['#/welcome', '#/quiz/1'];
+const FRESH = ['#/welcome', '#/install', '#/quiz/1', '#/quiz/2', '#/quiz/3', '#/quiz/4', '#/quiz/5', '#/quiz/6', '#/quiz/7'];
+const QUIZ_DRAFT = { goal: 'gain', level: 'beginner', location: 'home', equipment: ['dumbbells'], days: 3, injuries: [], nick: '', gender: null, split: null, _noneTapped: true };
 const TABS = ['#/home', '#/library', '#/progress', '#/profile'];
 
 // Card-like classes whose padding must be equal on all four sides.
@@ -68,7 +71,7 @@ function lintInPage({ gutter, cardSel, allow, tapAllow }) {
   // background colour behind an element's text: walk up until opaque; null when an image/gradient is hit
   const bgOf = el => { const layers = []; let e = el;
     for (; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage && cs.backgroundImage !== 'none') return null; const c = parseC(cs.backgroundColor); if (c && c[3] > 0) { layers.push(c); if (c[3] >= .999) break; } }
-    let base = layers.length && layers[layers.length - 1][3] >= .999 ? layers.pop() : [10, 10, 11, 1]; // page --bg dark fallback
+    let base = layers.length && layers[layers.length - 1][3] >= .999 ? layers.pop() : (parseC(getComputedStyle(document.body).backgroundColor) || [10, 10, 11, 1]); // page --bg fallback (dark or light)
     while (layers.length) base = over(layers.pop(), base); return base; };
 
   const seenC = new Set(), seenW = new Set(), seenP = new Set();
@@ -95,11 +98,20 @@ function lintInPage({ gutter, cardSel, allow, tapAllow }) {
     const fg = parseC(cs.color); if (!fg) continue;
     const bg = bgOf(el);
     if (!bg) { stats.imageBg++; continue; }
+    // light page: near-white text sits on photo covers or accent fills (a sibling image the walk cannot see), so it is counted, not judged
+    if (bg[0] > 200 && fg[0] >= 240 && fg[1] >= 240 && fg[2] >= 240) { stats.imageBg++; continue; }
     const f = over([fg[0], fg[1], fg[2], fg[3] * opac(el)], bg);
     const cr = ratio(f, bg);
     if (cr < 4.5) { const k = `${sel(el)}|${fg}|${bg}`; if (!seenC.has(k)) { seenC.add(k); out.push(`low contrast ${cr.toFixed(2)}:1 ${label} rgb(${f.slice(0, 3).map(Math.round)}) on rgb(${bg.slice(0, 3).map(Math.round)})`); } }
   }
 
+  // 18 a bare number as the only text of an element that also holds other elements
+  { const seen18 = new Set();
+    for (const el of view.querySelectorAll('*')) {
+      if (el.closest('svg, .sr, .num') || !visible(el) || !el.children.length) continue;
+      const own = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).map(n => n.textContent.trim());
+      if (own.length === 1 && /^\d+$/.test(own[0])) { const k = sel(el); if (!seen18.has(k)) { seen18.add(k); out.push(`lone numeric text node "${own[0]}" in ${sel(el)} (stray «0»?)`); } }
+    } }
   // 9 literal null/undefined/NaN in rendered text
   { const walker = document.createTreeWalker(view, NodeFilter.SHOW_TEXT); const seen9 = new Set();
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -214,9 +226,12 @@ function toastInPage() {
 
 export async function runLayoutLint(browser, base, { log = () => {} } = {}) {
   const fails = []; let screens = 0, skipped = 0;
-  for (const vp of LINT_VIEWPORTS) {
+  const passes = LINT_VIEWPORTS.flatMap(vp => [{ vp, scheme: 'dark' }, ...(vp.key === 'se' ? [{ vp, scheme: 'light' }] : [])]);
+  for (const { vp: vp0, scheme } of passes) {
+    const vp = scheme === 'light' ? { ...vp0, key: vp0.key + '-light' } : vp0;
     for (const seeded of [true, false]) {
-      const ctx = await browser.newContext({ ...vp.dev, colorScheme: 'dark', serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' });
+      const ctx = await browser.newContext({ ...vp0.dev, colorScheme: scheme, serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' });
+      if (!seeded) await ctx.addInitScript(d => { try { if (!sessionStorage.getItem('spotter.quiz')) sessionStorage.setItem('spotter.quiz', JSON.stringify(d)); } catch {} }, QUIZ_DRAFT);
       if (seeded) await ctx.addInitScript(x => { try { if (!localStorage.getItem('spotter.v1')) localStorage.setItem('spotter.v1', JSON.stringify(x)); } catch {} }, buildSeed(new Date()));
       const page = await ctx.newPage(); const hdr = {}; const errs = [];
       page.on('pageerror', e => errs.push(`page error: ${String(e.message || e).slice(0, 90)}`));

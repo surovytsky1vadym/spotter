@@ -53,7 +53,7 @@ export function calendarView() {
     blocks,
     h('section', { class: 'card cal-ics' },
       h('h2', { class: 'card-title' }, 'Нагадування'),
-      h('p', { class: 'b-help' }, `Щотижня о обраний час, ${wd.length} ${plural(wd.length, ['день', 'дні', 'днів'])}: ${wd.map(d => WD[d - 1]).join(', ')}. Нагадування приходить за 30 хвилин.`),
+      h('p', { class: 'b-help' }, `Щотижня в обраний час, ${wd.length} ${plural(wd.length, ['день', 'дні', 'днів'])}: ${wd.map(d => WD[d - 1]).join(', ')}. Нагадування через календар телефону, за 30 хвилин до тренування.`),
       h('label', { class: 'cal-time-row' }, h('span', {}, 'Час'), input),
       button('Додати в календар', { icon: 'download', onClick: add, cls: 'b-full' })));
   return { title: 'Календар', node, chrome: 'back', back: '#/home', className: 'b-view', onMount: el => wireHeader(el) };

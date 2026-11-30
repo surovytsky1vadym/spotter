@@ -5,7 +5,7 @@ import { load, save } from '../core/state.js';
 import { go, refresh } from '../core/router.js';
 import { track } from '../core/events.js';
 import { fmtKg, fmtDate, plural } from '../core/format.js';
-import { MUSCLE, MUSCLE_FAMILY, FAMILY_COLOR } from '../data/labels.js';
+import { MUSCLE, MUSCLE_ACC, MUSCLE_FAMILY, FAMILY_COLOR } from '../data/labels.js';
 import { exById, timedSec } from '../domain/plan.js';
 import { exerciseSeries, prs } from '../domain/progress.js';
 import { lineChart, fmtNum } from '../ui/charts.js';
@@ -147,7 +147,7 @@ export function exerciseInfoView(id) {
     if (preferred) delete s.prefs[e.muscle]; else { s.prefs[e.muscle] = e.id; if (s.disliked) delete s.disliked[e.id]; }
     save();
     track('settings_changed', { field: 'prefs', from, to: preferred ? null : e.id });
-    toast(preferred ? 'Пріоритет знято' : `Головна для ${muscleName}`);
+    toast(preferred ? 'Пріоритет знято' : `Головна вправа на ${MUSCLE_ACC[e.muscle] || muscleName.toLowerCase()}`);
     refresh();
   };
   const setRemoved = () => {
@@ -182,7 +182,7 @@ export function exerciseInfoView(id) {
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Твій прогрес'), historyBlock(s, e)),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'У плані'),
       h('div', { class: 'b-card b-list' },
-        toggleRow({ ico: 'sparkle', title: `Головна для ${muscleName}`, sub: 'Ставити в план першою', on: preferred, onToggle: setPref }),
+        toggleRow({ ico: 'sparkle', title: `Головна вправа на ${MUSCLE_ACC[e.muscle] || muscleName.toLowerCase()}`, sub: 'Ставити в план першою', on: preferred, onToggle: setPref }),
         toggleRow({ ico: 'thumbDown', title: 'Прибрати з плану', sub: removed ? 'Прибрано. Повернути можна тут або в профілі' : 'Не з’являтиметься в плані', on: removed, onToggle: setRemoved, danger: true }))));
   return { title: e.name, node, chrome: 'back', back: '#/library', className: 'b-view b-view-hero', onMount: el => wireHero(el, 300) };
 }

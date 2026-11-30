@@ -12,6 +12,7 @@ import { GOALS, LEVELS, LOCATIONS, AREAS, EQUIPMENT, defaultEquipment } from '..
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel, splitChoices } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
 import { ctxFor, adaptationLines } from '../core/session.js';
+import { DEFAULT_WEEKDAYS } from '../domain/calendar.js';
 import { muscleTile } from '../ui/components.js';
 import { injuryMap } from '../ui/bodymap.js';
 
@@ -65,14 +66,18 @@ const next = n => {
   const L = stepList(), i = L.indexOf(n) < 0 ? L.indexOf(3) : L.indexOf(n);
   go(`#/quiz/${L[i + 1] ?? n + 1}`, { dir: 'push' });
 };
-// «Продовжити» looks disabled (.is-off) until the step has an answer; a tap then still explains what is missing.
+// «Продовжити» keeps the ember look; a tap with no answer shakes the options and explains what is missing.
 let nextSync = () => {};
 const nextBtn = (n, ok, msg, label = 'Продовжити') => {
+  // Always the same ember button (it is tappable); with no answer a tap shakes the options and says what is missing.
   const b = button(label, { size: 'lg', cls: 'q-next', onClick: () => {
-    if (ok()) next(n); else { quizError = msg; keep(); refresh(); }
+    if (ok()) next(n);
+    else {
+      quizError = msg; keep(); refresh(); haptic([20, 40, 20]);
+      setTimeout(() => { const o = document.querySelector('.view:not(.leaving) .choices, .view:not(.leaving) .area-grid'); if (o && !reduced()) animate(o, [{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }], { duration: 380, easing: 'ease-out' }); }, 30);
+    }
   } });
-  nextSync = () => b.classList.toggle('is-off', !ok());
-  nextSync();
+  nextSync = () => {};
   return b;
 };
 
@@ -210,7 +215,7 @@ function injuriesStep(err) {
     quiz.injuries = quiz.injuries.includes(id) ? quiz.injuries.filter(x => x !== id) : [...quiz.injuries, id];
     keep(); haptic(6); refresh();
   } });
-  return shell(6, { title: 'Що треба берегти?', sub: 'Вправи з вільною вагою, які навантажують ці зони, не потраплять у план. Тренажери залишаться.', err,
+  return shell(6, { title: 'Що треба берегти?', sub: quiz.location === 'home' ? 'Вправи, які навантажують ці зони, не потраплять у план. Підберемо м’якші.' : 'Вправи з вільною вагою, які навантажують ці зони, не потраплять у план. Тренажери залишаться.', err,
     content: h('div', { class: 'stack-lg' }, none,
       h('div', { class: 'stack' }, h('p', { class: 'kicker' }, 'Торкнись зон на тілі'), map, h('p', { class: 'inj-cap' }, 'Ліва й права сторона разом')),
       h('div', { class: 'stack' }, h('p', { class: 'kicker' }, 'Або обери зі списку'), chips)),
@@ -264,7 +269,7 @@ function splitStep(err) {
     const equipment = Array.isArray(quiz.equipment) ? quiz.equipment : defaultEquipment(quiz.location);
     s.profile = { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], equipment, gender: null };
     s.nick = '';   // name and gender are asked after the plan reveal (optional)
-    s.settings = { ...s.settings, days: quiz.days, split: sp.id, location: quiz.location };
+    s.settings = { ...s.settings, days: quiz.days, split: sp.id, location: quiz.location, weekdays: [...(DEFAULT_WEEKDAYS[quiz.days] || [])] };   // the split preview's weekdays are the starting choice
     s.rotation = 0;
     save();
     track('quiz_completed', { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], nick: '' });

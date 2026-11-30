@@ -127,7 +127,7 @@ export function adaptationLines(where = defaultWhere(), dayType = nextDayType(),
     removed.forEach((id, i) => {
       const hit = (exById(id)?.loads || []).find(a => inj.includes(a)) || inj[0];
       const label = AREAS.find(a => a.id === hit)?.label || '';
-      lines.push(added[i] ? `${label}: ${exName(id)} → ${exName(added[i])}` : `${label}: без ${exName(id)}`);
+      lines.push(added[i] ? `${label}: ${exName(id)} → ${exName(added[i])}` : `${label}: прибрали ${exName(id)}`);
     });
   }
   if (ci) {
