@@ -15,6 +15,7 @@ import { openSheet, equipLine, availableSet } from './library.js';
 
 import { toast, sheetHead, segmented } from '../ui/components.js';
 import { heroBar, wireHero } from './history.js';
+import { playerPoster } from './workout.js';
 
 export function videoPlayer(e) {
   track('video_opened', { ex: e.id });
@@ -26,7 +27,7 @@ export function videoPlayer(e) {
   let close;
   const content = h('div', { class: 'b-player' },
     sheetHead(e.nameEn || e.name, { sub: 'Техніка за 60 секунд', close: () => close() }),
-    h('div', { class: 'b-player-box' }, frame));
+    h('div', { class: 'b-player-box' }, frame, playerPoster(frame)));
   close = openSheet(content, { label: e.nameEn || e.name, tall: true });
 }
 

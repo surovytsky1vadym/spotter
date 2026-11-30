@@ -365,10 +365,19 @@ function exportData(s) {
 }
 export function privacySheet() {
   let close;
-  close = sheet(h('div', { class: 'sheet-body' }, sheetHead('Які дані ми збираємо', { close: () => close() }),
-    h('p', { class: 'sheet-text b-privacy' }, PRIVACY),
-    button('Зрозуміло', { size: 'lg', onClick: () => close(), cls: 'b-full', attrs: { 'data-autofocus': true } })), { label: 'Які дані ми збираємо' });
+  close = sheet(h('div', { class: 'sheet-body' },
+    sheetHead('Які дані ми збираємо', { close: () => close() }),
+    h('div', { class: 'privacy-points' },
+      point('lock', 'Без імені, пошти й телефону', 'Лише випадковий код SP-XXXX і нікнейм, який ти обираєш.'),
+      point('heart', 'Травми й біль — це дані про здоров’я', 'Обробляємо їх тільки для курсового дослідження KSE.'),
+      point('play', 'Відео з YouTube', 'Прев’ю й відео вантажаться з YouTube, тож Google бачить твою IP-адресу.')),
+    (() => { const full = h('p', { class: 'sheet-text', hidden: true }, PRIVACY);   // the 15-line wall sits behind «Детальніше» (r1 #78)
+      const more = h('button', { type: 'button', class: 'link-btn', 'aria-expanded': 'false', onclick: () => { full.hidden = !full.hidden; more.setAttribute('aria-expanded', String(!full.hidden)); more.textContent = full.hidden ? 'Детальніше' : 'Сховати'; } }, 'Детальніше');
+      return h('div', { class: 'stack' }, more, full); })(),
+    button('Зрозуміло', { size: 'lg', onClick: () => close() })), { label: 'Які дані ми збираємо' });
 }
+const point = (ic, title, text) => h('div', { class: 'privacy-point' }, h('span', { class: 'pp-ic' }, icon(ic, 20)),
+  h('div', { class: 'min0' }, h('p', { class: 'pp-title' }, title), h('p', { class: 'pp-text' }, text)));
 async function startOver() {
   const ok = await confirmSheet({ title: 'Почати спочатку?', text: 'Історія, ваги й план зітруться з цього пристрою. Опитування доведеться пройти знову.', ok: 'Стерти й почати', danger: true, ic: 'info' });
   if (!ok) return;

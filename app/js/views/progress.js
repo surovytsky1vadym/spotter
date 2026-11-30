@@ -180,8 +180,9 @@ export function progressView(params = {}) {
   const t = largeTitle('Прогрес', { kicker: st.weeks ? `${st.weeks} ${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль` : 'Твої тренування' });
   const body = h('div', { class: 'b-tabbody' }, tab === 'activity' ? activity(s) : overview(s));
   const hasHistory = (s.history || []).length > 0;   // nothing to switch between before the first workout (r1 #33)
-  const seg = hasHistory && segmented({ options: [{ id: 'overview', label: 'Огляд' }, { id: 'activity', label: 'Активність' }], value: tab, label: 'Розділ прогресу', cls: 'b-tabseg',
+  const seg = segmented({ options: [{ id: 'overview', label: 'Огляд' }, { id: 'activity', label: 'Активність' }], value: tab, label: 'Розділ прогресу', cls: 'b-tabseg',
     onChange: v => { if (v !== lastTab) setTimeout(() => go(v === 'activity' ? '#/progress/activity' : '#/progress', { replace: true, dir: 'fade' }), 160); } });
+  if (!hasHistory) { seg.classList.add('is-disabled'); seg.setAttribute('aria-disabled', 'true'); seg.querySelectorAll('button').forEach(b => { b.disabled = true; }); }   // r2 #13: visible but off until there is something to switch between
   const node = h('div', { class: 'b-page b-progress' }, t.node, seg || null, body);
   return { title: 'Прогрес', node, tab: 'progress', chrome: 'tabs', className: 'b-view tab-root', onMount: t.onMount };
 }

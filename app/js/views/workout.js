@@ -165,6 +165,13 @@ function videoBlock(e) {
   return box;
 }
 
+// r2 #15: the app's own poster covers the frame until the video has loaded, so no foreign thumbnail (creator avatar, burned-in headline) shows
+export function playerPoster(frame) {
+  const p = h('div', { class: 'player-poster', 'aria-hidden': 'true' }, icon('play', 28));
+  frame.addEventListener('load', () => setTimeout(() => { p.classList.add('gone'); setTimeout(() => p.remove(), 350); }, 900));
+  return p;
+}
+
 function player(e) {
   if (!navigator.onLine) { toast('Відео недоступне без інтернету', { tone: 'error' }); return; }
   track('video_opened', { ex: e.id });
@@ -174,7 +181,7 @@ function player(e) {
   close = sheet(h('div', { class: 'sheet-body player' },
     h('div', { class: 'sheet-head' }, h('div', { class: 'min0' }, h('p', { class: 'kicker' }, 'Техніка'), h('h2', { class: 'sheet-title' }, exName(e))),
       h('button', { class: 'icon-btn icon-btn-soft', type: 'button', 'aria-label': 'Закрити відео', onclick: () => close() }, icon('close', 18))),
-    h('div', { class: 'player-box' }, frame),
+    h('div', { class: 'player-box' }, frame, playerPoster(frame)),
     h('ol', { class: 'cues cues-compact' }, e.cues.map(c => h('li', {}, c)))), { label: `Відео: ${exName(e)}`, detent: 'large', cls: 'sheet-player' });
 }
 

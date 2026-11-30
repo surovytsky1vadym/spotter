@@ -76,7 +76,7 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 
 /* ---- check-in: neutral question, alarm styling only once something is marked ---- */
 .c-pain { background: var(--surface-2); color: var(--text-2); }
-.pain-item:not([aria-checked="true"]) .pain-tag { visibility: hidden; }
+.pain-item .pain-tag { height: 32px; color: var(--text-2); }   /* r2 #19: idle rows carry the outline «Болить» pill (the affordance), red fill once marked */
 .pain-item .mdot { margin-left: 4px; }
 
 /* ---- finish: no tinted fog behind the hero ---- */
@@ -314,3 +314,27 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 .gender-opt { font-size: var(--fs-15); }
 /* ---- r2 #61: the code placeholder is a mask, not a value ---- */
 .input-code::placeholder { color: var(--text-3); }
+
+/* ---- r2 #4: scrolled content never meets a raw cut line: quiz bar and sheet heads are solid and end in a 20px scroll-edge fade ---- */
+.q-top::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 20px; pointer-events: none; background: linear-gradient(to bottom, var(--bg), transparent); }
+.sheet-scroll > .sheet-body > .sheet-head, .b-sheetx .sheet-body > .sheet-head { position: sticky; top: 0; z-index: 4; margin: 0 calc(-1 * var(--gutter)); padding: var(--s2) var(--gutter) var(--s3); background: var(--glass-strong); }
+.sheet-scroll > .sheet-body > .sheet-head::after, .b-sheetx .sheet-body > .sheet-head::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 16px; pointer-events: none; background: linear-gradient(to bottom, var(--glass-strong), transparent); }
+
+/* ---- r2 #16: done-today hero: shorter, copy and button anchored 20px above the card bottom (no floating glass button) ---- */
+.hero-done { min-height: 300px; justify-content: flex-end; }
+.hero-done .hero-body { padding-bottom: var(--s5); }
+.hero-done .done-cta { margin-top: var(--s2); }
+
+/* ---- r2 #13: empty progress: a sharp photo under a 0->80% scrim (the blurred one read as a smeared JPEG); the control stays, disabled ---- */
+.b-emptyhero .b-photo { filter: none; transform: none; }
+.b-emptyhero .b-hero-scrim { background: linear-gradient(180deg, rgba(10,10,11,.1) 0%, rgba(10,10,11,.35) 30%, rgba(10,10,11,.8) 100%); }
+.seg.is-disabled { opacity: .45; pointer-events: none; }
+
+/* ---- r2 #15: own poster over the player until it has loaded ---- */
+.player-box, .b-player-box { position: relative; }
+.player-poster { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none; color: var(--text-2); border-radius: inherit;
+  background: radial-gradient(70% 55% at 50% 45%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 75%), var(--surface-2); transition: opacity .3s; }
+.player-poster.gone { opacity: 0; }
+/* ---- r2 #14: preview thumbnails are a neutral body map with a quiet family heat, not a bright cut-out ---- */
+.ex-row-thumb .bm-tile { background: var(--surface-2); }
+.ex-row-thumb .bm-tile svg { opacity: .8; }

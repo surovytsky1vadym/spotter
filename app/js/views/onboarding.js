@@ -11,7 +11,7 @@ import { CONFIG } from '../core/config.js';
 import { PRIVACY } from '../data/labels.js';
 import { DAY_TYPES } from '../data/splits.js';
 import { sanitize } from '../core/session.js';
-import { installSteps } from './settings.js';
+import { installSteps, privacySheet } from './settings.js';
 
 const SLIDES = [
   { kicker: 'Пам’ять', title: ['План, який', 'пам’ятає тебе'], text: 'Ваги з минулого тренування вже в плані. Продовжуй з того самого місця.' },
@@ -19,21 +19,6 @@ const SLIDES = [
   { kicker: 'Заміна', title: ['Болить?', 'Замінимо'], text: 'Заміна на той самий м’яз за два дотики. Те, що болить, не повернеться в план.' },
 ];
 
-export function privacySheet() {
-  let close;
-  close = sheet(h('div', { class: 'sheet-body' },
-    sheetHead('Які дані ми збираємо', { close: () => close() }),
-    h('div', { class: 'privacy-points' },
-      point('lock', 'Без імені, пошти й телефону', 'Лише випадковий код SP-XXXX і нікнейм, який ти обираєш.'),
-      point('heart', 'Травми й біль — це дані про здоров’я', 'Обробляємо їх тільки для курсового дослідження KSE.'),
-      point('play', 'Відео з YouTube', 'Прев’ю й відео вантажаться з YouTube, тож Google бачить твою IP-адресу.')),
-    (() => { const full = h('p', { class: 'sheet-text', hidden: true }, PRIVACY);   // the 15-line wall sits behind «Детальніше» (r1 #78)
-      const more = h('button', { type: 'button', class: 'link-btn', 'aria-expanded': 'false', onclick: () => { full.hidden = !full.hidden; more.setAttribute('aria-expanded', String(!full.hidden)); more.textContent = full.hidden ? 'Детальніше' : 'Сховати'; } }, 'Детальніше');
-      return h('div', { class: 'stack' }, more, full); })(),
-    button('Зрозуміло', { size: 'lg', onClick: () => close() })), { label: 'Які дані ми збираємо', detent: 'large' });
-}
-const point = (ic, title, text) => h('div', { class: 'privacy-point' }, h('span', { class: 'pp-ic' }, icon(ic, 20)),
-  h('div', { class: 'min0' }, h('p', { class: 'pp-title' }, title), h('p', { class: 'pp-text' }, text)));
 
 export function welcomeView() {
   let i = 0, timer = null, x0 = null, dx = 0;
