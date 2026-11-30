@@ -1,0 +1,1503 @@
+{
+ "daria": {
+  "days": {
+   "fb3/full/0": [
+    "glute_bridge:4x10",
+    "push_up:4x10",
+    "one_arm_db_row:4x10",
+    "db_rdl:4x10",
+    "db_shoulder_press:4x10"
+   ],
+   "fb3/full/1": [
+    "glute_bridge:4x10",
+    "db_floor_press:4x10",
+    "db_bent_over_row:4x10",
+    "single_leg_rdl:4x10",
+    "pike_push_up:4x10"
+   ],
+   "fb3/full/2": [
+    "glute_bridge:4x10",
+    "decline_push_up:4x10",
+    "inverted_row_table:4x10",
+    "db_rdl:4x10",
+    "db_shoulder_press:4x10"
+   ],
+   "ul2/upper/0": [
+    "push_up:4x10",
+    "one_arm_db_row:4x10",
+    "db_shoulder_press:4x10",
+    "db_pullover:4x10",
+    "db_curl:4x10"
+   ],
+   "ul2/upper/1": [
+    "db_floor_press:4x10",
+    "db_bent_over_row:4x10",
+    "pike_push_up:4x10",
+    "db_lat_row:4x10",
+    "hammer_curl:4x10"
+   ],
+   "ul2/upper/2": [
+    "decline_push_up:4x10",
+    "inverted_row_table:4x10",
+    "db_shoulder_press:4x10",
+    "db_pullover:4x10",
+    "towel_curl:4x10"
+   ],
+   "ul2/lower/0": [
+    "db_rdl:4x10",
+    "glute_bridge:4x10",
+    "db_calf_raise:4x10",
+    "plank:4x30"
+   ],
+   "ul2/lower/1": [
+    "single_leg_rdl:4x10",
+    "single_leg_glute_bridge:4x10",
+    "db_calf_raise:4x10",
+    "dead_bug:4x10"
+   ],
+   "ul2/lower/2": [
+    "db_rdl:4x10",
+    "glute_bridge:4x10",
+    "db_calf_raise:4x10",
+    "side_plank:4x30"
+   ]
+  },
+  "cand": {
+   "chest": [
+    "push_up",
+    "db_floor_press",
+    "decline_push_up"
+   ],
+   "back": [
+    "one_arm_db_row",
+    "db_bent_over_row",
+    "inverted_row_table",
+    "superman"
+   ],
+   "lats": [
+    "db_pullover",
+    "db_lat_row"
+   ],
+   "shoulders": [
+    "db_shoulder_press",
+    "pike_push_up"
+   ],
+   "side_delts": [
+    "db_lateral_raise",
+    "db_upright_row"
+   ],
+   "rear_delts": [
+    "db_rear_delt_fly",
+    "db_rear_delt_row"
+   ],
+   "biceps": [
+    "db_curl",
+    "hammer_curl",
+    "towel_curl"
+   ],
+   "triceps": [
+    "overhead_db_extension",
+    "chair_dips",
+    "diamond_push_up"
+   ],
+   "quads": [],
+   "hamstrings": [
+    "db_rdl",
+    "single_leg_rdl"
+   ],
+   "glutes": [
+    "glute_bridge",
+    "single_leg_glute_bridge"
+   ],
+   "calves": [
+    "db_calf_raise"
+   ],
+   "core": [
+    "plank",
+    "dead_bug",
+    "side_plank"
+   ]
+  }
+ },
+ "valeriia": {
+  "days": {
+   "fb3/full/0": [
+    "squat:4x10",
+    "bench_press:4x10",
+    "seated_cable_row:4x10",
+    "seated_leg_curl:4x10",
+    "machine_shoulder_press:4x10"
+   ],
+   "fb3/full/1": [
+    "leg_press:4x10",
+    "bench_press:4x10",
+    "chest_supported_row:4x10",
+    "lying_leg_curl:4x10",
+    "smith_shoulder_press:4x10"
+   ],
+   "fb3/full/2": [
+    "goblet_squat:4x10",
+    "bench_press:4x10",
+    "one_arm_db_row:4x10",
+    "db_rdl:4x10",
+    "db_shoulder_press:4x10"
+   ],
+   "ppl/push/0": [
+    "bench_press:4x10",
+    "machine_shoulder_press:4x10",
+    "chest_press_machine:4x10",
+    "machine_lateral_raise:4x10",
+    "cable_pushdown:4x10"
+   ],
+   "ppl/push/1": [
+    "chest_press_machine:4x10",
+    "smith_shoulder_press:4x10",
+    "bench_press:4x10",
+    "db_lateral_raise:4x10",
+    "overhead_db_extension:4x10"
+   ],
+   "ppl/push/2": [
+    "chest_press_machine:4x10",
+    "db_shoulder_press:4x10",
+    "bench_press:4x10",
+    "cable_lateral_raise:4x10",
+    "chair_dips:4x10"
+   ],
+   "ppl/pull/0": [
+    "lat_pulldown:4x10",
+    "seated_cable_row:4x10",
+    "reverse_pec_deck:4x10",
+    "preacher_curl:4x10",
+    "chest_supported_row:4x10"
+   ],
+   "ppl/pull/1": [
+    "db_pullover:4x10",
+    "one_arm_db_row:4x10",
+    "face_pull:4x10",
+    "cable_curl:4x10",
+    "superman:4x10"
+   ],
+   "ppl/pull/2": [
+    "db_lat_row:4x10",
+    "db_bent_over_row:4x10",
+    "db_rear_delt_fly:4x10",
+    "db_curl:4x10",
+    "inverted_row_table:4x10"
+   ],
+   "ppl/legs/0": [
+    "squat:4x10",
+    "seated_leg_curl:4x10",
+    "hip_abduction_machine:4x10",
+    "leg_press:4x10",
+    "standing_calf_raise:4x10"
+   ],
+   "ppl/legs/1": [
+    "goblet_squat:4x10",
+    "lying_leg_curl:4x10",
+    "cable_kickback:4x10",
+    "squat:4x10",
+    "seated_calf_raise:4x10"
+   ],
+   "ppl/legs/2": [
+    "leg_press:4x10",
+    "db_rdl:4x10",
+    "glute_bridge:4x10",
+    "squat:4x10",
+    "leg_press_calf_raise:4x10"
+   ]
+  },
+  "cand": {
+   "chest": [
+    "bench_press",
+    "chest_press_machine",
+    "pec_deck",
+    "incline_db_press",
+    "push_up",
+    "db_floor_press",
+    "cable_fly",
+    "decline_push_up"
+   ],
+   "back": [
+    "seated_cable_row",
+    "chest_supported_row",
+    "one_arm_db_row",
+    "superman",
+    "db_bent_over_row",
+    "inverted_row_table",
+    "barbell_row",
+    "t_bar_row"
+   ],
+   "lats": [
+    "lat_pulldown",
+    "db_pullover",
+    "db_lat_row",
+    "straight_arm_pulldown",
+    "chin_up"
+   ],
+   "shoulders": [
+    "machine_shoulder_press",
+    "smith_shoulder_press",
+    "db_shoulder_press",
+    "pike_push_up",
+    "overhead_press"
+   ],
+   "side_delts": [
+    "machine_lateral_raise",
+    "db_lateral_raise",
+    "cable_lateral_raise",
+    "cable_y_raise",
+    "db_upright_row"
+   ],
+   "rear_delts": [
+    "reverse_pec_deck",
+    "face_pull",
+    "db_rear_delt_fly",
+    "cable_rear_delt_fly",
+    "db_rear_delt_row"
+   ],
+   "biceps": [
+    "preacher_curl",
+    "cable_curl",
+    "db_curl",
+    "hammer_curl",
+    "towel_curl",
+    "barbell_curl",
+    "incline_db_curl"
+   ],
+   "triceps": [
+    "cable_pushdown",
+    "overhead_db_extension",
+    "chair_dips",
+    "cable_overhead_extension",
+    "diamond_push_up",
+    "skull_crusher"
+   ],
+   "quads": [
+    "squat",
+    "leg_press",
+    "leg_extension",
+    "goblet_squat",
+    "lunges_db",
+    "bodyweight_squat",
+    "reverse_lunge",
+    "hack_squat",
+    "bulgarian_split_squat"
+   ],
+   "hamstrings": [
+    "seated_leg_curl",
+    "lying_leg_curl",
+    "db_rdl",
+    "single_leg_rdl",
+    "sliding_leg_curl",
+    "romanian_deadlift"
+   ],
+   "glutes": [
+    "hip_abduction_machine",
+    "cable_kickback",
+    "glute_bridge",
+    "single_leg_glute_bridge",
+    "hip_thrust"
+   ],
+   "calves": [
+    "standing_calf_raise",
+    "seated_calf_raise",
+    "leg_press_calf_raise",
+    "db_calf_raise"
+   ],
+   "core": [
+    "plank",
+    "dead_bug",
+    "side_plank",
+    "cable_crunch",
+    "hanging_knee_raise"
+   ]
+  }
+ },
+ "vlad": {
+  "days": {
+   "ul2/upper/0": [
+    "bench_press:4x10",
+    "barbell_row:4x10",
+    "overhead_press:4x10",
+    "lat_pulldown:4x10",
+    "barbell_curl:4x10"
+   ],
+   "ul2/upper/1": [
+    "bench_press:4x10",
+    "seated_cable_row:4x10",
+    "machine_shoulder_press:4x10",
+    "pull_up:4x10",
+    "cable_curl:4x10"
+   ],
+   "ul2/upper/2": [
+    "bench_press:4x10",
+    "chest_supported_row:4x10",
+    "db_shoulder_press:4x10",
+    "straight_arm_pulldown:4x10",
+    "db_curl:4x10"
+   ],
+   "ul2/lower/0": [
+    "squat:4x10",
+    "romanian_deadlift:4x10",
+    "hip_thrust:4x10",
+    "standing_calf_raise:4x10",
+    "plank:4x30"
+   ],
+   "ul2/lower/1": [
+    "squat:4x10",
+    "seated_leg_curl:4x10",
+    "cable_kickback:4x10",
+    "seated_calf_raise:4x10",
+    "dead_bug:4x10"
+   ],
+   "ul2/lower/2": [
+    "squat:4x10",
+    "db_rdl:4x10",
+    "glute_bridge:4x10",
+    "db_calf_raise:4x10",
+    "hanging_leg_raise:4x10"
+   ]
+  },
+  "cand": {
+   "chest": [
+    "bench_press",
+    "incline_db_press",
+    "chest_press_machine",
+    "cable_fly",
+    "push_up",
+    "db_floor_press",
+    "decline_push_up",
+    "pec_deck"
+   ],
+   "back": [
+    "barbell_row",
+    "seated_cable_row",
+    "chest_supported_row",
+    "one_arm_db_row",
+    "db_bent_over_row",
+    "t_bar_row",
+    "inverted_row_table",
+    "superman"
+   ],
+   "lats": [
+    "lat_pulldown",
+    "pull_up",
+    "straight_arm_pulldown",
+    "db_pullover",
+    "db_lat_row",
+    "chin_up"
+   ],
+   "shoulders": [
+    "overhead_press",
+    "machine_shoulder_press",
+    "db_shoulder_press",
+    "pike_push_up",
+    "smith_shoulder_press"
+   ],
+   "side_delts": [
+    "db_lateral_raise",
+    "cable_lateral_raise",
+    "machine_lateral_raise",
+    "db_upright_row",
+    "cable_y_raise"
+   ],
+   "rear_delts": [
+    "face_pull",
+    "reverse_pec_deck",
+    "db_rear_delt_fly",
+    "db_rear_delt_row",
+    "cable_rear_delt_fly"
+   ],
+   "biceps": [
+    "barbell_curl",
+    "cable_curl",
+    "db_curl",
+    "hammer_curl",
+    "preacher_curl",
+    "incline_db_curl",
+    "towel_curl"
+   ],
+   "triceps": [
+    "cable_pushdown",
+    "skull_crusher",
+    "overhead_db_extension",
+    "chair_dips",
+    "cable_overhead_extension",
+    "diamond_push_up"
+   ],
+   "quads": [
+    "squat",
+    "leg_press",
+    "leg_extension",
+    "goblet_squat",
+    "lunges_db",
+    "bulgarian_split_squat",
+    "hack_squat",
+    "bodyweight_squat",
+    "reverse_lunge"
+   ],
+   "hamstrings": [
+    "romanian_deadlift",
+    "seated_leg_curl",
+    "db_rdl",
+    "single_leg_rdl",
+    "lying_leg_curl",
+    "sliding_leg_curl"
+   ],
+   "glutes": [
+    "hip_thrust",
+    "cable_kickback",
+    "glute_bridge",
+    "single_leg_glute_bridge",
+    "hip_abduction_machine"
+   ],
+   "calves": [
+    "standing_calf_raise",
+    "seated_calf_raise",
+    "db_calf_raise",
+    "leg_press_calf_raise"
+   ],
+   "core": [
+    "plank",
+    "dead_bug",
+    "hanging_leg_raise",
+    "cable_crunch",
+    "side_plank",
+    "hanging_knee_raise"
+   ]
+  }
+ },
+ "iryna": {
+  "days": {
+   "fb3/full/0": [
+    "leg_press:4x10",
+    "bench_press:4x10",
+    "seated_cable_row:4x10",
+    "seated_leg_curl:4x10",
+    "machine_shoulder_press:4x10"
+   ],
+   "fb3/full/1": [
+    "leg_extension:4x10",
+    "bench_press:4x10",
+    "chest_supported_row:4x10",
+    "lying_leg_curl:4x10",
+    "db_shoulder_press:4x10"
+   ],
+   "fb3/full/2": [
+    "goblet_squat:4x10",
+    "bench_press:4x10",
+    "one_arm_db_row:4x10",
+    "sliding_leg_curl:4x10",
+    "pike_push_up:4x10"
+   ],
+   "ppl/push/0": [
+    "bench_press:4x10",
+    "machine_shoulder_press:4x10",
+    "incline_db_press:4x10",
+    "db_lateral_raise:4x10",
+    "cable_pushdown:4x10"
+   ],
+   "ppl/push/1": [
+    "bench_press:4x10",
+    "db_shoulder_press:4x10",
+    "chest_press_machine:4x10",
+    "cable_lateral_raise:4x10",
+    "skull_crusher:4x10"
+   ],
+   "ppl/push/2": [
+    "bench_press:4x10",
+    "pike_push_up:4x10",
+    "cable_fly:4x10",
+    "machine_lateral_raise:4x10",
+    "overhead_db_extension:4x10"
+   ],
+   "ppl/pull/0": [
+    "lat_pulldown:4x10",
+    "seated_cable_row:4x10",
+    "face_pull:4x10",
+    "barbell_curl:4x10",
+    "chest_supported_row:4x10"
+   ],
+   "ppl/pull/1": [
+    "pull_up:4x10",
+    "one_arm_db_row:4x10",
+    "reverse_pec_deck:4x10",
+    "cable_curl:4x10",
+    "inverted_row_table:4x10"
+   ],
+   "ppl/pull/2": [
+    "straight_arm_pulldown:4x10",
+    "seated_cable_row:4x10",
+    "cable_rear_delt_fly:4x10",
+    "db_curl:4x10",
+    "chest_supported_row:4x10"
+   ],
+   "ppl/legs/0": [
+    "leg_press:4x10",
+    "seated_leg_curl:4x10",
+    "cable_kickback:4x10",
+    "leg_extension:4x10",
+    "seated_calf_raise:4x10"
+   ],
+   "ppl/legs/1": [
+    "goblet_squat:4x10",
+    "lying_leg_curl:4x10",
+    "glute_bridge:4x10",
+    "lunges_db:4x10",
+    "db_calf_raise:4x10"
+   ],
+   "ppl/legs/2": [
+    "bulgarian_split_squat:4x10",
+    "sliding_leg_curl:4x10",
+    "hip_abduction_machine:4x10",
+    "hack_squat:4x10",
+    "leg_press_calf_raise:4x10"
+   ]
+  },
+  "cand": {
+   "chest": [
+    "bench_press",
+    "incline_db_press",
+    "chest_press_machine",
+    "cable_fly",
+    "push_up",
+    "db_floor_press",
+    "decline_push_up",
+    "pec_deck"
+   ],
+   "back": [
+    "seated_cable_row",
+    "chest_supported_row",
+    "one_arm_db_row",
+    "inverted_row_table"
+   ],
+   "lats": [
+    "lat_pulldown",
+    "pull_up",
+    "straight_arm_pulldown",
+    "db_pullover",
+    "db_lat_row",
+    "chin_up"
+   ],
+   "shoulders": [
+    "machine_shoulder_press",
+    "db_shoulder_press",
+    "pike_push_up",
+    "smith_shoulder_press"
+   ],
+   "side_delts": [
+    "db_lateral_raise",
+    "cable_lateral_raise",
+    "machine_lateral_raise",
+    "db_upright_row",
+    "cable_y_raise"
+   ],
+   "rear_delts": [
+    "face_pull",
+    "reverse_pec_deck",
+    "cable_rear_delt_fly"
+   ],
+   "biceps": [
+    "barbell_curl",
+    "cable_curl",
+    "db_curl",
+    "hammer_curl",
+    "preacher_curl",
+    "incline_db_curl",
+    "towel_curl"
+   ],
+   "triceps": [
+    "cable_pushdown",
+    "skull_crusher",
+    "overhead_db_extension",
+    "chair_dips",
+    "cable_overhead_extension",
+    "diamond_push_up"
+   ],
+   "quads": [
+    "leg_press",
+    "leg_extension",
+    "goblet_squat",
+    "lunges_db",
+    "bulgarian_split_squat",
+    "hack_squat",
+    "bodyweight_squat",
+    "reverse_lunge"
+   ],
+   "hamstrings": [
+    "seated_leg_curl",
+    "lying_leg_curl",
+    "sliding_leg_curl"
+   ],
+   "glutes": [
+    "cable_kickback",
+    "glute_bridge",
+    "hip_abduction_machine"
+   ],
+   "calves": [
+    "seated_calf_raise",
+    "db_calf_raise",
+    "leg_press_calf_raise",
+    "standing_calf_raise"
+   ],
+   "core": [
+    "dead_bug",
+    "side_plank",
+    "hanging_knee_raise",
+    "cable_crunch"
+   ]
+  }
+ },
+ "dmytro": {
+  "days": {
+   "ul2/upper/0": [
+    "bench_press:4x10",
+    "barbell_row:4x10",
+    "overhead_press:4x10",
+    "lat_pulldown:4x10",
+    "barbell_curl:4x10"
+   ],
+   "ul2/upper/1": [
+    "bench_press:4x10",
+    "seated_cable_row:4x10",
+    "machine_shoulder_press:4x10",
+    "pull_up:4x10",
+    "cable_curl:4x10"
+   ],
+   "ul2/upper/2": [
+    "bench_press:4x10",
+    "chest_supported_row:4x10",
+    "db_shoulder_press:4x10",
+    "straight_arm_pulldown:4x10",
+    "db_curl:4x10"
+   ],
+   "ul2/lower/0": [
+    "squat:4x10",
+    "romanian_deadlift:4x10",
+    "hip_thrust:4x10",
+    "standing_calf_raise:4x10",
+    "plank:4x30"
+   ],
+   "ul2/lower/1": [
+    "squat:4x10",
+    "seated_leg_curl:4x10",
+    "cable_kickback:4x10",
+    "seated_calf_raise:4x10",
+    "dead_bug:4x10"
+   ],
+   "ul2/lower/2": [
+    "squat:4x10",
+    "db_rdl:4x10",
+    "glute_bridge:4x10",
+    "db_calf_raise:4x10",
+    "hanging_leg_raise:4x10"
+   ]
+  },
+  "cand": {
+   "chest": [
+    "bench_press",
+    "incline_db_press",
+    "chest_press_machine",
+    "cable_fly",
+    "push_up",
+    "db_floor_press",
+    "decline_push_up",
+    "pec_deck"
+   ],
+   "back": [
+    "barbell_row",
+    "seated_cable_row",
+    "chest_supported_row",
+    "one_arm_db_row",
+    "db_bent_over_row",
+    "t_bar_row",
+    "inverted_row_table",
+    "superman"
+   ],
+   "lats": [
+    "lat_pulldown",
+    "pull_up",
+    "straight_arm_pulldown",
+    "db_pullover",
+    "db_lat_row",
+    "chin_up"
+   ],
+   "shoulders": [
+    "overhead_press",
+    "machine_shoulder_press",
+    "db_shoulder_press",
+    "pike_push_up",
+    "smith_shoulder_press"
+   ],
+   "side_delts": [
+    "db_lateral_raise",
+    "cable_lateral_raise",
+    "machine_lateral_raise",
+    "db_upright_row",
+    "cable_y_raise"
+   ],
+   "rear_delts": [
+    "face_pull",
+    "reverse_pec_deck",
+    "db_rear_delt_fly",
+    "db_rear_delt_row",
+    "cable_rear_delt_fly"
+   ],
+   "biceps": [
+    "barbell_curl",
+    "cable_curl",
+    "db_curl",
+    "hammer_curl",
+    "preacher_curl",
+    "incline_db_curl",
+    "towel_curl"
+   ],
+   "triceps": [
+    "cable_pushdown",
+    "skull_crusher",
+    "overhead_db_extension",
+    "chair_dips",
+    "cable_overhead_extension",
+    "diamond_push_up"
+   ],
+   "quads": [
+    "squat",
+    "leg_press",
+    "leg_extension",
+    "goblet_squat",
+    "lunges_db",
+    "bulgarian_split_squat",
+    "hack_squat",
+    "bodyweight_squat",
+    "reverse_lunge"
+   ],
+   "hamstrings": [
+    "romanian_deadlift",
+    "seated_leg_curl",
+    "db_rdl",
+    "single_leg_rdl",
+    "lying_leg_curl",
+    "sliding_leg_curl"
+   ],
+   "glutes": [
+    "hip_thrust",
+    "cable_kickback",
+    "glute_bridge",
+    "single_leg_glute_bridge",
+    "hip_abduction_machine"
+   ],
+   "calves": [
+    "standing_calf_raise",
+    "seated_calf_raise",
+    "db_calf_raise",
+    "leg_press_calf_raise"
+   ],
+   "core": [
+    "plank",
+    "dead_bug",
+    "hanging_leg_raise",
+    "cable_crunch",
+    "side_plank",
+    "hanging_knee_raise"
+   ]
+  }
+ },
+ "yulia": {
+  "days": {
+   "fb3/full/0": [
+    "goblet_squat:4x12",
+    "push_up:4x12",
+    "one_arm_db_row:4x12",
+    "db_rdl:4x12",
+    "db_shoulder_press:4x12"
+   ],
+   "fb3/full/1": [
+    "lunges_db:4x12",
+    "db_floor_press:4x12",
+    "db_bent_over_row:4x12",
+    "single_leg_rdl:4x12",
+    "pike_push_up:4x12"
+   ],
+   "fb3/full/2": [
+    "bulgarian_split_squat:4x12",
+    "decline_push_up:4x12",
+    "inverted_row_table:4x12",
+    "sliding_leg_curl:4x12",
+    "db_shoulder_press:4x12"
+   ],
+   "ppl/push/0": [
+    "push_up:4x12",
+    "db_shoulder_press:4x12",
+    "db_floor_press:4x12",
+    "db_lateral_raise:4x12",
+    "overhead_db_extension:4x12"
+   ],
+   "ppl/push/1": [
+    "decline_push_up:4x12",
+    "pike_push_up:4x12",
+    "push_up:4x12",
+    "db_upright_row:4x12",
+    "chair_dips:4x12"
+   ],
+   "ppl/push/2": [
+    "push_up:4x12",
+    "db_shoulder_press:4x12",
+    "db_floor_press:4x12",
+    "db_lateral_raise:4x12",
+    "diamond_push_up:4x12"
+   ],
+   "ppl/pull/0": [
+    "db_pullover:4x12",
+    "one_arm_db_row:4x12",
+    "db_rear_delt_fly:4x12",
+    "db_curl:4x12",
+    "db_bent_over_row:4x12"
+   ],
+   "ppl/pull/1": [
+    "db_lat_row:4x12",
+    "inverted_row_table:4x12",
+    "db_rear_delt_row:4x12",
+    "hammer_curl:4x12",
+    "superman:4x12"
+   ],
+   "ppl/pull/2": [
+    "db_pullover:4x12",
+    "one_arm_db_row:4x12",
+    "db_rear_delt_fly:4x12",
+    "towel_curl:4x12",
+    "db_bent_over_row:4x12"
+   ],
+   "ppl/legs/0": [
+    "goblet_squat:4x12",
+    "db_rdl:4x12",
+    "glute_bridge:4x12",
+    "lunges_db:4x12",
+    "db_calf_raise:4x12"
+   ],
+   "ppl/legs/1": [
+    "bulgarian_split_squat:4x12",
+    "single_leg_rdl:4x12",
+    "single_leg_glute_bridge:4x12",
+    "bodyweight_squat:4x12",
+    "db_calf_raise:4x12"
+   ],
+   "ppl/legs/2": [
+    "reverse_lunge:4x12",
+    "sliding_leg_curl:4x12",
+    "glute_bridge:4x12",
+    "goblet_squat:4x12",
+    "db_calf_raise:4x12"
+   ]
+  },
+  "cand": {
+   "chest": [
+    "push_up",
+    "db_floor_press",
+    "decline_push_up"
+   ],
+   "back": [
+    "one_arm_db_row",
+    "db_bent_over_row",
+    "inverted_row_table",
+    "superman"
+   ],
+   "lats": [
+    "db_pullover",
+    "db_lat_row"
+   ],
+   "shoulders": [
+    "db_shoulder_press",
+    "pike_push_up"
+   ],
+   "side_delts": [
+    "db_lateral_raise",
+    "db_upright_row"
+   ],
+   "rear_delts": [
+    "db_rear_delt_fly",
+    "db_rear_delt_row"
+   ],
+   "biceps": [
+    "db_curl",
+    "hammer_curl",
+    "towel_curl"
+   ],
+   "triceps": [
+    "overhead_db_extension",
+    "chair_dips",
+    "diamond_push_up"
+   ],
+   "quads": [
+    "goblet_squat",
+    "lunges_db",
+    "bulgarian_split_squat",
+    "bodyweight_squat",
+    "reverse_lunge"
+   ],
+   "hamstrings": [
+    "db_rdl",
+    "single_leg_rdl",
+    "sliding_leg_curl"
+   ],
+   "glutes": [
+    "glute_bridge",
+    "single_leg_glute_bridge"
+   ],
+   "calves": [
+    "db_calf_raise"
+   ],
+   "core": [
+    "plank",
+    "dead_bug",
+    "side_plank"
+   ]
+  }
+ },
+ "vladyslav": {
+  "days": {
+   "ul2/upper/0": [
+    "chest_press_machine:4x10",
+    "seated_cable_row:4x10",
+    "machine_shoulder_press:4x10",
+    "straight_arm_pulldown:4x10",
+    "cable_curl:4x10"
+   ],
+   "ul2/upper/1": [
+    "chest_press_machine:4x10",
+    "seated_cable_row:4x10",
+    "smith_shoulder_press:4x10",
+    "lat_pulldown:4x10",
+    "cable_curl:4x10"
+   ],
+   "ul2/upper/2": [
+    "chest_press_machine:4x10",
+    "seated_cable_row:4x10",
+    "machine_shoulder_press:4x10",
+    "straight_arm_pulldown:4x10",
+    "cable_curl:4x10"
+   ],
+   "ul2/lower/0": [
+    "leg_press:4x10",
+    "seated_leg_curl:4x10",
+    "hip_abduction_machine:4x10",
+    "seated_calf_raise:4x10",
+    "dead_bug:4x10"
+   ],
+   "ul2/lower/1": [
+    "goblet_squat:4x10",
+    "lying_leg_curl:4x10",
+    "cable_kickback:4x10",
+    "leg_press_calf_raise:4x10",
+    "side_plank:4x30"
+   ],
+   "ul2/lower/2": [
+    "leg_press:4x10",
+    "sliding_leg_curl:4x10",
+    "glute_bridge:4x10",
+    "db_calf_raise:4x10",
+    "hanging_knee_raise:4x10"
+   ],
+   "ppl/push/0": [
+    "chest_press_machine:4x10",
+    "machine_shoulder_press:4x10",
+    "pec_deck:4x10",
+    "machine_lateral_raise:4x10",
+    "cable_pushdown:4x10"
+   ],
+   "ppl/push/1": [
+    "chest_press_machine:4x10",
+    "smith_shoulder_press:4x10",
+    "cable_fly:4x10",
+    "db_lateral_raise:4x10",
+    "cable_overhead_extension:4x10"
+   ],
+   "ppl/push/2": [
+    "chest_press_machine:4x10",
+    "machine_shoulder_press:4x10",
+    "pec_deck:4x10",
+    "cable_lateral_raise:4x10",
+    "cable_pushdown:4x10"
+   ],
+   "ppl/pull/0": [
+    "straight_arm_pulldown:4x10",
+    "seated_cable_row:4x10",
+    "reverse_pec_deck:4x10",
+    "cable_curl:4x10",
+    "pec_deck:4x10"
+   ],
+   "ppl/pull/1": [
+    "lat_pulldown:4x10",
+    "seated_cable_row:4x10",
+    "face_pull:4x10",
+    "cable_curl:4x10",
+    "pec_deck:4x10"
+   ],
+   "ppl/pull/2": [
+    "straight_arm_pulldown:4x10",
+    "seated_cable_row:4x10",
+    "cable_rear_delt_fly:4x10",
+    "cable_curl:4x10",
+    "pec_deck:4x10"
+   ],
+   "ppl/legs/0": [
+    "leg_press:4x10",
+    "seated_leg_curl:4x10",
+    "hip_abduction_machine:4x10",
+    "leg_extension:4x10",
+    "seated_calf_raise:4x10"
+   ],
+   "ppl/legs/1": [
+    "goblet_squat:4x10",
+    "lying_leg_curl:4x10",
+    "cable_kickback:4x10",
+    "lunges_db:4x10",
+    "leg_press_calf_raise:4x10"
+   ],
+   "ppl/legs/2": [
+    "leg_press:4x10",
+    "sliding_leg_curl:4x10",
+    "glute_bridge:4x10",
+    "bodyweight_squat:4x10",
+    "db_calf_raise:4x10"
+   ]
+  },
+  "cand": {
+   "chest": [
+    "pec_deck",
+    "cable_fly",
+    "chest_press_machine"
+   ],
+   "back": [
+    "seated_cable_row"
+   ],
+   "lats": [
+    "straight_arm_pulldown",
+    "lat_pulldown"
+   ],
+   "shoulders": [
+    "machine_shoulder_press",
+    "smith_shoulder_press"
+   ],
+   "side_delts": [
+    "machine_lateral_raise",
+    "db_lateral_raise",
+    "cable_lateral_raise",
+    "cable_y_raise",
+    "db_upright_row"
+   ],
+   "rear_delts": [
+    "reverse_pec_deck",
+    "face_pull",
+    "cable_rear_delt_fly"
+   ],
+   "biceps": [
+    "cable_curl"
+   ],
+   "triceps": [
+    "cable_pushdown",
+    "cable_overhead_extension"
+   ],
+   "quads": [
+    "leg_press",
+    "leg_extension",
+    "goblet_squat",
+    "lunges_db",
+    "bodyweight_squat",
+    "reverse_lunge",
+    "hack_squat",
+    "bulgarian_split_squat"
+   ],
+   "hamstrings": [
+    "seated_leg_curl",
+    "lying_leg_curl",
+    "sliding_leg_curl"
+   ],
+   "glutes": [
+    "hip_abduction_machine",
+    "cable_kickback",
+    "glute_bridge"
+   ],
+   "calves": [
+    "seated_calf_raise",
+    "leg_press_calf_raise",
+    "db_calf_raise",
+    "standing_calf_raise"
+   ],
+   "core": [
+    "dead_bug",
+    "side_plank",
+    "hanging_knee_raise",
+    "cable_crunch"
+   ]
+  }
+ },
+ "dmytro-ret": {
+  "days": {
+   "fb3/full/0": [
+    "leg_press:4x12",
+    "bench_press:4x12",
+    "seated_cable_row:4x12",
+    "seated_leg_curl:4x12",
+    "machine_shoulder_press:4x12"
+   ],
+   "fb3/full/1": [
+    "goblet_squat:4x12",
+    "bench_press:4x12",
+    "chest_supported_row:4x12",
+    "lying_leg_curl:4x12",
+    "smith_shoulder_press:4x12"
+   ],
+   "fb3/full/2": [
+    "leg_press:4x12",
+    "bench_press:4x12",
+    "one_arm_db_row:4x12",
+    "db_rdl:4x12",
+    "db_shoulder_press:4x12"
+   ]
+  },
+  "cand": {
+   "chest": [
+    "bench_press",
+    "chest_press_machine",
+    "pec_deck",
+    "incline_db_press",
+    "push_up",
+    "db_floor_press",
+    "cable_fly",
+    "decline_push_up"
+   ],
+   "back": [
+    "seated_cable_row",
+    "chest_supported_row",
+    "one_arm_db_row",
+    "superman",
+    "db_bent_over_row",
+    "inverted_row_table",
+    "barbell_row",
+    "t_bar_row"
+   ],
+   "lats": [
+    "lat_pulldown",
+    "db_pullover",
+    "db_lat_row",
+    "straight_arm_pulldown",
+    "chin_up"
+   ],
+   "shoulders": [
+    "machine_shoulder_press",
+    "smith_shoulder_press",
+    "db_shoulder_press",
+    "pike_push_up",
+    "overhead_press"
+   ],
+   "side_delts": [
+    "machine_lateral_raise",
+    "db_lateral_raise",
+    "cable_lateral_raise",
+    "cable_y_raise",
+    "db_upright_row"
+   ],
+   "rear_delts": [
+    "reverse_pec_deck",
+    "face_pull",
+    "db_rear_delt_fly",
+    "cable_rear_delt_fly",
+    "db_rear_delt_row"
+   ],
+   "biceps": [
+    "preacher_curl",
+    "cable_curl",
+    "db_curl",
+    "hammer_curl",
+    "towel_curl",
+    "barbell_curl",
+    "incline_db_curl"
+   ],
+   "triceps": [
+    "cable_pushdown",
+    "overhead_db_extension",
+    "chair_dips",
+    "cable_overhead_extension",
+    "diamond_push_up",
+    "skull_crusher"
+   ],
+   "quads": [
+    "squat",
+    "leg_press",
+    "leg_extension",
+    "goblet_squat",
+    "lunges_db",
+    "bodyweight_squat",
+    "reverse_lunge",
+    "hack_squat",
+    "bulgarian_split_squat"
+   ],
+   "hamstrings": [
+    "seated_leg_curl",
+    "lying_leg_curl",
+    "db_rdl",
+    "single_leg_rdl",
+    "sliding_leg_curl",
+    "romanian_deadlift"
+   ],
+   "glutes": [
+    "hip_abduction_machine",
+    "cable_kickback",
+    "glute_bridge",
+    "single_leg_glute_bridge",
+    "hip_thrust"
+   ],
+   "calves": [
+    "standing_calf_raise",
+    "seated_calf_raise",
+    "leg_press_calf_raise",
+    "db_calf_raise"
+   ],
+   "core": [
+    "plank",
+    "dead_bug",
+    "side_plank",
+    "cable_crunch",
+    "hanging_knee_raise"
+   ]
+  }
+ },
+ "adv-gym": {
+  "days": {
+   "ppl/push/0": [
+    "bench_press:4x10",
+    "overhead_press:4x10",
+    "incline_db_press:4x10",
+    "db_lateral_raise:4x10",
+    "cable_pushdown:4x10"
+   ],
+   "ppl/push/1": [
+    "bench_press:4x10",
+    "machine_shoulder_press:4x10",
+    "chest_press_machine:4x10",
+    "cable_lateral_raise:4x10",
+    "skull_crusher:4x10"
+   ],
+   "ppl/push/2": [
+    "bench_press:4x10",
+    "db_shoulder_press:4x10",
+    "cable_fly:4x10",
+    "machine_lateral_raise:4x10",
+    "overhead_db_extension:4x10"
+   ],
+   "ppl/pull/0": [
+    "lat_pulldown:4x10",
+    "barbell_row:4x10",
+    "face_pull:4x10",
+    "barbell_curl:4x10",
+    "seated_cable_row:4x10"
+   ],
+   "ppl/pull/1": [
+    "pull_up:4x10",
+    "chest_supported_row:4x10",
+    "reverse_pec_deck:4x10",
+    "cable_curl:4x10",
+    "one_arm_db_row:4x10"
+   ],
+   "ppl/pull/2": [
+    "straight_arm_pulldown:4x10",
+    "db_bent_over_row:4x10",
+    "db_rear_delt_fly:4x10",
+    "db_curl:4x10",
+    "t_bar_row:4x10"
+   ],
+   "ppl/legs/0": [
+    "squat:4x10",
+    "romanian_deadlift:4x10",
+    "hip_thrust:4x10",
+    "leg_press:4x10",
+    "standing_calf_raise:4x10"
+   ],
+   "ppl/legs/1": [
+    "squat:4x10",
+    "seated_leg_curl:4x10",
+    "cable_kickback:4x10",
+    "leg_extension:4x10",
+    "seated_calf_raise:4x10"
+   ],
+   "ppl/legs/2": [
+    "squat:4x10",
+    "db_rdl:4x10",
+    "glute_bridge:4x10",
+    "goblet_squat:4x10",
+    "db_calf_raise:4x10"
+   ],
+   "ul2/upper/0": [
+    "bench_press:4x10",
+    "barbell_row:4x10",
+    "overhead_press:4x10",
+    "lat_pulldown:4x10",
+    "barbell_curl:4x10"
+   ],
+   "ul2/upper/1": [
+    "bench_press:4x10",
+    "seated_cable_row:4x10",
+    "machine_shoulder_press:4x10",
+    "pull_up:4x10",
+    "cable_curl:4x10"
+   ],
+   "ul2/upper/2": [
+    "bench_press:4x10",
+    "chest_supported_row:4x10",
+    "db_shoulder_press:4x10",
+    "straight_arm_pulldown:4x10",
+    "db_curl:4x10"
+   ],
+   "ul2/lower/0": [
+    "squat:4x10",
+    "romanian_deadlift:4x10",
+    "hip_thrust:4x10",
+    "standing_calf_raise:4x10",
+    "plank:4x30"
+   ],
+   "ul2/lower/1": [
+    "squat:4x10",
+    "seated_leg_curl:4x10",
+    "cable_kickback:4x10",
+    "seated_calf_raise:4x10",
+    "dead_bug:4x10"
+   ],
+   "ul2/lower/2": [
+    "squat:4x10",
+    "db_rdl:4x10",
+    "glute_bridge:4x10",
+    "db_calf_raise:4x10",
+    "hanging_leg_raise:4x10"
+   ],
+   "fb3/full/0": [
+    "squat:4x10",
+    "bench_press:4x10",
+    "barbell_row:4x10",
+    "romanian_deadlift:4x10",
+    "overhead_press:4x10"
+   ],
+   "fb3/full/1": [
+    "squat:4x10",
+    "bench_press:4x10",
+    "seated_cable_row:4x10",
+    "seated_leg_curl:4x10",
+    "machine_shoulder_press:4x10"
+   ],
+   "fb3/full/2": [
+    "squat:4x10",
+    "bench_press:4x10",
+    "chest_supported_row:4x10",
+    "db_rdl:4x10",
+    "db_shoulder_press:4x10"
+   ]
+  },
+  "cand": {
+   "chest": [
+    "bench_press",
+    "incline_db_press",
+    "chest_press_machine",
+    "cable_fly",
+    "push_up",
+    "db_floor_press",
+    "decline_push_up",
+    "pec_deck"
+   ],
+   "back": [
+    "barbell_row",
+    "seated_cable_row",
+    "chest_supported_row",
+    "one_arm_db_row",
+    "db_bent_over_row",
+    "t_bar_row",
+    "inverted_row_table",
+    "superman"
+   ],
+   "lats": [
+    "lat_pulldown",
+    "pull_up",
+    "straight_arm_pulldown",
+    "db_pullover",
+    "db_lat_row",
+    "chin_up"
+   ],
+   "shoulders": [
+    "overhead_press",
+    "machine_shoulder_press",
+    "db_shoulder_press",
+    "pike_push_up",
+    "smith_shoulder_press"
+   ],
+   "side_delts": [
+    "db_lateral_raise",
+    "cable_lateral_raise",
+    "machine_lateral_raise",
+    "db_upright_row",
+    "cable_y_raise"
+   ],
+   "rear_delts": [
+    "face_pull",
+    "reverse_pec_deck",
+    "db_rear_delt_fly",
+    "db_rear_delt_row",
+    "cable_rear_delt_fly"
+   ],
+   "biceps": [
+    "barbell_curl",
+    "cable_curl",
+    "db_curl",
+    "hammer_curl",
+    "preacher_curl",
+    "incline_db_curl",
+    "towel_curl"
+   ],
+   "triceps": [
+    "cable_pushdown",
+    "skull_crusher",
+    "overhead_db_extension",
+    "chair_dips",
+    "cable_overhead_extension",
+    "diamond_push_up"
+   ],
+   "quads": [
+    "squat",
+    "leg_press",
+    "leg_extension",
+    "goblet_squat",
+    "lunges_db",
+    "bulgarian_split_squat",
+    "hack_squat",
+    "bodyweight_squat",
+    "reverse_lunge"
+   ],
+   "hamstrings": [
+    "romanian_deadlift",
+    "seated_leg_curl",
+    "db_rdl",
+    "single_leg_rdl",
+    "lying_leg_curl",
+    "sliding_leg_curl"
+   ],
+   "glutes": [
+    "hip_thrust",
+    "cable_kickback",
+    "glute_bridge",
+    "single_leg_glute_bridge",
+    "hip_abduction_machine"
+   ],
+   "calves": [
+    "standing_calf_raise",
+    "seated_calf_raise",
+    "db_calf_raise",
+    "leg_press_calf_raise"
+   ],
+   "core": [
+    "plank",
+    "dead_bug",
+    "hanging_leg_raise",
+    "cable_crunch",
+    "side_plank",
+    "hanging_knee_raise"
+   ]
+  }
+ }
+}

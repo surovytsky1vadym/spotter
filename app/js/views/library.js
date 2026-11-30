@@ -28,6 +28,7 @@ export function myCtx(s = load(), where) {
     level: s.profile?.level || 'advanced',
     injuries: s.profile?.injuries || [],
     equipment: s.profile?.equipment,
+    gym: s.gym ?? null,
     prefs: s.prefs || {},
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
   };
@@ -190,7 +191,7 @@ export function exercisePicker({ muscle, exclude = [], ctx, current, onPick, tit
   const s = load();
   const base = ctx || myCtx(s);
   const ex = new Set([...(exclude || [])]);
-  let all = false;
+  let all = !muscle;   // no muscle given: the picker spans every muscle
   let q = '';
   const list = h('div', { class: 'b-pick-list b-sheet-scroll' });
   const allToggle = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: () => { all = !all; allToggle.classList.toggle('on', all); allToggle.setAttribute('aria-pressed', String(all)); render(); } },
@@ -228,7 +229,7 @@ export function exercisePicker({ muscle, exclude = [], ctx, current, onPick, tit
   render();
   const content = h('div', { class: 'b-pick-wrap' },
     sheetHead(title || 'Обрати вправу', { sub: muscle ? `Варіанти для ${MUSCLE[muscle] || muscle}` : null, close: () => close() }),
-    h('div', { class: 'b-pick-tools' }, h('div', { class: 'b-search sm' }, icon('search', 16), input), allToggle),
+    h('div', { class: 'b-pick-tools' }, h('div', { class: 'b-search sm' }, icon('search', 16), input), muscle ? allToggle : null),
     list);
   close = openSheet(content, { label: title || 'Обрати вправу', tall: true });
   return close;

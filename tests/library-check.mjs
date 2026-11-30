@@ -9,7 +9,8 @@ const EQUIP = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight'];
 const NEEDS = ['barbell', 'dumbbells', 'machines', 'cables', 'pullup_bar', 'bench'];
 const EQUIP_NEED = { barbell: 'barbell', dumbbell: 'dumbbells', machine: 'machines', cable: 'cables' };
 const REQUIRED = ['bench_press', 'squat', 'goblet_squat', 'lunges_db', 'bulgarian_split_squat', 'push_up', 'incline_db_press', 'chest_press_machine'];
-const KEYS = ['id', 'name', 'nameEn', 'muscle', 'equip', 'home', 'level', 'secondary', 'needs', 'loads', 'cues', 'video', 'bw', 'timed'];
+const KEYS = ['id', 'name', 'nameEn', 'muscle', 'equip', 'home', 'level', 'secondary', 'needs', 'loads', 'cues', 'video', 'bw', 'timed', 'machine', 'catalog'];
+import { MACHINES, MACHINE_CATS } from '../app/js/data/machines.js';
 
 const errors = [];
 const warns = [];
@@ -65,6 +66,11 @@ for (const e of EXERCISES) {
     if ([...c].length > 60) fail(id, `cue > 60 chars: "${c}"`);
     if (!/[а-яіїєґ]/i.test(c)) fail(id, `cue not Ukrainian: "${c}"`);
   }
+  if ('machine' in e) {
+    const m = MACHINES.find(x => x.id === e.machine);
+    if (!m) fail(id, `unknown machine ${e.machine}`);
+  }
+  if ('catalog' in e && (e.catalog !== true || !e.machine)) fail(id, 'catalog:true needs a machine');
   if (!(e.video === null || (typeof e.video === 'string' && /^[A-Za-z0-9_-]{11}$/.test(e.video)))) fail(id, 'video must be an 11-char id or null');
 }
 
@@ -80,6 +86,21 @@ for (const id of REQUIRED) if (!ids.has(id)) fail(id, 'CONTRACT-required id miss
 const by = id => EXERCISES.find(e => e.id === id);
 if (by('bench_press') && (by('bench_press').muscle !== 'chest' || by('bench_press').equip !== 'barbell')) fail('bench_press', 'must be chest/barbell');
 if (by('squat') && (by('squat').muscle !== 'quads' || by('squat').equip !== 'barbell')) fail('squat', 'must be quads/barbell');
+
+// Machine catalogue.
+{
+  const mIds = new Set();
+  for (const m of MACHINES) {
+    if (mIds.has(m.id)) fail(m.id, 'duplicate machine id');
+    mIds.add(m.id);
+    if (!MACHINE_CATS.includes(m.cat)) fail(m.id, `bad category ${m.cat}`);
+    if (!NEEDS.includes(m.group)) fail(m.id, `bad equipment group ${m.group}`);
+    if (!/[а-яіїєґ]/i.test(m.name)) fail(m.id, 'machine name must be Ukrainian');
+  }
+  const noEx = MACHINES.filter(m => m.cat !== 'Кардіо' && !EXERCISES.some(e => e.machine === m.id));
+  if (noEx.length) warns.push(`machines without exercises: ${noEx.map(m => m.id).join(', ')}`);
+  console.log(`Machines: ${MACHINES.length}, catalogue exercises: ${EXERCISES.filter(e => e.catalog).length}`);
+}
 
 // Coverage.
 const rows = [];

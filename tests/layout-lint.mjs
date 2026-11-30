@@ -21,7 +21,7 @@ export const LINT_VIEWPORTS = [
   { key: 'se', dev: { ...devices['iPhone 15'], viewport: { width: 375, height: 667 }, screen: { width: 375, height: 667 }, deviceScaleFactor: 2 } },
   { key: 'ip13pro', dev: devices['iPhone 13 Pro'] },
 ];
-const SEEDED = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/profile', '#/checkin', '#/workout', '#/history/w014', '#/exercise/bench_press', '#/settings/split', '#/settings/equipment', '#/settings/theme'];
+const SEEDED = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/profile', '#/checkin', '#/workout', '#/history/w014', '#/exercise/bench_press', '#/settings/split', '#/settings/equipment', '#/settings/gym', '#/settings/theme', '#/settings/weekdays', '#/calendar', '#/plan/edit/push'];
 const FRESH = ['#/welcome', '#/quiz/1'];
 const TABS = ['#/home', '#/library', '#/progress', '#/profile'];
 

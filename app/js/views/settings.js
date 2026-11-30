@@ -8,6 +8,7 @@ import { applyTheme } from '../core/theme.js';
 import { CONFIG } from '../core/config.js';
 import { plural, isStandalone } from '../core/format.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel } from '../data/splits.js';
+import { MACHINES, MACHINE_CATS, MACHINE_IDS } from '../data/machines.js';
 import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
@@ -20,7 +21,7 @@ const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export const SECTION_TITLES = {
-  days: 'Днів на тиждень', split: 'Спліт', equipment: 'Обладнання', location: 'Де тренуєшся', rest: 'Пауза між підходами', gender: 'Стать',
+  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', gender: 'Стать',
   removed: 'Прибрані вправи', subs: 'Постійні заміни', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
 };
 
@@ -53,6 +54,31 @@ function daysSection(s) {
         : `У спліті ${sp.days.length} ${plural(sp.days.length, ['день', 'дні', 'днів'])} у циклі, а ти тренуєшся ${cur}. Дні просто йтимуть по колу.`),
       !splitFits(sp, cur) && button('Підібрати спліт', { variant: 'secondary', size: 'sm', onClick: () => go('#/settings/split') })),
   ], { sub: 'Скільки разів на тиждень плануєш тренуватися' });
+}
+
+// ---------- weekdays (future planning) ----------
+function weekdaysSection(s) {
+  const cur = new Set(s.settings.weekdays || []);
+  const days = s.settings.days;
+  const toggle = n => {
+    const before = [...cur].sort((a, b) => a - b);
+    cur.has(n) ? cur.delete(n) : cur.add(n);
+    const next = [...cur].sort((a, b) => a - b);
+    s.settings.weekdays = next.length ? next : null; save();
+    changed('weekdays', before.join(',') || null, next.join(',') || null); refresh();
+  };
+  const n = cur.size;
+  const off = n && days && n !== days;
+  return screen('weekdays', [
+    h('div', { class: 'b-wd', role: 'group', 'aria-label': 'Дні тренувань' }, DAYS_SHORT.map((d, k) =>
+      h('button', { type: 'button', class: 'b-wd-btn' + (cur.has(k + 1) ? ' on' : ''), 'aria-pressed': String(cur.has(k + 1)), onclick: () => toggle(k + 1) }, d))),
+    h('p', { class: 'b-help' }, !n
+      ? 'Поки не обрано: застосунок працює як раніше, без прив’язки до днів. Обери дні, щоб бачити розклад і додати нагадування.'
+      : off
+        ? `Обрано ${n} ${plural(n, ['день', 'дні', 'днів'])}, а в налаштуваннях ${days}. Це нормально: розклад піде по обраних днях.`
+        : `${n} ${plural(n, ['день', 'дні', 'днів'])} на тиждень, як у налаштуваннях.`),
+    button('Календар і нагадування', { variant: 'secondary', icon: 'calendar', onClick: () => go('#/calendar') }),
+  ], { sub: 'У які дні тижня плануєш тренуватися' });
 }
 
 // ---------- split ----------
@@ -113,6 +139,83 @@ function equipmentSection(s) {
     h('div', { class: 'equip-grid', role: 'group', 'aria-label': 'Обладнання' }, tiles),
     h('p', { class: 'b-help pad' }, set.size ? 'План братиме лише вправи, для яких усе це є. Вправи з власною вагою доступні завжди.' : 'Без обладнання план складатиметься з вправ із власною вагою.'),
   ], { sub: 'Що є там, де ти тренуєшся', footer: button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' }) });
+}
+
+// ---------- my gym (machine catalogue) ----------
+let pendingGym = null;
+const norm = t => String(t || '').toLowerCase().replace(/ё/g, 'е').trim();
+function gymSection(s) {
+  const cur = s.gym || [];
+  const set = new Set(pendingGym ?? cur);
+  const total = MACHINES.length;
+  const eqIcon = id => EQUIPMENT.find(e => e.id === id)?.icon || 'machine';
+  const eqLabel = id => EQUIPMENT.find(e => e.id === id)?.label || '';
+  const cards = new Map();
+  const count = h('span', { class: 'gym-count', 'aria-live': 'polite' });
+  const note = h('p', { class: 'b-help' });
+  const empty = h('p', { class: 'b-help gym-empty', hidden: true }, 'Нічого не знайдено');
+  let saveBtn;
+  const sync = () => {
+    pendingGym = [...set];
+    for (const [id, el] of cards) el.setAttribute('aria-checked', String(set.has(id)));
+    count.textContent = set.size ? `Обрано ${set.size} з ${total}` : 'Нічого не обрано';
+    note.textContent = set.size ? 'План і заміни братимуть тренажери лише з цього списку. Вільні ваги й власна вага доступні за обладнанням.' : 'Порожній вибір означає «усе доступне»: зал без обмежень.';
+  };
+  const toggle = id => { set.has(id) ? set.delete(id) : set.add(id); sync(); };
+  const card = m => {
+    const el = h('button', { type: 'button', role: 'checkbox', 'aria-checked': 'false', class: 'equip gym-card', onclick: () => toggle(m.id) },
+      h('span', { class: 'equip-ic' }, icon(eqIcon(m.group), 30, { stroke: 1.6 })),
+      h('span', { class: 'equip-txt' }, h('span', { class: 'equip-label gym-label' }, m.name), h('span', { class: 'equip-hint' }, eqLabel(m.group))),
+      h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 14, { stroke: 2.8 })));
+    cards.set(m.id, el);
+    return el;
+  };
+  const sections = MACHINE_CATS.map(cat => {
+    const list = MACHINES.filter(m => m.cat === cat);
+    const grid = h('div', { class: 'equip-grid', role: 'group', 'aria-label': cat }, list.map(card));
+    const sec = h('section', { class: 'b-sec tight gym-sec' }, h('div', { class: 'b-sec-head' }, h('h2', { class: 'b-h2 sm' }, cat)), grid);
+    return { sec, list };
+  });
+  const input = h('input', { class: 'b-search-input', type: 'search', inputmode: 'search', enterkeyhint: 'search', placeholder: `Пошук серед ${total} тренажерів`, 'aria-label': 'Пошук тренажерів',
+    autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', oninput: () => filter() });
+  const clear = h('button', { type: 'button', class: 'b-search-clear', 'aria-label': 'Очистити пошук', onclick: () => { input.value = ''; filter(); input.focus(); } }, icon('close', 16));
+  function filter() {
+    const q = norm(input.value);
+    let any = false;
+    for (const { sec, list } of sections) {
+      let vis = 0;
+      for (const m of list) {
+        const show = !q || norm(m.name).includes(q) || norm(m.cat).includes(q) || norm(eqLabel(m.group)).includes(q);
+        cards.get(m.id).hidden = !show; if (show) vis++;
+      }
+      sec.hidden = !vis; if (vis) any = true;
+    }
+    empty.hidden = any;
+  }
+  const commit = () => {
+    const next = MACHINE_IDS.filter(id => set.has(id));
+    pendingGym = null;
+    const val = next.length ? next : null;
+    if (JSON.stringify(val) !== JSON.stringify(s.gym ?? null)) {
+      s.gym = val; save();
+      track('settings_changed', { field: 'gym', from: cur.length ? cur.length : null, to: next.length || null });
+      toast(val ? 'Мій зал збережено' : 'Зал без обмежень: усе доступне', { tone: 'success' });
+    }
+    go('#/profile', { dir: 'pop' });
+  };
+  saveBtn = button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' });
+  const body = h('div', { class: 'gym-wrap' },
+    h('div', { class: 'b-search' }, icon('search', 18), input, clear),
+    h('div', { class: 'gym-bar' }, count,
+      h('span', { class: 'gym-acts' },
+        h('button', { type: 'button', class: 'link-btn', onclick: () => { MACHINE_IDS.forEach(id => set.add(id)); sync(); } }, 'Обрати все'),
+        h('button', { type: 'button', class: 'link-btn', onclick: () => { set.clear(); sync(); } }, 'Очистити'))),
+    note,
+    ...sections.map(x => x.sec),
+    empty);
+  const view = screen('gym', body, { sub: 'Які тренажери є у твоєму залі', footer: saveBtn });
+  sync();
+  return view;
 }
 
 // ---------- location ----------
@@ -299,7 +402,7 @@ function dataSection(s) {
   ]);
 }
 
-const SECTIONS = { days: daysSection, split: splitSection, equipment: equipmentSection, location: locationSection, rest: restSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
+const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, gym: gymSection, location: locationSection, rest: restSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
 
 export function settingsView(section) {
   const s = load();
@@ -307,5 +410,6 @@ export function settingsView(section) {
   if (!fn || !s.profile) { go('#/profile', { replace: true }); return null; }
   if (section !== 'split') pendingSplit = null;
   if (section !== 'equipment') pendingEq = null;
+  if (section !== 'gym') pendingGym = null;
   return fn(s);
 }

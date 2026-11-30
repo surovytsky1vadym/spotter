@@ -43,7 +43,11 @@ export function needsOf(e) {
   return DERIVED[e.equip] || [];
 }
 // A gym always has a pull-up bar (pull-ups, hanging raises), whatever the user ticked.
-export const hasEquipment = (e, equipment, location) => {
+// gym (state.gym): null = every machine is there; an array = only those machine ids.
+// Catalogue-only exercises (`catalog: true`) never appear for gym === null, so existing plans stay as they were.
+export const hasMachine = (e, gym) => (Array.isArray(gym) ? !e.machine || gym.includes(e.machine) : !e.catalog);
+export const hasEquipment = (e, equipment, location, gym = null) => {
+  if (!hasMachine(e, gym)) return false;
   if (!equipment) return true;
   const have = new Set(equipment);
   if (location === 'gym') have.add('pullup_bar');
@@ -60,7 +64,7 @@ const rank = (e, simple, prefs) => {
   return 100 + (simple ? (e.level * 10 + (EASE[e.equip] ?? 2)) * 100 : 0) + EXERCISES.indexOf(e);
 };
 
-// ctx: { location: 'gym'|'home', level, injuries: [area], exclude: Set<id>, equipment?: string[]|Set, prefs?: {muscle: id} }
+// ctx: { location: 'gym'|'home', level, injuries: [area], exclude: Set<id>, equipment?: string[]|Set, gym?: string[]|null, prefs?: {muscle: id} }
 export function candidates(muscle, ctx) {
   const max = LEVEL_MAX[ctx.level] || 3;
   const protect = new Set(ctx.injuries || []);
@@ -68,7 +72,7 @@ export function candidates(muscle, ctx) {
   return EXERCISES
     .filter(e => e.muscle === muscle)
     .filter(e => ctx.location !== 'home' || e.home)
-    .filter(e => hasEquipment(e, ctx.equipment, ctx.location))
+    .filter(e => hasEquipment(e, ctx.equipment, ctx.location, ctx.gym))
     .filter(e => e.level <= max)
     // Injured areas: free weights that load the area are out; guided machines and cables stay (adjustable range).
     .filter(e => GUIDED.has(e.equip) || !e.loads.some(a => protect.has(a)))
@@ -130,6 +134,47 @@ export function buildDay(dayType, ctx, goal, variant = 0) {
     if (v < variant) out.forEach(x => avoid.add(x.id));
   }
   return out;
+}
+
+// ---------- manual plan edits (state.planEdits[dayType]) ----------
+export const EDIT_SETS = [1, 6], EDIT_REPS = [1, 30];
+const clampInt = (n, [lo, hi]) => (Number.isFinite(+n) && +n > 0 ? Math.min(hi, Math.max(lo, Math.round(+n))) : null);
+// Reads raw edits defensively: unknown exercise ids are dropped, sets 1–6 and reps 1–30 are clamped, timed holds keep their seconds.
+export function sanitizeEdits(raw) {
+  const ids = a => [...new Set((Array.isArray(a) ? a : []).filter(id => typeof id === 'string' && exById(id)))];
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const remove = ids(r.remove);
+  const add = ids(r.add).filter(id => !remove.includes(id));
+  const sets = {};
+  for (const [id, v] of Object.entries(r.sets && typeof r.sets === 'object' ? r.sets : {})) {
+    if (!exById(id) || !v || typeof v !== 'object') continue;
+    const o = {};
+    const n = clampInt(v.sets, EDIT_SETS); if (n) o.sets = n;
+    const rp = timedSec(exById(id)) ? null : clampInt(v.reps, EDIT_REPS); if (rp) o.reps = rp;
+    if (Object.keys(o).length) sets[id] = o;
+  }
+  return { add, remove, sets };
+}
+export const hasEdits = raw => { const e = sanitizeEdits(raw); return !!(e.add.length || e.remove.length || Object.keys(e.sets).length); };
+
+// Applies one day type's edits to a built plan: remove, append allowed additions, override sets × reps.
+// Added exercises must pass the same filters as the plan (equipment, location, injuries, painful/disliked).
+export function applyPlanEdits(plan, raw, ctx, goal) {
+  if (!hasEdits(raw)) return plan;
+  const e = sanitizeEdits(raw);
+  const out = plan.filter(x => !e.remove.includes(x.id));
+  for (const id of e.add) {
+    if (out.some(x => x.id === id) || plan.some(x => x.id === id)) continue;
+    const ex = exById(id);
+    if (!candidates(ex.muscle, ctx).some(c => c.id === id)) continue;
+    out.push({ id, muscle: ex.muscle, sets: BASE_SETS, reps: repsFor(ex, goal) });
+  }
+  return out.map(x => (e.sets[x.id] ? { ...x, ...e.sets[x.id] } : x));
+}
+
+// buildDay + the user's edits. planEdits is the whole state.planEdits map.
+export function buildDayEdited(dayType, ctx, goal, variant = 0, planEdits = null) {
+  return applyPlanEdits(buildDay(dayType, ctx, goal, variant), planEdits && planEdits[dayType], ctx, goal);
 }
 
 // Check-in rules from A4 S2. Returns { sets, notes } — notes are shown on the workout.

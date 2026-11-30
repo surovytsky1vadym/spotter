@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import { EXERCISES } from '../app/js/data/exercises.js';
 import { runLayoutLint } from './layout-lint.mjs';
 
-const BASE = 'http://127.0.0.1:8765/';
+const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
 const ROOT = new URL('..', import.meta.url).pathname;
 const T = 6000; // default action timeout, ms
 

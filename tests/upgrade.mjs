@@ -80,12 +80,13 @@ async function visitAll(label) {
 // 2a. first reload after the switch (the mixed-cache moment), 2b. second reload (settled new version)
 await page.reload(); await sleep(1800); await visitAll('after upgrade (1st reload)');
 await page.reload(); await sleep(1800); await visitAll('after upgrade (2nd reload)');
-// data saved by the previous version survives: history/plan/nick intact, gender added as null
-const got = await page.evaluate(async () => { const { load } = await import('./js/core/state.js'); const s = load(); return { v: s.v, hist: s.history.length, wid: s.history.map(w => w.wid).join(), nick: s.nick, uid: s.uid, split: s.settings.split, days: s.settings.days, rotation: s.rotation, goal: s.profile?.goal, gender: s.profile?.gender, hasGender: !!s.profile && 'gender' in s.profile, painful: Object.keys(s.painful), disliked: Object.keys(s.disliked), lw: Object.keys(s.lastWeights).length }; });
+// data saved by the previous version survives: history/plan/nick intact, gender added as null, v4 fields default
+const got = await page.evaluate(async () => { const { load } = await import('./js/core/state.js'); const s = load(); return { v: s.v, hist: s.history.length, wid: s.history.map(w => w.wid).join(), nick: s.nick, uid: s.uid, split: s.settings.split, days: s.settings.days, rotation: s.rotation, goal: s.profile?.goal, gender: s.profile?.gender, hasGender: !!s.profile && 'gender' in s.profile, painful: Object.keys(s.painful), disliked: Object.keys(s.disliked), lw: Object.keys(s.lastWeights).length, wd: s.settings.weekdays, pe: s.planEdits, gym: s.gym }; });
 note(got.hist === SEED.history.length && got.wid === SEED.history.map(w => w.wid).join(), `history survives the upgrade (${got.hist} workouts)`);
 note(got.nick === SEED.nick && got.uid === SEED.uid && got.split === SEED.settings.split && got.days === SEED.settings.days && got.rotation === SEED.rotation && got.goal === SEED.profile.goal, 'nick, code, split, days, rotation and goal survive');
 note(got.hasGender && got.gender === null, 'profile.gender added as null');
-note(got.v === 3 && got.lw === Object.keys(SEED.lastWeights).length && got.painful.join() === Object.keys(SEED.painful).join() && got.disliked.join() === Object.keys(SEED.disliked).join(), 'schema v3, last weights, removed exercises intact');
+note(got.v === 4 && got.lw === Object.keys(SEED.lastWeights).length && got.painful.join() === Object.keys(SEED.painful).join() && got.disliked.join() === Object.keys(SEED.disliked).join(), 'schema v4, last weights, removed exercises intact');
+note(got.wd === null && JSON.stringify(got.pe) === '{}' && got.gym === null, 'v4 fields: weekdays null, planEdits {}, gym null');
 // the stored copy keeps the history too after the next save
 const stored = await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('spotter.v1')); return { hist: r.history.length, gender: r.profile?.gender }; });
 note(stored.hist === SEED.history.length, `stored history still ${stored.hist} workouts`);
