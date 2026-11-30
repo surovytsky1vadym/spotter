@@ -195,7 +195,7 @@ function gymCard(s) {
   const card = h('div', { class: 'card gym-card-home' },
     h('span', { class: 'next-ic' }, icon('machine', 18)),
     h('a', { class: 'min0 grow gch-main', href: '#/settings/gym', onclick: e => { e.preventDefault(); go('#/settings/gym', { dir: 'push' }); } },
-      h('span', { class: 'gch-title' }, 'Налаштуй свій зал'),
+      h('span', { class: 'gch-title' }, 'Уточни тренажери в залі (необов’язково)'),
       h('span', { class: 'gch-text' }, 'Познач тренажери, які там є, і план підбиратиме лише їх.')),
     h('button', { type: 'button', class: 'gch-x', 'aria-label': 'Сховати підказку', onclick: () => { (s.dismissed ||= {}).gymCard = true; save(); card.remove(); } }, icon('close', 16)));
   return card;

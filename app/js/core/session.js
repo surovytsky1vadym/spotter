@@ -53,6 +53,26 @@ export function rebuildActive() {
   return true;
 }
 
+// Every exercise the plan can offer across the split's days (A/B/C variants): used to say what a settings change added.
+export function planPool(where) {
+  const s = S(), sp = splitById(s.settings.split);
+  const out = new Set();
+  if (!sp || !s.profile) return out;
+  const ctx = ctxFor(where || (s.settings.location === 'home' ? 'home' : 'gym'));
+  for (const dt of new Set(sp.days)) for (let v = 0; v < 3; v++) buildDay(dt, ctx, s.profile.goal, v).forEach(x => out.add(x.id));
+  return out;
+}
+
+// «Мій зал» drives the plan: any picked machine switches its equipment group on (the quiz equipment is the coarse switch,
+// the gym list the detail). Returns the groups that were added.
+export function enableGymGroups(gymIds, machines) {
+  const s = S(); if (!s.profile || !gymIds?.length) return [];
+  const have = new Set(s.profile.equipment || []);
+  const groups = [...new Set(machines.filter(m => gymIds.includes(m.id)).map(m => m.group))].filter(g => !have.has(g));
+  if (groups.length) s.profile.equipment = [...(s.profile.equipment || []), ...groups];
+  return groups;
+}
+
 export const currentSplit = () => splitById(S().settings.split);
 export const nextDayType = () => { const sp = currentSplit(); return sp ? sp.days[S().rotation % sp.days.length] : null; };
 // A/B variation: occurrence index of today's day type within the week (0 = A). Deterministic, from the rotation only.

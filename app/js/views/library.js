@@ -5,8 +5,8 @@ import { load } from '../core/state.js';
 import { go } from '../core/router.js';
 import { track } from '../core/events.js';
 import { plural } from '../core/format.js';
-import { MUSCLE, MUSCLES, MUSCLE_FAMILY } from '../data/labels.js';
-import { EXERCISES, candidates, needsOf, exById } from '../domain/plan.js';
+import { MUSCLE, MUSCLES, MUSCLE_FAMILY, AREAS } from '../data/labels.js';
+import { EXERCISES, candidates, needsOf, exById, hiddenReason } from '../domain/plan.js';
 import { largeTitle } from './history.js';
 import { musclePickerMap } from '../ui/bodymap.js';
 
@@ -200,6 +200,21 @@ export function libraryView() {
 export const openSheet = (content, { label = '', tall = false, onClose } = {}) =>
   sheet(content, { label, detent: tall ? 'large' : 'auto', onClose, cls: 'b-sheetx' });
 
+// «Жимів немає…»: one line naming the causes for the exercises that match the query but are not in the plan.
+export function whyEmpty(q, ctx, muscle) {
+  const hits = EXERCISES.filter(e => (!muscle || e.muscle === muscle) && matches(e, q));
+  if (!hits.length) return null;
+  const why = new Set(hits.map(e => hiddenReason(e, ctx)));
+  const parts = [];
+  if (why.has('injury')) { const a = (ctx.injuries || []).map(id => AREAS.find(x => x.id === id)?.label).filter(Boolean); parts.push(a.length ? `травми («${a.join('», «')}»)` : 'травми'); }
+  if (why.has('equipment')) parts.push(hits.some(e => needsOf(e).some(n => n === 'machines' || n === 'cables')) ? 'вимкнені тренажери' : 'вимкнене обладнання');
+  if (why.has('gym')) parts.push('їх немає в «Мій зал»');
+  if (why.has('home')) parts.push('ти тренуєшся вдома');
+  if (why.has('removed')) parts.push('ти їх прибрав(ла) з плану');
+  if (why.has('level')) parts.push('вони для іншого рівня');
+  return { n: hits.length, text: parts.join(', ') };
+}
+
 // ---------- exercise picker ----------
 // exercisePicker({ muscle, exclude: Set|[ids], ctx (plan ctx), current, onPick(ex) }) → close()
 export function exercisePicker({ muscle, exclude = [], ctx, current, onPick, title } = {}) {
@@ -232,8 +247,11 @@ export function exercisePicker({ muscle, exclude = [], ctx, current, onPick, tit
       if (g) g[1].unshift(exById(current));
     }
     if (!groups.length) {
-      list.replaceChildren(h('div', { class: 'b-empty sm' }, h('p', { class: 'b-empty-title' }, all || nq ? 'Нічого не знайшли' : 'Немає альтернативи'),
-        h('p', { class: 'b-empty-text' }, all || nq ? 'Спробуй іншу назву.' : 'Для цього м’яза тут більше немає доступних вправ. Спробуй «Усі м’язи».')));
+      // With a query: name the cause (injury, switched-off equipment, «Мій зал») instead of a bare «Нічого не знайшли».
+      const why = nq ? whyEmpty(nq, { ...base, exclude: new Set([...(base.exclude || []), ...ex]) }, all ? null : muscle) : null;
+      list.replaceChildren(h('div', { class: 'b-empty sm' }, h('p', { class: 'b-empty-title' }, why ? 'У плані таких немає' : all || nq ? 'Нічого не знайшли' : 'Немає альтернативи'),
+        h('p', { class: 'b-empty-text' }, why ? `За запитом є ${why.n} ${plural(why.n, ['вправа', 'вправи', 'вправ'])}, але їх прибрано з плану: ${why.text}.` : all || nq ? 'Спробуй іншу назву.' : 'Для цього м’яза тут більше немає доступних вправ. Спробуй «Усі м’язи».'),
+        why && h('button', { type: 'button', class: 'link-btn b-empty-link', onclick: () => { close(); go('#/profile', { dir: 'fade' }); } }, 'Змінити в Профілі →')));
       return;
     }
     list.replaceChildren(...groups.map(([m, l]) => h('section', { class: 'b-pick-group' },

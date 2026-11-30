@@ -12,6 +12,7 @@ import { MACHINES, MACHINE_CATS, MACHINE_IDS } from '../data/machines.js';
 import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
+import { planPool, enableGymGroups, rebuildActive } from '../core/session.js';
 import { clearSub } from '../domain/swapmemory.js';
 import { weekStrip, genderPick, navHeader, wireHeader, toast, confirmSheet, button, iconButton, sheet, sheetHead } from '../ui/components.js';
 import { exTile } from './library.js';
@@ -216,11 +217,21 @@ function gymSection(s) {
     pendingGym = null;
     const val = next.length ? next : null;   // empty = unset; all ticked is a real choice, saved as the array
     if (JSON.stringify(val) !== JSON.stringify(s.gym ?? null)) {
-      s.gym = val; save();
+      const before = planPool();
+      s.gym = val;
+      const added = enableGymGroups(val, MACHINES);   // a picked machine switches its equipment group on, or the pick would change nothing
+      save();
+      if (s.active && !s.active.began) rebuildActive();
       track('settings_changed', { field: 'gym', from: cur.length ? cur.length : null, to: next.length || null });
-      toast(val ? 'Мій зал збережено' : 'Вибір залу скинуто: стандартні вправи', { tone: 'success' });
+      if (added.length) track('settings_changed', { field: 'equipment', from: null, to: added.join(',') });
+      const after = planPool();
+      const n = [...after].filter(id => !before.has(id)).length;
+      toast(!val ? 'Вибір залу скинуто: стандартні вправи'
+        : n > 0 ? `План оновлено: +${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} із твого залу`
+          : 'План не змінився: у твоєму залі немає нових вправ для цього спліту', { tone: 'success', ms: 3400 });
     }
-    go('#/profile', { dir: 'pop' });
+    // back to where the user came from (Home card, Profile, or the exercise search)
+    if ((history.state?.i || 0) > 0) history.back(); else go('#/profile', { dir: 'pop' });
   };
   saveBtn = button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' });
   const body = h('div', { class: 'gym-wrap' },
