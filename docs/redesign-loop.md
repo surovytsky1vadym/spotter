@@ -53,5 +53,9 @@ d. **Scale**: the winner (≥ 9.7) becomes the design tokens/components (DESIGN.
 - Keep `docs/loop/styles.md` on exp/redesign-loop: per style branch → slug, idea, latest aesthetics/defect scores,
   round count, status (active / plateaued / winner), key screenshots path. In the morning the owner picks a style;
   the gallery artifact shows every style side by side (same screens).
+- **Carry over winners**: the critic flags any element of a previous/other style that scored highest for its screen or
+  component (e.g. a set card, hero treatment, segmented control, icon). Record it in docs/loop/styles.md «Proven elements»
+  (source branch, commit, score) and port it into a new style when it fits that style's language (re-skinned to its tokens,
+  not pasted). The critic confirms the ported element still scores at least as high in its new context.
 
 5. Repeat. At the end: `node tests/visual.mjs --write-pending`, before/after gallery artifact, draft PR, NEXT.md + MORNING.md update.
