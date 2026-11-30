@@ -102,7 +102,7 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 .b-act-cover .bm, .b-act-fig { overflow: visible; }
 
 /* ---- exercise detail without a video: the hero collapses into the title block ---- */
-.b-exinfo.novideo .b-exinfo-head { padding-top: calc(var(--safe-t) + 52px); }
+.b-exinfo.novideo .b-exinfo-head { margin-top: 0; padding-top: calc(var(--safe-t) + 52px); }
 .b-exinfo.novideo .b-herobar { color: var(--text); }
 .b-exinfo.novideo .b-herobar .nav-back { color: var(--accent-text); background: transparent; }
 .b-cues li { font-size: 15px; line-height: 22px; }

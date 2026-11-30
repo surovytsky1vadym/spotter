@@ -231,7 +231,7 @@ export function exerciseView(i) {
   const paintWarm = () => {
     syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null));
     if ((x.warm || []).length !== warmIns.length) return fillWarm();
-    (x.warm || []).forEach((l, m) => { if (warmIns[m] && warmIns[m].value !== l.w) warmIns[m].value = l.w; });
+    (x.warm || []).forEach((l, m) => { const v = String(l.w).replace('.', ','); if (warmIns[m] && warmIns[m].value !== v) warmIns[m].value = v; });
   };
   const setW = (j, val) => {
     const l = x.log[j], prev = l.w; l.w = val; inputs[j] && (inputs[j].value = val); inputs[j]?.classList.remove('invalid');
@@ -246,7 +246,7 @@ export function exerciseView(i) {
   const plateBtn = getKg => usesPlates(e) ? h('button', { type: 'button', class: 'plate-btn', 'aria-label': 'Диски на штанзі', onclick: ev => { ev.preventDefault(); ev.stopPropagation(); openPlates(getKg(), exName(e)); } }, icon('barbell', 16, { stroke: 1.8 })) : null;
   // F13: warm-up rows (opener of each muscle group), visibly apart and outside the working-set count.
   const warmRows = () => (x.warm || []).map((l, m) => {
-    const wIn = h('input', { class: 'set-input num', name: `warm-w-${m}`, inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', value: l.w, 'aria-label': `Вага, розминка ${m + 1}, кг`,
+    const wIn = h('input', { class: 'set-input num', name: `warm-w-${m}`, inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', value: String(l.w).replace('.', ','), 'aria-label': `Вага, розминка ${m + 1}, кг`,
       oninput: ev => { l.w = ev.target.value; l.auto = false; save(); } });
     warmIns[m] = wIn;
     const rIn = h('input', { class: 'set-input num', name: `warm-r-${m}`, inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', value: l.r, 'aria-label': `Повторення, розминка ${m + 1}`,
