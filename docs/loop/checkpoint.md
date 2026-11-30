@@ -24,3 +24,10 @@ Owner /usage 25% at 06:45 (Opus builder ≈ 30k tokens per 1%). Opus phase conti
 
 ## Next (cheaper models)
 - Sonnet critic rates r3b (strict, Gen-Z test, must suggest directions). If < 9.7 → synthesis step (redesign-loop.md).
+
+## Checkpoint at ≈50% (2026-12-01 ~07:30)
+- Opus phase results: plates r3b 8.9 → «Штанга» synthesis 8.7 aesthetics / 7.0 share-ability (critic: system is a good base,
+  ceiling ≈9.2–9.3 without a signature shareable moment). Best single direction so far still 9.0 (editorial-hybrid, plates r3).
+- Cost per step (Opus): builder ≈160k tokens ≈5%; critic with contact sheets ≈3%. Sonnet base-polish stopped (old design).
+- Second half (owner-approved): same Opus builder refines «Штанга» (warm cache via SendMessage), then one fresh Opus
+  critic; if gate < 9.5 → fresh research for a signature shareable moment, added onto «Штанга». Scripts for everything else.
