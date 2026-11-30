@@ -10,7 +10,7 @@ import { EXERCISES, candidates, needsOf, exById } from '../domain/plan.js';
 import { largeTitle } from './history.js';
 import { musclePickerMap } from '../ui/bodymap.js';
 
-import { sheet, sheetHead, button, muscleDot } from '../ui/components.js';
+import { sheet, sheetHead, button, muscleDot, muscleTile } from '../ui/components.js';
 
 export const EQUIP_FILTERS = [
   { id: 'barbell', label: 'Штанга' }, { id: 'dumbbells', label: 'Гантелі' }, { id: 'machines', label: 'Тренажери' },
@@ -83,11 +83,13 @@ export const matches = (e, q) => !q || [e.nameEn, e.name, MUSCLE[e.muscle], e.mu
 
 // Rendered tile for an exercise (muscle map crop), used everywhere except the video card.
 export const exTile = (e, size = 48) => muscleDot(e);   // dot, not a torso thumbnail (r1 #26); size kept for call sites
+// r2 #20: library rows lead with a 56px rounded thumbnail (the muscle map); the group header already carries the muscle, so no per-row dot
+export const exThumb = e => muscleTile(e, 56, { cls: 'lib-thumb' });
 export const exMeta = e => `${MUSCLE[e.muscle]} · ${equipLine(e)}`;
 
 function row(e, { avail, pref }) {
   return h('a', { class: 'b-lrow' + (avail ? '' : ' dim'), href: `#/exercise/${e.id}`, onclick: ev => { ev.preventDefault(); go(`#/exercise/${e.id}`); } },
-    exTile(e),
+    exThumb(e),
     h('span', { class: 'b-lrow-main' },
       h('span', { class: 'b-lrow-name' }, e.nameEn || e.name),
       h('span', { class: 'b-lrow-sub' }, !avail && h('span', { class: 'b-lock', title: 'Недоступна з твоїм обладнанням' }, icon('lock', 14)), exMeta(e))),

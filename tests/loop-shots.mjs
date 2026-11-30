@@ -61,6 +61,7 @@ async function runPass({ dev, theme, full }) {
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   async function snap(sc, state, settle = 450) {
     await wait(settle);
+    await page.waitForSelector('.view.leaving', { state: 'detached', timeout: 2500 }).catch(() => {});   // r2 #23: never shoot a transition's leftover (the previous screen bleeding in at the edge)
     const file = `${String(++n).padStart(3, '0')}-${slug(sc)}-${slug(state)}-${theme}-${dev}.png`;
     await page.screenshot({ path: path.join(OUT, file), caret: 'initial' });
     files.push({ file, screen: sc, state, theme, device: dev });

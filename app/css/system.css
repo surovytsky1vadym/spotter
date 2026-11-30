@@ -338,3 +338,14 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 /* ---- r2 #14: preview thumbnails are a neutral body map with a quiet family heat, not a bright cut-out ---- */
 .ex-row-thumb .bm-tile { background: var(--surface-2); }
 .ex-row-thumb .bm-tile svg { opacity: .8; }
+
+/* ---- r2 #20: library thumbnails ---- */
+.lib-thumb { width: 56px; height: 56px; border-radius: 14px; background: var(--surface-2); }
+.b-lrow { gap: var(--s3); }
+.b-look-fig img { filter: grayscale(1) contrast(1.06) sepia(.16); }   /* r2 #21: mono + a hint of ember so the stock red wall / orange floor stay out of the palette */
+
+/* ---- r2 #27: history edit sheet: quiet delete (red only while pressed), plain set numbers, 44px hit area ---- */
+.b-edit-set { grid-template-columns: 24px minmax(0, 1fr) auto 12px minmax(0, 1fr) 44px; }
+.b-edit-del { width: 44px; height: 44px; color: var(--text-3); background: transparent; }
+.b-edit-del:active { color: var(--danger); background: rgba(255,69,58,.12); }
+.b-edit-set .b-set-n { width: auto; height: auto; min-width: 0; background: none; border-radius: 0; font-size: var(--fs-15); font-weight: 600; color: var(--text-2); display: block; text-align: left; }

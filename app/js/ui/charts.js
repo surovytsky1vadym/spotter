@@ -133,7 +133,7 @@ export function lineChart(points, { color = '#FF5A1F', height = 180, width = 335
   const wrap = h('figure', { class: 'ch ch-line' });
   const data = (points || []).filter(p => p && p.x && Number.isFinite(p.y));
   if (!data.length) { wrap.append(h('p', { class: 'ch-empty' }, 'Ще немає збережених результатів')); return wrap; }
-  const padL = 4, padR = 40, padT = 22, padB = 26;
+  const padL = 12, padR = 40, padT = 22, padB = 26;   // r2 #22: 12px inset so the first point is never clipped at the edge
   const W = width, H = height, iw = W - padL - padR, ih = H - padT - padB;
   const ys = data.map(p => p.y).concat(compare ? compare.map(p => p.y) : []);
   let lo = Math.min(...ys), hi = Math.max(...ys);
@@ -200,9 +200,11 @@ export function lineChart(points, { color = '#FF5A1F', height = 180, width = 335
     cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('opacity', 1);
     hot.setAttribute('cx', x); hot.setAttribute('cy', y); hot.setAttribute('opacity', 1);
     tip.replaceChildren(h('b', { class: 'num' }, `${format(data[i].y)} ${unit}`), h('span', {}, fmtDay(data[i].x)));
-    tip.style.left = `${(x / W) * 100}%`;
     tip.style.top = `${(y / H) * 100}%`;
     tip.classList.add('on');
+    const full = wrap.getBoundingClientRect().width || r.width, half = tip.offsetWidth / 2;   // r2 #22: keep the whole tooltip inside the plot with 8px padding
+    const cx = ((x / W) * r.width) + (r.left - wrap.getBoundingClientRect().left);
+    tip.style.left = `${Math.min(Math.max(cx, half + 8), full - half - 8)}px`;
   };
   const hide = () => { cross.setAttribute('opacity', 0); hot.setAttribute('opacity', 0); tip.classList.remove('on'); };
   svgEl.addEventListener('pointerdown', show);
