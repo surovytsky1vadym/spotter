@@ -42,4 +42,16 @@ c. **Rate**: a fresh critic scores every sample (aesthetics + defects, /10), sid
 d. **Scale**: the winner (≥ 9.7) becomes the design tokens/components (DESIGN.md updated), a builder rolls it out app-wide,
    then the normal loop (shoot → critic → fix) continues on the whole app.
 
+## Plateau rule + style branches (owner 2026-11-30)
+- **Plateau** = score (either one) rises < 0.2 over 2 consecutive rounds, or the sample step gets 3 iterations without a
+  9.7 winner. Then STOP polishing that path: do fresh research (new WebSearch/WebFetch on current award-winning apps,
+  design systems, typography/colour trends, Dribbble/Mobbin-style references, any useful skills), append to
+  docs/loop/references.md under «Round N learnings» (what failed and why), and try a genuinely different direction.
+- **Each drastic redesign lives on its own branch** `exp/style-<slug>` (e.g. exp/style-editorial, exp/style-glass), branched
+  from `exp/redesign-loop` (= current design + defect fixes, the shared base; defect fixes that apply to all styles go
+  there first and are merged into each style branch). Never mix two styles on one branch; never delete a style branch.
+- Keep `docs/loop/styles.md` on exp/redesign-loop: per style branch → slug, idea, latest aesthetics/defect scores,
+  round count, status (active / plateaued / winner), key screenshots path. In the morning the owner picks a style;
+  the gallery artifact shows every style side by side (same screens).
+
 5. Repeat. At the end: `node tests/visual.mjs --write-pending`, before/after gallery artifact, draft PR, NEXT.md + MORNING.md update.
