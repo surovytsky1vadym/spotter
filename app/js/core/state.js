@@ -60,7 +60,7 @@ export function migrate(st) {
     return [dt, { add: strs(e.add), remove: strs(e.remove), sets }];
   }));
   st.gym = Array.isArray(st.gym) ? strs(st.gym).filter(id => MACHINE_IDS.includes(id)) : null;
-  if (st.gym && (!st.gym.length || MACHINE_IDS.every(id => st.gym.includes(id)))) st.gym = null; // empty or every machine = «усе доступне»
+  if (st.gym && !st.gym.length) st.gym = null; // empty = never set; an all-ticked array is a real choice and is kept
   if (!REST_OPTIONS.includes(st.settings.restSec)) st.settings.restSec = 90;
   st.painful = obj(st.painful); st.disliked = obj(st.disliked); st.prefs = obj(st.prefs);
   st.subs = obj(st.subs); st.swapCounts = obj(st.swapCounts);

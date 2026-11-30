@@ -1,6 +1,5 @@
 // Plan engine (A4 S1–S6). Pure functions over the exercise library.
 import { DAY_TYPES } from '../data/splits.js';
-import { MACHINE_IDS } from '../data/machines.js';
 
 import { EXERCISES } from '../data/exercises.js';
 export { EXERCISES };
@@ -47,8 +46,7 @@ export function needsOf(e) {
 // gym (state.gym): null = every machine is there; an array = only those machine ids.
 // Catalogue-only exercises (`catalog: true`) never appear for gym === null, so existing plans stay as they were.
 // «Every machine ticked» (Обрати все) is the same as null: both mean «no restriction», so they give identical plans.
-const allMachines = gym => Array.isArray(gym) && MACHINE_IDS.every(id => gym.includes(id));
-export const hasMachine = (e, gym = null) => (Array.isArray(gym) && !allMachines(gym) ? !e.machine || gym.includes(e.machine) : !e.catalog);
+export const hasMachine = (e, gym = null) => (Array.isArray(gym) ? !e.machine || gym.includes(e.machine) : !e.catalog);
 export const hasEquipment = (e, equipment, location, gym = null) => {
   if (!hasMachine(e, gym)) return false;
   if (!equipment) return true;

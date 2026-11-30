@@ -124,15 +124,23 @@ test('effectiveWeekdays supports 7 days', () => {
   assert.deepEqual(effectiveWeekdays({ days: 99 }), [1, 2, 3, 4, 5, 6, 7]);
 });
 
-test('hasMachine: null, undefined and every-machine array behave the same; partial arrays restrict', () => {
+test('hasMachine: null/undefined = no catalog exercises; any array (incl. every machine ticked) allows catalog exercises of picked machines', () => {
   const cat = plan.EXERCISES.find(e => e.catalog), plain = plan.EXERCISES.find(e => !e.catalog && !e.machine);
-  for (const g of [null, undefined, [...MACHINE_IDS]]) { assert.equal(plan.hasMachine(cat, g), false); assert.equal(plan.hasMachine(plain, g), true); }
+  for (const g of [null, undefined]) { assert.equal(plan.hasMachine(cat, g), false); assert.equal(plan.hasMachine(plain, g), true); }
   assert.equal(plan.hasMachine(cat), plan.hasMachine(cat, null));
+  assert.equal(plan.hasMachine(cat, [...MACHINE_IDS]), true);
+  assert.equal(plan.hasMachine(plain, [...MACHINE_IDS]), true);
   assert.equal(plan.hasMachine(cat, [cat.machine]), true);
   assert.equal(plan.hasMachine(cat, MACHINE_IDS.filter(id => id !== cat.machine)), false);
   const ctx = { level: 'advanced', injuries: [], location: 'gym', equipment: new Set(['barbell', 'dumbbells', 'machines', 'cables', 'bench', 'pullup_bar']) };
-  for (const m of ['chest', 'back', 'quads', 'glutes'])
-    assert.deepEqual(plan.candidates(m, { ...ctx, gym: [...MACHINE_IDS] }).map(e => e.id), plan.candidates(m, { ...ctx, gym: null }).map(e => e.id));
+  const ids = (m, gym) => plan.candidates(m, { ...ctx, gym }).map(e => e.id);
+  let catalogSeen = false;
+  for (const m of ['chest', 'back', 'quads', 'glutes']) {
+    const base = ids(m, null), all = ids(m, [...MACHINE_IDS]);
+    for (const id of base) assert.ok(all.includes(id), id);
+    if (all.some(id => plan.EXERCISES.find(e => e.id === id).catalog)) catalogSeen = true;
+  }
+  assert.ok(catalogSeen, 'all-ticked gym offers catalog exercises');
 });
 
 test('editing back to the defaults drops the stored override (BASE_SETS and goal reps, also for added exercises)', () => {
@@ -167,9 +175,10 @@ test('reminder time: default, sanitised, idempotent, and used in the .ics', () =
   assert.ok(buildIcs({ weekdays: [1], time: s.settings.reminderTime, from: new Date(2026, 10, 30), now: new Date(2026, 10, 30) }).includes('DTSTART:20261130T074500'));
 });
 
-test('dismissed hints: only gymCard=true survives; gym with every machine ticked is normalised to null', () => {
+test('dismissed hints: only gymCard=true survives; gym with every machine ticked is kept as the array', () => {
   assert.deepEqual(migrate({ ...fresh(), dismissed: { gymCard: true, x: 1, y: true } }).dismissed, { gymCard: true });
   assert.deepEqual(migrate({ ...fresh(), dismissed: 'no' }).dismissed, {});
   assert.deepEqual(migrate({ ...fresh() }).dismissed, {});
-  assert.equal(migrate({ ...fresh(), gym: [...MACHINE_IDS] }).gym, null);
+  assert.deepEqual(migrate({ ...fresh(), gym: [...MACHINE_IDS] }).gym, [...MACHINE_IDS]);
+  assert.equal(migrate({ ...fresh(), gym: [] }).gym, null);
 });
