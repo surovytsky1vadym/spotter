@@ -13,7 +13,7 @@ import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/lab
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
 import { clearSub } from '../domain/swapmemory.js';
-import { weekStrip, genderPick, navHeader, wireHeader, toast, confirmSheet, button, sheet, sheetHead } from '../ui/components.js';
+import { weekStrip, genderPick, navHeader, wireHeader, toast, confirmSheet, button, iconButton, sheet, sheetHead } from '../ui/components.js';
 import { exTile } from './library.js';
 import { splitCard } from './quiz.js';
 
@@ -108,7 +108,7 @@ function splitSection(s) {
     h('div', { role: 'radiogroup', 'aria-label': 'Спліт', class: 'b-split-groups' }, order.map(n => h('section', { class: 'b-sec tight' },
       h('div', { class: 'b-sec-head' }, h('h2', { class: 'b-h2' }, n === days ? `Під твої ${n} ${plural(n, ['дні', 'дні', 'днів'])}` : `${n} ${plural(n, ['день', 'дні', 'днів'])} у циклі`)),
       groups[n].map(card)))),
-  ], { footer: button(pendingSplit && pendingSplit !== s.settings.split ? 'Зберегти спліт' : 'Готово', { size: 'lg', onClick: saveSplit, cls: 'b-full' }) });
+  ], { footer: button(pendingSplit && pendingSplit !== s.settings.split ? 'Зберегти спліт' : 'Зберегти', { size: 'lg', onClick: saveSplit, cls: 'b-full' }) });
 }
 
 // ---------- equipment ----------
@@ -277,7 +277,7 @@ function removedSection(s) {
       return h('li', { class: 'b-row' }, exTile(e, 48),
         h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.nameEn || e.name),
           h('span', { class: 'b-row-sub' }, h('span', { class: 'b-tag ' + (x.key === 'painful' ? 'b-tag-pain' : 'b-tag-skip') }, x.key === 'painful' ? 'Біль' : 'Не хочу'), ` ${MUSCLE[e.muscle]}`)),
-        button('Повернути', { variant: 'secondary', size: 'sm', onClick: () => restore(x) }));
+        iconButton('rotate', `Повернути: ${e.nameEn || e.name}`, () => restore(x), { variant: 'soft', size: 18, cls: 'b-restore' }));   // 36px icon button: the 112px text button truncated the name (r1 #50)
     })), h('p', { class: 'b-help pad' }, 'Ці вправи не з’являються в плані. Поверни, коли захочеш.')]
     : h('div', { class: 'b-empty' }, icon('check', 28), h('p', { class: 'b-empty-title' }, 'Нічого не прибрано'),
       h('p', { class: 'b-empty-text' }, 'Вправи з позначкою «Біль» або прибрані вручну з’являться тут. Повернути можна будь-коли.')));

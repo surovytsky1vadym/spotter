@@ -45,7 +45,7 @@ export const FOCUS = {
   [P('day-shoulders')]: '50% 30%',
   [P('goal-gain')]: '55% 40%',
   [P('goal-cut')]: '58% 62%',
-  [P('goal-maintain')]: '60% 45%',
+  [P('goal-maintain')]: '60% 28%',
   [P('loc-home')]: '50% 55%',
 };
 

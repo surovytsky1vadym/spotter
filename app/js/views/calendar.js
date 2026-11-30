@@ -23,7 +23,7 @@ function row(d) {
     h('span', { class: 'cal-name' }, dt ? dt.name : 'Відпочинок'),
     d.done ? h('span', { class: 'cal-state ok' }, icon('check', 14, { stroke: 2.6 }), 'Зроблено')
       : d.today ? h('span', { class: 'cal-state' }, 'Сьогодні') : null,
-    dt && !d.done ? h('button', { type: 'button', class: 'cal-edit', 'aria-label': `Редагувати план: ${dt.name}`, onclick: () => go(planEditHref(d.dayType), { dir: 'push' }) }, icon('edit', 18)) : null);
+    dt && !d.done ? h('button', { type: 'button', class: 'cal-edit', 'aria-label': `Редагувати план: ${dt.name}`, onclick: () => go(planEditHref(d.dayType), { dir: 'push' }) }, icon('chevron', 16)) : null);   // chevron, not a pencil on every row (r1 #87)
 }
 
 export function calendarView() {

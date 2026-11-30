@@ -166,7 +166,7 @@ export function lineChart(points, { color = '#FF5A1F', height = 180, width = 335
     const anchor = x < 24 ? 'start' : x > padL + iw - 24 ? 'end' : 'middle';
     return svg('text', { x, y: above ? y - 10 : y + 18, 'text-anchor': anchor, class: 'ch-val' }, format(data[i].y));
   };
-  const labels = [lab(iMax, true)];
+  const labels = data[iMax].y === hi ? [] : [lab(iMax, true)];   // the top axis tick already says this value (it was printed twice)
   // Min label only when it sits mid-chart (at the edges the axis ticks/dates already carry it).
   if (data[iMin].y !== data[iMax].y && iMin > 0 && iMin < data.length - 1 && pts[iMin][1] < padT + ih - 20) labels.push(lab(iMin, false));
   const dots = data.length <= 16 ? pts.slice(0, -1).map(([x, y]) => svg('circle', { cx: x, cy: y, r: 2.5, class: 'ch-dot' })) : [];
@@ -176,6 +176,7 @@ export function lineChart(points, { color = '#FF5A1F', height = 180, width = 335
     svg('circle', { cx: lx, cy: ly, r: 5, fill: color, class: 'ch-end' }));
   const xl = [svg('text', { x: pts[0][0], y: H - 6, 'text-anchor': 'start', class: 'ch-axis' }, fmtDay(data[0].x))];
   if (data.length > 1) xl.push(svg('text', { x: lx, y: H - 6, 'text-anchor': 'end', class: 'ch-axis' }, fmtDay(data[data.length - 1].x)));
+  if (data.length > 3) for (const f of [0.5]) { const i = Math.round((data.length - 1) * f); xl.push(svg('text', { x: pts[i][0], y: H - 6, 'text-anchor': 'middle', class: 'ch-axis' }, fmtDay(data[i].x))); }
   // Hover / scrub layer.
   const cross = svg('line', { x1: 0, x2: 0, y1: padT - 8, y2: padT + ih, class: 'ch-cross', opacity: 0 });
   const hot = svg('circle', { cx: 0, cy: 0, r: 5, fill: color, class: 'ch-hot', opacity: 0 });

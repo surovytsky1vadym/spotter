@@ -68,7 +68,7 @@ function historyBlock(s, e) {
         h('p', { class: 'b-row-sub' }, 'Після першого тренування з цією вправою тут з’явиться графік ваги.')));
   }
   const bw = series.every(p => p.y === 0);
-  const color = FAMILY_COLOR[MUSCLE_FAMILY[e.muscle]] || '#FF5A1F';
+  const color = '#FF5A1F';   // the line is always the accent, not a family colour (coral read as an error)
   const chartBox = h('div', { class: 'b-ehist-chart' });
   const headV = h('b', { class: 'num' });
   const headL = h('span', {});
