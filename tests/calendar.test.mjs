@@ -25,7 +25,7 @@ test('ics: one event per weekday, unique UIDs, BYDAY mapping, alarm 30 min', () 
 });
 
 test('ics: escaping and folding', () => {
-  assert.equal(escapeText('a,b;c\\d\ne'), 'a\\,b\;c\\\\d\\ne');
+  assert.equal(escapeText('a,b;c\\d\ne'), 'a\\,b\\;c\\\\d\\ne');
   const f = fold('SUMMARY:' + 'Т'.repeat(60));
   for (const l of f.split('\r\n')) assert.ok(new TextEncoder().encode(l).length <= 75);
   assert.equal(f.split('\r\n').map((l, i) => (i ? l.slice(1) : l)).join(''), 'SUMMARY:' + 'Т'.repeat(60));
