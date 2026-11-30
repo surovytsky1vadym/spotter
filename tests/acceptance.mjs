@@ -18,8 +18,8 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const T = 6000; // default action timeout, ms
 
 // ---------- reference data (read-only import of the app's library) ----------
-// v2 shows English proper names (nameEn) on screen; look exercises up by the displayed name.
-const shown = e => e.nameEn || e.name;
+// Batch 9: exercise names are shown in Ukrainian (`name`); look exercises up by the displayed name.
+const shown = e => e.name;
 const byName = new Map(EXERCISES.map(e => [shown(e), e]));
 assert.equal(byName.size, EXERCISES.length, 'exercise names must be unique for name-based lookups');
 const byId = new Map(EXERCISES.map(e => [e.id, e]));

@@ -32,7 +32,7 @@ export const TIMED = new Proxy({}, { get: (_, id) => timedSec(exById(id)) ?? und
 
 const BY_ID = new Map(EXERCISES.map(e => [e.id, e]));
 export const exById = id => BY_ID.get(id) || null;
-export const exName = e => (typeof e === 'string' ? exById(e) : e)?.nameEn || (typeof e === 'string' ? exById(e) : e)?.name || '';
+export const exName = e => (typeof e === 'string' ? exById(e) : e)?.name || '';
 
 // Equipment an exercise needs. Library `needs` wins; otherwise derived from v1 `equip`.
 const DERIVED = { barbell: ['barbell'], dumbbell: ['dumbbells'], machine: ['machines'], cable: ['cables'], bodyweight: [] };

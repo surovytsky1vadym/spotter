@@ -31,7 +31,7 @@ export const wireHero = (el, at = 200) => {
   el.addEventListener('scroll', on, { passive: true }); on();
 };
 
-export const exLabel = x => exById(x.id)?.nameEn || x.nameEn || x.name || x.id;
+export const exLabel = x => exById(x.id)?.name || x.name || x.id;
 // One volume format lives in core/format.js; re-exported so existing imports keep working.
 export { fmtVolume, volParts };
 export const fmtTime = d => new Intl.DateTimeFormat('uk-UA', { hour: '2-digit', minute: '2-digit' }).format(new Date(d));
@@ -150,7 +150,7 @@ export function historyDetailView(wid) {
 
   const exList = h('ol', { class: 'b-exlist' }, rec.exercises.map((x, i) => {
     const best = (x.sets || []).reduce((b, t, j) => (!b || t.w > b.w || (t.w === b.w && t.r > b.r) ? { ...t, j } : b), null);
-    const swappedName = x.swappedFrom ? (exById(x.swappedFrom)?.nameEn || x.swappedFrom) : null;
+    const swappedName = x.swappedFrom ? (exById(x.swappedFrom)?.name || x.swappedFrom) : null;
     return h('li', { class: 'b-ex' + (x.skipped ? ' is-skipped' : '') },
       h('a', { class: 'b-ex-head', href: `#/exercise/${x.id}`, onclick: e => { e.preventDefault(); go(`#/exercise/${x.id}`); } },
         h('span', { class: 'b-ex-idx num', 'aria-hidden': 'true' }, String(i + 1)),
@@ -184,7 +184,7 @@ export function historyDetailView(wid) {
         h('h2', { class: 'b-h2' }, 'Нові рекорди'),
         h('ul', { class: 'b-card b-list b-prcards' }, prs.map(p => h('li', { class: 'b-row' },
           h('span', { class: 'b-medal gold' }, icon('trophy', 18)),
-          h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, exById(p.id)?.nameEn || p.name),
+          h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, exById(p.id)?.name || p.name),
             h('span', { class: 'b-row-sub' }, p.kind === 'weight' ? `Робоча вага, було ${fmtKg(p.prev)} кг` : `Розрахунковий 1ПМ, було ${fmtKg(p.prev)} кг`)),
           h('span', { class: 'b-row-val' }, h('b', { class: 'num' }, fmtKg(p.value)), h('small', {}, p.kind === 'weight' ? `кг × ${p.reps}` : 'кг 1ПМ')))))),
       h('section', { class: 'b-sec' },

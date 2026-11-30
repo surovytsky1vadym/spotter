@@ -294,9 +294,9 @@ function removedSection(s) {
     ? [h('ul', { class: 'b-card b-list' }, items.map(x => {
       const e = exById(x.id);
       return h('li', { class: 'b-row' }, exTile(e, 48),
-        h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.nameEn || e.name),
+        h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.name),
           h('span', { class: 'b-row-sub' }, h('span', { class: 'b-tag ' + (x.key === 'painful' ? 'b-tag-pain' : 'b-tag-skip') }, x.key === 'painful' ? 'Біль' : 'Не хочу'), ` ${MUSCLE[e.muscle]}`)),
-        iconButton('rotate', `Повернути: ${e.nameEn || e.name}`, () => restore(x), { variant: 'soft', size: 18, cls: 'b-restore' }));   // 36px icon button: the 112px text button truncated the name (r1 #50)
+        iconButton('rotate', `Повернути: ${e.name}`, () => restore(x), { variant: 'soft', size: 18, cls: 'b-restore' }));   // 36px icon button: the 112px text button truncated the name (r1 #50)
     })), h('p', { class: 'b-help pad' }, 'Ці вправи не з’являються в плані. Поверни, коли захочеш.')]
     : h('div', { class: 'b-empty' }, icon('check', 28), h('p', { class: 'b-empty-title' }, 'Нічого не прибрано'),
       h('p', { class: 'b-empty-text' }, 'Вправи з позначкою «Біль» або прибрані вручну з’являться тут. Повернути можна будь-коли.')));
@@ -310,8 +310,8 @@ function subsSection(s) {
     ? [h('ul', { class: 'b-card b-list' }, items.map(([a, b]) => {
       const e = exById(b);
       return h('li', { class: 'b-row' }, exTile(e, 48),
-        h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.nameEn || e.name),
-          h('span', { class: 'b-row-sub' }, `Замість ${exById(a).nameEn || exById(a).name}`)),
+        h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.name),
+          h('span', { class: 'b-row-sub' }, `Замість ${exById(a).name}`)),
         button('Скасувати', { variant: 'secondary', size: 'sm', onClick: () => clear(a, b) }));
     })), h('p', { class: 'b-help pad' }, 'У плані ці вправи стоять замість початкових, коли доступні.')]
     : h('div', { class: 'b-empty' }, icon('swap', 28), h('p', { class: 'b-empty-title' }, 'Постійних замін немає'),

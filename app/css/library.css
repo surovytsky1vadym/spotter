@@ -87,7 +87,7 @@
 .b-video-fail .icon { color: var(--accent-text); }
 .b-exinfo-head { display: flex; flex-direction: column; gap: 6px; margin-top: calc(-1 * var(--s9) - var(--s2)); position: relative; }
 .b-exinfo-title { font-family: var(--font-display); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: var(--fd-56); line-height: .88; letter-spacing: -0.01em; }
-.b-exinfo-ua { font-size: var(--fs-15); color: var(--text-3); }
+.b-exinfo-en { font-size: var(--fs-15); color: var(--text-3); }
 .b-exinfo-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s2); }
 .b-mchip.eq { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
 .b-tech { display: flex; gap: var(--s3); padding: var(--s4); align-items: center; }

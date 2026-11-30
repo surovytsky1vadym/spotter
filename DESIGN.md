@@ -7,8 +7,8 @@ Functional scope is unchanged (A4 S1–S6, all 22 acceptance criteria must still
 
 ## Language
 - UI sentences, buttons, hints: Ukrainian (ти-voice, gender-neutral).
-- **Proper names in English:** exercise names (`nameEn`), muscle names (Chest, Back, Lats, Shoulders, Side delts, Rear delts, Biceps, Triceps, Quads, Hamstrings, Glutes, Calves, Core), day types (Push, Pull, Legs, Upper, Lower, Full Body, Chest & Back, Shoulders & Arms, Chest, Back, Shoulders, Arms, Push + Legs, Pull + Legs), split names (Full Body ×3, Upper / Lower, PPL, Arnold, Bro Split, ULPPL…), equipment (Barbell, Dumbbells, Machines, Cables, Pull-up bar, Bench).
-- The Ukrainian exercise name may appear as a small secondary line on the exercise detail screen only.
+- **Exercise names in Ukrainian everywhere** (`name`; owner decision 2026-11-30, reversing the earlier English-names rule: 5/5 blind testers could not decode names like «Inverted Row»). The English name (`nameEn`) is a small second line on the exercise detail page only; search matches both. Proper names in English: muscle names (Chest, Back, Lats, Shoulders, Side delts, Rear delts, Biceps, Triceps, Quads, Hamstrings, Glutes, Calves, Core), day types (Push, Pull, Legs, Upper, Lower, Full Body, Chest & Back, Shoulders & Arms, Chest, Back, Shoulders, Arms, Push + Legs, Pull + Legs), split names (Full Body ×3, Upper / Lower, PPL, Arnold, Bro Split, ULPPL…), equipment (Barbell, Dumbbells, Machines, Cables, Pull-up bar, Bench).
+- The English exercise name appears only as a small secondary line on the exercise detail screen, and is searchable in the library.
 - Spec messages (A4) stay Ukrainian, word for word: «Спершу обери мету», «Оціни енергію від 1 до 5», «Підходи зменшено: мало енергії», «Підходи зменшено: сон менше 5 год», «Відео недоступне. Натисни, щоб спробувати ще раз», «Немає альтернативи для цього м’яза вдома. Пропустити?», «Вага має бути числом від 0 до 300 кг», «Ще немає збережених результатів», tags «Біль», «Пропущено».
 
 ## Visual direction: "Night Session"

@@ -91,7 +91,7 @@ function prList(s) {
     return h('li', {}, h('a', { class: 'b-row', href: `#/exercise/${p.id}`, onclick: ev => { ev.preventDefault(); go(`#/exercise/${p.id}`); } },
       h('span', { class: 'b-medal' + (i === 0 ? ' gold' : '') }, icon('trophy', 18)),
       h('span', { class: 'b-row-main' },
-        h('span', { class: 'b-row-title' }, e?.nameEn || p.name),
+        h('span', { class: 'b-row-title' }, e?.name || p.name),
         h('span', { class: 'b-row-sub' }, `${fmtDate(p.weight.date)}${p.e1rm ? `, 1ПМ ≈ ${fmtKg(Math.round(p.e1rm.value))} кг` : ''}`)),
       h('span', { class: 'b-row-val' }, h('b', { class: 'num' }, fmtKg(p.weight.w)), h('small', {}, `кг × ${p.weight.r}`))));
   }));
@@ -111,7 +111,7 @@ function exerciseList(s) {
     return h('li', {}, h('a', { class: 'b-row', href: `#/exercise/${x.id}`, onclick: ev => { ev.preventDefault(); go(`#/exercise/${x.id}`); } },
       e ? exTile(e, 48) : null,
       h('span', { class: 'b-row-main' },
-        h('span', { class: 'b-row-title two' }, e?.nameEn || x.name),
+        h('span', { class: 'b-row-title two' }, e?.name || x.name),
         h('span', { class: 'b-row-sub' }, `${x.sessions} ${plural(x.sessions, ['раз', 'рази', 'разів'])}`,
           d !== 0 && h('span', { class: 'b-row-delta' + (d > 0 ? ' up' : ' down') }, `${d > 0 ? '+' : '−'}${fmtKg(Math.abs(d))} кг`))),
       sparkline(x.tops, { color: ACCENT, width: 56, height: 24 }),

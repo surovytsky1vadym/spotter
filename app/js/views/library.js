@@ -91,7 +91,7 @@ function row(e, { avail, pref }) {
   return h('a', { class: 'b-lrow' + (avail ? '' : ' dim'), href: `#/exercise/${e.id}`, onclick: ev => { ev.preventDefault(); go(`#/exercise/${e.id}`); } },
     exThumb(e),
     h('span', { class: 'b-lrow-main' },
-      h('span', { class: 'b-lrow-name' }, e.nameEn || e.name),
+      h('span', { class: 'b-lrow-name' }, e.name),
       h('span', { class: 'b-lrow-sub' }, !avail && h('span', { class: 'b-lock', title: 'Недоступна з твоїм обладнанням' }, icon('lock', 14)), exMeta(e))),
     pref && h('span', { class: 'b-lrow-badge' }, 'Головна'),
     icon('chevron', 16));
@@ -217,7 +217,7 @@ export function exercisePicker({ muscle, exclude = [], ctx, current, onPick, tit
     onclick: () => { close(); onPick?.(e); } },
     exTile(e),
     h('span', { class: 'b-pick-main' },
-      h('span', { class: 'b-pick-name' }, e.nameEn || e.name),
+      h('span', { class: 'b-pick-name' }, e.name),
       h('span', { class: 'b-pick-sub' }, exMeta(e))),
     e.id === current ? h('span', { class: 'b-pick-cur' }, 'Зараз') : avail ? (addMode ? icon('plus', 20) : h('span', { class: 'b-pick-go' }, 'Обрати')) : h('span', { class: 'b-pick-cur' }, 'Недоступна'));
   const render = () => {
