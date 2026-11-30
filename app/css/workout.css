@@ -207,7 +207,6 @@
 .fb-q { flex: 1 0 100%; font-size: var(--fs-13); font-weight: 700; color: var(--text-2); }
 .fb-btn { flex: 1 1 0; height: 44px; border-radius: var(--r-pill); background: var(--surface-2); font-size: var(--fs-15); font-weight: 700; }
 .fb-btn:active { transform: scale(.96); background: var(--accent-soft); }
-:root:has(.view-live:not(.leaving)) .toast { top: calc(var(--safe-t) + 120px); }
 
 /* ---------- rest timer pill ---------- */
 .rest-pill { position: fixed; z-index: 60; left: 50%; top: calc(var(--safe-t) + 4px); transform: translate(-50%, 0);

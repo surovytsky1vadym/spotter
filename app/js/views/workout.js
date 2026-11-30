@@ -84,7 +84,7 @@ export function startRest(sec) {
 }
 export function stopRest() {
   cancelAnimationFrame(rest.raf); rest.endAt = 0;
-  if (rest.el) { const el = rest.el; rest.el = null; animate(el, [{ opacity: 1, transform: 'translate(-50%,0) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-12px) scale(.9)' }], { duration: 220 }).finished.then(() => el.remove(), () => el.remove()); }
+  if (rest.el) { const el = rest.el; rest.el = null; animate(el, [{ opacity: 1, transform: 'translate(-50%,0) scale(1)' }, { opacity: 0, transform: 'translate(-50%,12px) scale(.9)' }], { duration: 220 }).finished.then(() => el.remove(), () => el.remove()); }
 }
 function mountRest() {
   if (!rest.el) {
@@ -100,7 +100,7 @@ function mountRest() {
       h('button', { type: 'button', class: 'rest-btn rest-skip', 'aria-label': 'Пропустити відпочинок', onclick: () => { track('rest_timer', { action: 'skip', sec: Math.round((rest.endAt - Date.now()) / 1000) }); stopRest(); } }, icon('skip', 16)));
     rest.arc = arc; rest.time = time;
     document.getElementById('app').append(rest.el);
-    animate(rest.el, [{ opacity: 0, transform: 'translate(-50%,-14px) scale(.86)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 520, easing: EASE.spring, fill: 'none' });
+    animate(rest.el, [{ opacity: 0, transform: 'translate(-50%,14px) scale(.86)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 520, easing: EASE.spring, fill: 'none' });
   }
   const loop = () => {
     if (!rest.el) return;

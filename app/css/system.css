@@ -213,3 +213,56 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 .gym-card .choice-mark { top: 50%; margin-top: -11px; right: var(--s4); }
 .gym-label { padding-right: 0; }
 .gym-wrap .gym-sec .b-sec-head, .gym-wrap .gym-sec > .b-h2 { padding: 0; }
+
+/* =====================================================================
+   r2 defect pass. Tap targets: every control is a 44x44 hit area. Compact visuals keep their look
+   and borrow the missing hit area from a transparent ::after (the layout lint hit-tests it).
+   ===================================================================== */
+.avatar-md { width: 44px; height: 44px; }
+.btn-secondary { min-height: 44px; }
+.sect-link, .link-btn, .chip, .seg-btn, .b-editbtn, .pe-step-b { position: relative; }
+.sect-link::after, .link-btn::after, .chip::after, .seg-btn::after, .b-editbtn::after, .pe-step-b::after, .plate-btn::after, .wk-seg::before {
+  content: ""; position: absolute; inset: -8px -10px; border-radius: 0; background: transparent; z-index: 1; }
+.chip::after { inset: -6px 0; }
+.seg-btn::after { inset: -4px 0; }
+.b-editbtn::after { inset: -5px 0; }
+.pe-step-b { width: 44px; height: 44px; }
+.pe-step-b::after { inset: 0; }
+.link-btn::after { inset: -10px -8px; }
+.sect-link::after { inset: -6px -12px; }
+.wk-seg::before { inset: -13px 0; }
+.plate-btn::after { inset: -8px -10px; border-radius: 0; }
+.nav-back, .b-herobar .nav-back { width: 44px; height: 44px; }
+/* workout: header close button is a 44 hit area with a 36 disc */
+.wk-bar .icon-btn-soft { width: 44px; height: 44px; background: none; position: relative; isolation: isolate; }
+.wk-bar .icon-btn-soft::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--surface-2); z-index: -1; }
+.act-chip { height: 44px; }
+/* set grid: narrower index/check columns so the four ±steppers get 44px */
+.set-row, .warm-row, .set-steps { grid-template-columns: 32px minmax(0,1fr) minmax(0,1fr) 56px; column-gap: 8px; }
+.step-pair { gap: 4px; }
+.set-input { font-size: clamp(26px, 7.6vw, 30px); }
+.set-field:has(.plate-btn) .set-input { padding: 0 26px 0 12px; }
+.sets-card { padding: var(--s4); }
+/* preview rows: the card is the <li>; the open-row button and the «Змінити» button sit side by side, never over each other */
+.ex-li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; background: var(--surface); box-shadow: var(--shadow-1); border-radius: var(--r-card); }
+.ex-li > .ex-row { background: none; box-shadow: none; padding-right: 6px; align-self: stretch; }
+.ex-li > .ex-change { position: static; height: 44px; margin: 0 6px 6px 0; }
+.ex-li:not(:has(.ex-change)) > .ex-row { grid-column: 1 / -1; padding-right: 92px; }
+
+/* toast: always a compact pill (r2 #1) */
+.toast { height: auto; max-height: 64px; width: max-content; max-width: calc(100% - 32px); }
+/* a horizontal chip scroller clips its children's hit-area extension: give it the room */
+.b-filterrow, .hscroll { padding-block: 6px; margin-block: -6px; }
+.seg-sm .seg-btn::after, .seg-btn.sm::after { inset: -8px 0; }
+.b-wd { gap: 4px; }
+.chip::after, .seg-btn::after, .b-editbtn::after, .wk-seg::before { inset: min(0px, calc((100% - 44px) / 2)) 0; }
+
+/* rest timer: an accessory directly above the CTA, so the header keeps «Вправа N з 5», the elapsed time and the segments (r2 #28) */
+.rest-pill { top: auto; bottom: calc(var(--safe-b) + 88px); }
+:root:has(.rest-pill) .toast { bottom: calc(var(--safe-b) + 152px); }
+/* light: the pill is a raised surface, not a black slab (r2 #53) */
+:root:not(.is-dark) .rest-pill { background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop); }
+:root:not(.is-dark) .rest-time { color: var(--text); }
+:root:not(.is-dark) .rest-btn { background: var(--surface-2); }
+:root:not(.is-dark) .rest-track { stroke: var(--line-2); }
+:root:not(.is-dark) .rest-label { color: var(--text-2); }
