@@ -45,7 +45,8 @@ export function needsOf(e) {
 // A gym always has a pull-up bar (pull-ups, hanging raises), whatever the user ticked.
 // gym (state.gym): null = every machine is there; an array = only those machine ids.
 // Catalogue-only exercises (`catalog: true`) never appear for gym === null, so existing plans stay as they were.
-export const hasMachine = (e, gym) => (Array.isArray(gym) ? !e.machine || gym.includes(e.machine) : !e.catalog);
+// «Every machine ticked» (Обрати все) is the same as null: both mean «no restriction», so they give identical plans.
+export const hasMachine = (e, gym = null) => (Array.isArray(gym) ? !e.machine || gym.includes(e.machine) : !e.catalog);
 export const hasEquipment = (e, equipment, location, gym = null) => {
   if (!hasMachine(e, gym)) return false;
   if (!equipment) return true;
@@ -159,6 +160,27 @@ export const hasEdits = raw => { const e = sanitizeEdits(raw); return !!(e.add.l
 
 // Applies one day type's edits to a built plan: remove, append allowed additions, override sets × reps.
 // Added exercises must pass the same filters as the plan (equipment, location, injuries, painful/disliked).
+// Why an added exercise does not pass the plan filters here (null = it does). Mirrors candidates().
+export function whyUnavailable(ex, ctx) {
+  if (!ex) return 'такої вправи немає';
+  if (ctx.location === 'home' && !ex.home) return 'для залу, вдома недоступна';
+  if (!hasMachine(ex, ctx.gym)) return 'потрібного тренажера немає у твоєму залі';
+  if (!hasEquipment(ex, ctx.equipment, ctx.location, ctx.gym)) return 'немає потрібного обладнання';
+  if (ex.level > (LEVEL_MAX[ctx.level] || 3)) return 'надто складна для твого рівня';
+  const protect = new Set(ctx.injuries || []);
+  if (!GUIDED.has(ex.equip) && ex.loads.some(a => protect.has(a)) || blockedByInjury(ex, protect)) return 'навантажує місце, яке болить';
+  if (ctx.exclude && ctx.exclude.has(ex.id)) return 'ти позначив її як болючу або небажану';
+  return null;
+}
+// Added exercises that no longer pass the filters: [{ id, muscle, reason }] (shown in the editor, never in the workout).
+export function blockedAdds(plan, raw, ctx) {
+  const e = sanitizeEdits(raw);
+  return e.add.filter(id => !plan.some(x => x.id === id)).map(id => ({ id, ex: exById(id) })).map(({ id, ex }) => ({ id, muscle: ex.muscle, reason: whyUnavailable(ex, ctx) })).filter(x => x.reason);
+}
+
+// Sets/reps an exercise gets when nothing is edited.
+export const defaultsFor = (ex, goal) => ({ sets: BASE_SETS, reps: repsFor(ex, goal) });
+
 export function applyPlanEdits(plan, raw, ctx, goal) {
   if (!hasEdits(raw)) return plan;
   const e = sanitizeEdits(raw);
@@ -167,7 +189,7 @@ export function applyPlanEdits(plan, raw, ctx, goal) {
     if (out.some(x => x.id === id) || plan.some(x => x.id === id)) continue;
     const ex = exById(id);
     if (!candidates(ex.muscle, ctx).some(c => c.id === id)) continue;
-    out.push({ id, muscle: ex.muscle, sets: BASE_SETS, reps: repsFor(ex, goal) });
+    out.push({ id, muscle: ex.muscle, ...defaultsFor(ex, goal) });
   }
   return out.map(x => (e.sets[x.id] ? { ...x, ...e.sets[x.id] } : x));
 }

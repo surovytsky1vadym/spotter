@@ -18,7 +18,7 @@ export const fresh = () => ({
   nick: '',
   ref: null,
   profile: null,        // quiz answers: { goal, level, location, days, injuries, equipment, gender }
-  settings: { days: null, split: null, restSec: 90, location: null, weekdays: null }, // weekdays: ISO 1–7 (Mon=1) or null = not chosen
+  settings: { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00' }, // weekdays: ISO 1–7 (Mon=1) or null = not chosen; reminderTime: «HH:MM» for the .ics
   rotation: 0,          // index into the split's day list
   painful: {},          // exId -> ISO date it was tagged painful (skipped in future plans)
   disliked: {},         // exId -> ISO date the user removed it ("don't want")
@@ -27,6 +27,7 @@ export const fresh = () => ({
   prefs: {},            // muscle -> preferred exId (ranked first when available)
   lastWeights: {},      // exId -> { w, r, date }
   planEdits: {},        // dayTypeId -> { add: [exId], remove: [exId], sets: { exId: { sets, reps } } } (manual edits)
+  dismissed: {},        // one-off hints the user closed: { gymCard: true }
   gym: null,            // "my gym" machine ids: null = everything available, else array of ids
   history: [],          // saved workouts, newest last
   active: null,         // workout in progress
@@ -38,13 +39,17 @@ export const fresh = () => ({
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 const strs = a => (Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string' && x))] : []);
+export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const posInt = n => (Number.isInteger(n) && n > 0 && n < 100 ? n : null);
 
 // v1 → v2: equipment, rest timer, training location, prefs. v2 → v3: optional profile.gender (null = not given).
-// v3 → v4: settings.weekdays (ISO 1–7 or null), planEdits (per day-type manual edits), gym (null or id list). Idempotent.
+// v3 → v4: settings.weekdays (ISO 1–7 or null), planEdits (per day-type manual edits), gym (null or id list).
+// Also (still v4, fields only added with defaults): settings.reminderTime «HH:MM» (default 18:00), dismissed.gymCard. Idempotent.
 export function migrate(st) {
   st.v = 4;
-  st.settings = { days: null, split: null, restSec: 90, location: null, weekdays: null, ...obj(st.settings) };
+  st.settings = { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00', ...obj(st.settings) };
+  if (typeof st.settings.reminderTime !== 'string' || !TIME_RE.test(st.settings.reminderTime)) st.settings.reminderTime = '18:00';
+  st.dismissed = Object.fromEntries(Object.entries(obj(st.dismissed)).filter(([k, v]) => k === 'gymCard' && v === true));
   const wd = st.settings.weekdays;
   st.settings.weekdays = Array.isArray(wd) ? [...new Set(wd.filter(d => Number.isInteger(d) && d >= 1 && d <= 7))].sort((a, b) => a - b) : null;
   if (st.settings.weekdays && !st.settings.weekdays.length) st.settings.weekdays = null;
@@ -55,7 +60,7 @@ export function migrate(st) {
     return [dt, { add: strs(e.add), remove: strs(e.remove), sets }];
   }));
   st.gym = Array.isArray(st.gym) ? strs(st.gym).filter(id => MACHINE_IDS.includes(id)) : null;
-  if (st.gym && !st.gym.length) st.gym = null; // empty = «усе доступне»
+  if (st.gym && !st.gym.length) st.gym = null; // empty = never set; an all-ticked array is a real choice and is kept
   if (!REST_OPTIONS.includes(st.settings.restSec)) st.settings.restSec = 90;
   st.painful = obj(st.painful); st.disliked = obj(st.disliked); st.prefs = obj(st.prefs);
   st.subs = obj(st.subs); st.swapCounts = obj(st.swapCounts);

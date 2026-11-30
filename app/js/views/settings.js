@@ -159,7 +159,7 @@ function gymSection(s) {
     pendingGym = [...set];
     for (const [id, el] of cards) el.setAttribute('aria-checked', String(set.has(id)));
     count.textContent = set.size ? `Обрано ${set.size} з ${total}` : 'Нічого не обрано';
-    note.textContent = set.size ? 'План і заміни братимуть тренажери лише з цього списку. Вільні ваги й власна вага доступні за обладнанням.' : 'Порожній вибір означає «усе доступне»: зал без обмежень.';
+    note.textContent = set.size >= total ? 'Обрано все: у плані будуть усі тренажери з каталогу.' : set.size ? 'План і заміни братимуть тренажери лише з цього списку. Вільні ваги й власна вага доступні за обладнанням.' : 'Нічого не обрано — план зі стандартних вправ.';
   };
   const toggle = id => { set.has(id) ? set.delete(id) : set.add(id); sync(); };
   const card = m => {
@@ -195,11 +195,11 @@ function gymSection(s) {
   const commit = () => {
     const next = MACHINE_IDS.filter(id => set.has(id));
     pendingGym = null;
-    const val = next.length ? next : null;
+    const val = next.length ? next : null;   // empty = unset; all ticked is a real choice, saved as the array
     if (JSON.stringify(val) !== JSON.stringify(s.gym ?? null)) {
       s.gym = val; save();
       track('settings_changed', { field: 'gym', from: cur.length ? cur.length : null, to: next.length || null });
-      toast(val ? 'Мій зал збережено' : 'Зал без обмежень: усе доступне', { tone: 'success' });
+      toast(val ? 'Мій зал збережено' : 'Вибір залу скинуто: стандартні вправи', { tone: 'success' });
     }
     go('#/profile', { dir: 'pop' });
   };

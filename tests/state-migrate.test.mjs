@@ -20,3 +20,11 @@ test('v4 sanitising drops junk', () => {
   assert.deepEqual(s.planEdits.bad, { add: [], remove: [], sets: {} });
   assert.equal(migrate({ ...fresh(), gym: 'x', settings: { weekdays: [] } }).gym, null);
 });
+
+test('old v4 state (no reminderTime, no dismissed) gets defaults and stays idempotent', () => {
+  const old = { ...fresh(), settings: { days: 3, split: 'ppl', restSec: 90, location: 'gym', weekdays: [2] } };
+  delete old.dismissed;
+  const s = migrate(old);
+  assert.equal(s.settings.reminderTime, '18:00'); assert.deepEqual(s.dismissed, {}); assert.deepEqual(s.settings.weekdays, [2]);
+  assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))), s);
+});

@@ -112,6 +112,14 @@ function lookCard(e) {
   return h('div', { class: 'b-card b-look' }, frame(src[0], 'Старт', 0), frame(src[1], 'Фініш', 1));
 }
 
+// No video and no frames (the catalogue exercises): the muscle map stands in, so the page is not just text.
+function mapCard(e, heat) {
+  if (e.video || exImages(e.id)) return null;
+  return h('div', { class: 'b-card b-mapcard' },
+    h('div', { class: 'b-mapcard-fig', 'aria-hidden': 'true' }, bodyMap({ heat, view: viewFor(e.muscle), size: 200, label: '' })),
+    h('p', { class: 'b-mapcard-t' }, 'Відео для цієї вправи поки немає', h('span', {}, 'Підсвічено м’язи, які працюють. Орієнтуйся на підказки нижче.')));
+}
+
 function toggleRow({ ico, title, sub, on, onToggle, danger }) {
   const sw = h('span', { class: 'b-switch' + (on ? ' on' : ''), 'aria-hidden': 'true' }, h('i'));
   return h('button', { type: 'button', role: 'switch', 'aria-checked': String(!!on), class: 'b-row b-row-btn' + (danger ? ' danger' : ''), onclick: onToggle },
@@ -168,6 +176,7 @@ export function exerciseInfoView(id) {
     !avail && !painful && !removed && h('p', { class: 'b-banner' }, icon('info', 18), 'З твоїм обладнанням чи місцем ця вправа зараз не потрапить у план.'),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Техніка'),
       lookCard(e),
+      mapCard(e, heat),
       h('div', { class: 'b-card b-tech' },
         h('ol', { class: 'b-cues cues' }, (e.cues || []).map(c => h('li', {}, h('span', {}, c)))))),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Твій прогрес'), historyBlock(s, e)),

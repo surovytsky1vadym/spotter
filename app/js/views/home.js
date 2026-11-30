@@ -5,12 +5,12 @@ import { cover, button, chip, section, ringsFallback, muscleDot, avatar, emptySt
 import { go } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
-import { longDate, fmtVolume, fmtKg, plural, pl, fmtDate } from '../core/format.js';
+import { longDate, fmtVolume, fmtKg, plural, pl, fmtDate, rangeLabel } from '../core/format.js';
 import { stagger } from '../core/motion.js';
 import { MUSCLE, MUSCLE_FAMILY } from '../data/labels.js';
 import { exById, exName, dayColor, dayTitle, estMinutes } from '../domain/plan.js';
 import { splitLabel } from '../data/splits.js';
-import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines } from '../core/session.js';
+import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines, trainingLocation } from '../core/session.js';
 
 const opt = p => import(p).catch(() => null);
 const [charts, bodymap, recovery, progress, historyMod] = await Promise.all([
@@ -91,8 +91,15 @@ function weekRecap(s) {
   return h('div', { class: 'card week-recap' }, h('span', { class: 'next-ic' }, icon('trophy', 18)), h('p', { class: 'min0 grow' }, text));
 }
 
+// «4 підходи» when every exercise has the same count, else «3–4 підходи».
+function setsNote(exercises) {
+  const r = rangeLabel(exercises.map(x => x.sets));
+  const last = Math.max(...exercises.map(x => x.sets), 0);
+  return r ? `${r} ${plural(last, ['підхід', 'підходи', 'підходів'])}` : '';
+}
+
 function planList(s, done = false) {
-  const { exercises } = planPreview();
+  const { exercises, baseCount } = planPreview();
   const rows = exercises.map((x, i) => {
     const e = exById(x.id); const mem = s.lastWeights[x.id];
     return h('li', { class: 'plan-row' },
@@ -103,9 +110,9 @@ function planList(s, done = false) {
   });
   return section(done ? 'Далі в плані' : 'Сьогодні в плані', [
     h('ol', { class: 'ex-preview card card-list' }, rows),
-    exercises.length < 5 && h('p', { class: 'help pad-x' }, shortNote(exercises.length)),
+    baseCount < 5 && h('p', { class: 'help pad-x' }, shortNote(baseCount)),   // the generated plan, not the user's own removals
     adaptationLines().map(n => h('p', { class: 'help pad-x adapt-line' }, n)),
-  ], { action: h('span', { class: 'sect-note num' }, `${exercises[0]?.sets || 4} підходи`) });
+  ], { action: h('span', { class: 'sect-note num' }, setsNote(exercises)) });
 }
 
 function weekCard(s) {
@@ -142,6 +149,18 @@ function recoveryCard(s) {
       h('p', { class: 'kicker' }, anyLoad ? 'Можна тренувати' : 'Усе свіже'),
       h('p', { class: 'rec-ready' }, anyLoad ? ready.map(m => MUSCLE[m]).join(', ') || 'Дай м’язам день' : 'Усі м’язи відпочили.'))),
   { action: h('a', { class: 'sect-link', href: '#/progress', onclick: e => { e.preventDefault(); go('#/progress', { dir: 'fade' }); } }, 'Усе') });
+}
+
+// Gym users who never opened «Мій зал»: one dismissible card (the choice is remembered).
+function gymCard(s) {
+  if (s.gym !== null || s.dismissed?.gymCard || !s.profile || trainingLocation() === 'home') return null;
+  const card = h('div', { class: 'card gym-card-home' },
+    h('span', { class: 'next-ic' }, icon('machine', 18)),
+    h('a', { class: 'min0 grow gch-main', href: '#/settings/gym', onclick: e => { e.preventDefault(); go('#/settings/gym', { dir: 'push' }); } },
+      h('span', { class: 'gch-title' }, 'Налаштуй свій зал'),
+      h('span', { class: 'gch-text' }, 'Познач тренажери, які там є, і план підбиратиме лише їх.')),
+    h('button', { type: 'button', class: 'gch-x', 'aria-label': 'Сховати підказку', onclick: () => { (s.dismissed ||= {}).gymCard = true; save(); card.remove(); } }, icon('close', 16)));
+  return card;
 }
 
 function restBanner(s) {
@@ -191,6 +210,7 @@ export function homeView() {
       doneRec ? doneCard(s, doneRec) : heroCard(s),
       doneRec ? weekRecap(s) : null,
       doneRec ? null : restBanner(s),
+      doneRec ? null : gymCard(s),
       weekCard(s),
       recoveryCard(s),
       planList(s, !!doneRec),
