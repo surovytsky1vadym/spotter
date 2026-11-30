@@ -11,7 +11,8 @@
 .onb-bar-fill { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
 .onb-bar.done .onb-bar-fill { transform: scaleX(1); }
 .wordmark { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 28px; letter-spacing: .01em; text-transform: uppercase; color: #fff; }
-.wordmark::first-letter { color: var(--accent); }
+.wordmark { display: inline-flex; align-items: center; gap: 8px; }
+.wordmark .brand-mark { color: var(--accent); }
 .onb-bottom { position: relative; z-index: 2; padding: 0 var(--gutter) calc(var(--safe-b) + var(--s5)); display: flex; flex-direction: column; gap: var(--s7); pointer-events: none; }
 .onb-copies { display: grid; min-width: 0; }
 .onb-copy { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; gap: var(--s3); opacity: 0; transform: translateY(14px); transition: opacity .5s var(--ease-out), transform .7s var(--ease-out); }
@@ -47,7 +48,7 @@
 .quiz { display: flex; flex-direction: column; }
 .q-top { position: sticky; top: calc(-1 * var(--safe-t)); z-index: 5; margin-top: calc(-1 * var(--safe-t)); padding: var(--safe-t) 10px 0; height: calc(56px + var(--safe-t));
   display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: var(--s3);
-  background: linear-gradient(var(--bg) 70%, transparent); }
+  background: var(--bar-bg); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
 .q-progress { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .q-seg { height: 4px; border-radius: 2px; background: var(--surface-3); position: relative; overflow: hidden; }
 .q-seg::after { content: ""; position: absolute; inset: 0; background: var(--accent-grad); transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease-out); }
@@ -110,7 +111,7 @@
 .gym-sec[hidden], .gym-card[hidden], .gym-empty[hidden] { display: none; }
 .gym-card { min-height: 92px; }
 .gym-card[aria-checked="false"] { opacity: 1; }
-.gym-label { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; padding-right: 26px; }
+.gym-label { white-space: normal; padding-right: 26px; }
 .gym-wrap { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
 .gym-wrap .gym-sec { margin-top: var(--s2); }
 .days { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); flex-direction: row; }

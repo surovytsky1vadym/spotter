@@ -1,0 +1,152 @@
+/* Design-system layer (redesign loop r1). Loaded last: one recipe per concept so every screen agrees.
+   Selected state, disabled CTA, invalid field, section titles, segmented control, elevation (no coloured glows). */
+
+:root {
+  --sel-bg: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  --sel-ring: inset 0 0 0 2px var(--accent);          /* inset: a selected card never grows */
+  --warn-text: #FFB020;                               /* amber text; darker in light mode (contrast) */
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --warn-text: #B45309; --accent-text: #C2410C; } }
+:root[data-theme="light"] { --warn-text: #B45309; --accent-text: #C2410C; }
+
+/* ---- disabled / not-yet-valid primary action: flat, readable, never a muddy gradient ---- */
+.btn.is-off, .btn[disabled] { opacity: 1; background: var(--surface-2); color: var(--text-3); box-shadow: none; }
+.btn.is-off::after, .btn[disabled]::after { display: none; }
+
+/* ---- no coloured glows: dark elevation = surface step + 1px highlight ---- */
+.btn-primary { box-shadow: inset 0 1px 0 rgba(255,255,255,.28); }
+.tab-train { box-shadow: inset 0 1.5px 0 rgba(255,255,255,.35), 0 0 0 5px var(--bg); }
+.tab-train-glow { display: none; }
+.q-avatar, .day-pick[aria-checked="true"], .b-bigpick-btn.on, .rate-btn[aria-checked="true"] { box-shadow: none; }
+.plate-badge.on { filter: none; }
+
+/* ---- one "selected" recipe: tinted surface + 2px inset accent ring + solid accent check ---- */
+.choice[aria-checked="true"], .equip[aria-checked="true"], .split.on, .b-split.on, .b-theme.on, .b-loc-card.on, .day-pick[aria-checked="true"],
+.b-bigpick-btn.on, .rate-btn[aria-checked="true"], .b-wd-btn.on, .gender-opt[aria-checked="true"] {
+  background: var(--sel-bg); box-shadow: var(--sel-ring); color: var(--text);
+}
+.choice-photo[aria-checked="true"] { background: #111; }
+.b-loc-card.on { box-shadow: var(--sel-ring); }
+.day-pick[aria-checked="true"] .day-unit, .b-bigpick-btn.on .b-bigpick-n { color: var(--accent-text); opacity: 1; }
+.equip[aria-checked="true"] .choice-mark, .split.on .choice-mark, [aria-checked="true"] > .choice-mark { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.equip[aria-checked="false"] { opacity: 1; }
+.equip[aria-checked="false"] .equip-label { color: var(--text); }
+.chip.on, .chip[aria-pressed="true"] { background: var(--sel-bg); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+/* radios on photos must read on any picture */
+.choice-photo .choice-mark { width: 24px; height: 24px; background: rgba(0,0,0,.25); box-shadow: inset 0 0 0 2px rgba(255,255,255,.85); }
+.choice-photo[aria-checked="true"] .choice-mark { background: var(--accent); box-shadow: none; }
+
+/* ---- invalid field: ONE 2px danger border, no outline, no glow ---- */
+.input.invalid, .set-input.invalid, .input[aria-invalid="true"] { border: 2px solid var(--danger); box-shadow: none; outline: none; }
+.input:focus-visible, .set-input:focus-visible { outline: none; }
+.b-edit-set.bad .input { border-color: transparent; }
+.b-edit-set .input.invalid { border: 2px solid var(--danger); }
+button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
+
+/* ---- one section-title style: 20/700 --text, 32px above (page gap), 12px below ---- */
+.b-h2.sm, .group-title { font-size: var(--fs-20); font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; text-transform: none; color: var(--text); padding: 0 2px; }
+.sect-title, .b-h2 { font-weight: 700; }
+
+/* ---- segmented control: neutral thumb, no tint ---- */
+.b-tabseg .seg-thumb, .seg-thumb { background: var(--surface-3); box-shadow: var(--highlight); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:not(.is-dark) .seg-thumb, :root:not(.is-dark) .b-tabseg .seg-thumb { background: #fff; box-shadow: 0 1px 4px rgba(10,10,11,.12); }
+
+/* ---- warm-up amber text must pass contrast in light mode ---- */
+.tag-warm, .warm-row.done .warm-num { color: var(--warn-text); }
+
+/* ---- orange washes: surfaces stay neutral (one accent element per viewport) ---- */
+.b-pcard, .b-invite, :root:not(.is-dark) .b-pcard { background: var(--surface); }
+.b-pstats { grid-template-columns: repeat(4, minmax(0, 1fr)); justify-content: stretch; }
+.b-pstat { align-items: flex-start; }
+.b-ach-item.off { opacity: .4; }
+
+/* ---- exercise marker: muscle-family dot instead of a 48px torso thumbnail ---- */
+.mdot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fam, var(--text-3)); margin: 0 2px 0 6px; }
+.b-lrow.dim { opacity: .45; }
+.b-lrow.dim .b-lrow-name { color: var(--text); }
+.b-lock { display: inline-flex; vertical-align: -2px; margin-right: 4px; color: var(--text-2); }
+.b-pick-go { flex: none; margin-right: 4px; font-size: var(--fs-15); font-weight: 600; color: var(--text-2); }
+.b-pick > .icon { color: var(--text-2); }
+.b-lrow { min-height: 56px; }
+.b-msheet { align-items: stretch; }
+.b-mgrid { justify-content: flex-start; }
+
+/* ---- confirm sheets: one layout, left-aligned, no icon ---- */
+.sheet-confirm { text-align: left; align-items: stretch; }
+
+/* ---- check-in: neutral question, alarm styling only once something is marked ---- */
+.c-pain { background: var(--surface-2); color: var(--text-2); }
+.pain-item:not([aria-checked="true"]) .pain-tag { visibility: hidden; }
+.pain-item .mdot { margin-left: 4px; }
+
+/* ---- finish: no tinted fog behind the hero ---- */
+.fin-glow { display: none; }
+
+/* ---- injuries: no debug-looking dashed zones; selected uses the shared accent recipe (not danger red) ---- */
+.inj-halo { fill: transparent; stroke: none; stroke-dasharray: none; }
+.inj-dot { fill: color-mix(in srgb, var(--text) 40%, transparent); }
+.inj-spot.on .inj-halo { fill: color-mix(in srgb, var(--accent) 35%, transparent); stroke: var(--accent); stroke-width: 2; }
+.inj-spot.on .inj-dot { fill: var(--accent); }
+.inj-spot:active .inj-halo { fill: color-mix(in srgb, var(--accent) 22%, transparent); }
+.area-dot { display: none; }
+.area[aria-checked="true"] { background: var(--sel-bg); box-shadow: var(--sel-ring); }
+
+/* ---- body-map scale: one ember ramp (fresh = neutral) ---- */
+.bm-ramp { background: linear-gradient(90deg, rgba(255,90,31,.3), #FF5A1F); }
+
+/* ---- activity cards: neutral strip, neutral PR pill ---- */
+.b-act-cover.gen { background: var(--surface-2); }
+.b-act-glow { display: none; }
+.b-pr-pill { background: var(--surface-3); color: var(--text); }
+.b-pr-pill .icon { color: var(--accent-text); }
+.b-act-cover .bm, .b-act-fig { overflow: visible; }
+
+/* ---- exercise detail without a video: the hero collapses into the title block ---- */
+.b-exinfo.novideo .b-exinfo-head { padding-top: calc(var(--safe-t) + 52px); }
+.b-exinfo.novideo .b-herobar { color: var(--text); }
+.b-exinfo.novideo .b-herobar .nav-back { color: var(--accent-text); background: transparent; }
+.b-cues li { font-size: 15px; line-height: 22px; }
+
+/* ---- empty states: one headline + one line; signage in the photo must not compete with our copy ---- */
+.b-emptyhero .b-photo { filter: blur(8px); transform: scale(1.08); }
+
+/* ---- profile ---- */
+.b-pstat-l { display: inline-flex; align-items: center; gap: 4px; }
+.b-pstat.streak .b-pstat-l .icon { color: var(--accent-text); flex: none; }
+.b-ach-all { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 64px; height: 64px; border-radius: 50%; background: var(--surface-2); color: var(--text); }
+.b-ach-all .b-ach-title { color: var(--text-2); }
+.b-ach-n { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 26px; line-height: 1; }
+.b-ach-item { justify-content: flex-start; }
+
+/* ---- quiz top bar: skip action, material (no counter) ---- */
+.q-top { grid-template-columns: 44px 1fr auto; }
+.q-skip { min-height: 44px; padding: 0 8px; font-size: var(--fs-15); font-weight: 600; color: var(--text-2); }
+.ws-bar { font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+
+/* ---- reveal: disclaimer is a footnote; scrolled content fades at the top edge instead of being cut raw ---- */
+.health-note { display: block; margin: 0 var(--gutter); padding: 0; background: none; box-shadow: none; border-radius: 0; font-size: var(--fs-12); line-height: 1.45; color: var(--text-3); text-wrap: balance; }
+.view-reveal { -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--safe-t) + 2px), #000 calc(var(--safe-t) + 26px)); mask-image: linear-gradient(to bottom, transparent calc(var(--safe-t) + 2px), #000 calc(var(--safe-t) + 26px)); }
+
+/* ---- toast: bottom, above the CTA zone (never over the data the user just entered) ---- */
+.toast { top: auto; bottom: calc(var(--safe-b) + 96px); transform: translate(-50%, 140%) scale(.9); }
+.toast.show { transform: translate(-50%, 0) scale(1); }
+
+/* ---- workout ---- */
+.sets-head { flex-wrap: wrap; row-gap: var(--s2); }
+.sets-title { white-space: nowrap; }
+.wk-elapsed { font-size: var(--fs-17); font-weight: 700; color: var(--text-2); letter-spacing: 0; margin-top: 2px; }
+.ex-bar { display: none; }
+.pv-stats { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: space-between; gap: var(--s4); }
+
+/* ---- video: a 9:16 stage, not a pillarboxed 4:5 frame ---- */
+.player-box { width: auto; max-width: 100%; height: min(70vh, 560px); max-height: none; }
+.b-player-frame { height: min(70vh, 560px); width: auto; max-width: 100%; }
+
+/* ---- sheets: the head shares the content's 20px gutter (it was inset twice: x=40 vs 20) ---- */
+.b-sheetx .sheet-body > .sheet-head, .b-sheetx .sheet-scroll > .sheet-head { padding: 0; }
+.ws-day.on .ws-bar { color: var(--text); }
+
+/* ---- hero cards: surface elevation only (the family-coloured under-glow was the main source of "loud orange") ---- */
+.hero { box-shadow: var(--shadow-2); }
+/* compact tab header: one solid bar + hairline, no soft fade that let the next section title ghost through */
+.tab-compact::before { inset: 0; background: var(--bar-bg); -webkit-mask-image: none; mask-image: none; box-shadow: 0 .5px 0 var(--line-2); }
