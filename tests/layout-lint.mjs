@@ -7,6 +7,10 @@
 //  6 numeric stat columns (.wk-val) not aligned on the slash
 //  8 card insets: card-like boxes whose computed padding-top/right/bottom/left differ (allowlist below, each with a reason)
 //  7 text contrast < 4.5:1 (computed colour over the nearest opaque background; image/gradient backgrounds are counted, not judged)
+//  9 literal "null" / "undefined" / "NaN" in text
+// 10 text truncated with an ellipsis (text-overflow:ellipsis that is actually cutting) or line-clamped in labels/legends/chips/rows
+// 11 sticky/fixed headers without an opaque (>= 0.9 alpha) or blurred material, checked at the top AND after scrolling 400px
+// 12 overlapping interactive elements (buttons/links/inputs whose boxes intersect and are not nested)
 // Usage: node tests/layout-lint.mjs   (needs the app at http://127.0.0.1:8765/; BASE env overrides)
 // Also exported: runLayoutLint(browser, base) -> { fails, lines } for tests/acceptance.mjs.
 import { webkit, devices } from 'playwright';
@@ -84,6 +88,34 @@ function lintInPage({ gutter, cardSel, allow }) {
     const cr = ratio(f, bg);
     if (cr < 4.5) { const k = `${sel(el)}|${fg}|${bg}`; if (!seenC.has(k)) { seenC.add(k); out.push(`low contrast ${cr.toFixed(2)}:1 ${label} rgb(${f.slice(0, 3).map(Math.round)}) on rgb(${bg.slice(0, 3).map(Math.round)})`); } }
   }
+
+  // 9 literal null/undefined/NaN in rendered text
+  { const walker = document.createTreeWalker(view, NodeFilter.SHOW_TEXT); const seen9 = new Set();
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const t = n.textContent; const par = n.parentElement;
+      if (!par || par.closest('script,style,svg,.sr') || !/(^|[^\p{L}\p{N}_])(null|undefined|NaN)([^\p{L}\p{N}_]|$)/u.test(t) || !visible(par)) continue;
+      const k = t.trim().slice(0, 30); if (seen9.has(k)) continue; seen9.add(k); out.push(`literal "${t.match(/null|undefined|NaN/)[0]}" in text ${sel(par)} "${k}"`);
+    } }
+  // 10 truncation: ellipsis that cuts text, line-clamp that cuts text, in any visible element with its own text
+  { const seen10 = new Set();
+    for (const el of view.querySelectorAll('*')) {
+      if (el.closest('svg, .sr') || !hasText(el) || !visible(el)) continue;
+      const cs = getComputedStyle(el);
+      const ell = cs.textOverflow === 'ellipsis' && (cs.overflowX === 'hidden' || cs.overflowX === 'clip') && el.scrollWidth > el.clientWidth + 1;
+      const clampN = parseInt(cs.webkitLineClamp, 10) > 0 && cs.overflowY !== 'visible' && el.scrollHeight > el.clientHeight + 2;
+      const clipY = (cs.overflowY === 'hidden' || cs.overflowY === 'clip') && !clampN && el.scrollHeight > el.clientHeight + 2 && cs.display !== 'flex' && cs.display !== 'grid' && !el.matches('.cover, .cover *, [class*="hero"]');
+      if (!(ell || clampN || clipY)) continue;
+      const k = sel(el) + (ell ? 'e' : clampN ? 'c' : 'y'); if (seen10.has(k)) continue; seen10.add(k);
+      out.push(`${ell ? 'text truncated with ellipsis' : clampN ? 'text cut by line-clamp' : 'text clipped vertically'} ${sel(el)} "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 28)}"`);
+    } }
+  // 12 overlapping interactive elements (not nested in each other, both with real size)
+  { const ints = [...view.querySelectorAll('a[href], button, input, select, textarea, [role="button"], [tabindex="0"]')].filter(e => visible(e) && !e.closest('.sr, .tabbar') && !e.closest('.footer-bar, .b-herobar') /* sticky CTA zone / hero overlay bar are layered by design */ && getComputedStyle(e).position !== 'fixed' && !e.disabled);
+    const R = ints.map(e => e.getBoundingClientRect()); const seen12 = new Set();
+    for (let a = 0; a < ints.length; a++) for (let b = a + 1; b < ints.length; b++) {
+      if (ints[a].contains(ints[b]) || ints[b].contains(ints[a]) || ints[a].closest('label') && ints[a].closest('label') === ints[b].closest('label')) continue;
+      const x = Math.min(R[a].right, R[b].right) - Math.max(R[a].left, R[b].left), y = Math.min(R[a].bottom, R[b].bottom) - Math.max(R[a].top, R[b].top);
+      if (x > 4 && y > 4) { const k = sel(ints[a]) + '|' + sel(ints[b]); if (!seen12.has(k)) { seen12.add(k); out.push(`overlapping interactive elements ${sel(ints[a])} "${(ints[a].textContent || ints[a].getAttribute('aria-label') || '').trim().slice(0, 16)}" x ${sel(ints[b])} "${(ints[b].textContent || ints[b].getAttribute('aria-label') || '').trim().slice(0, 16)}" (${x.toFixed(0)}x${y.toFixed(0)}px)`); } }
+    } }
   // 8 card padding equal on all sides (cards that have no padding at all are fine: their rows carry it)
   for (const el of view.querySelectorAll(cardSel)) {
     if (!visible(el) || allow.some(a => el.matches(a))) continue;
@@ -98,6 +130,32 @@ function lintInPage({ gutter, cardSel, allow }) {
   const hd = view.querySelector('.tab-head .lt-text')?.getBoundingClientRect(), tk = view.querySelector('.tab-kicker')?.getBoundingClientRect();
   const sw = document.documentElement.scrollWidth; if (sw > W) out.push(`horizontal overflow ${sw}>${W}`);
   return { out, stats, hdr: hd && { th: [hd.left, hd.top], tk: tk && [tk.left, tk.top] } };
+}
+
+
+// 11 sticky/fixed header material, evaluated after scrolling (runs in the page). Returns findings.
+// A header that sticks at the top must paint an opaque (>= .9 alpha) or backdrop-blurred (>= .75 alpha + blur) background
+// (own, or its ::before layer, gradients included) so scrolled content never reads through its title.
+function headerMaterialInPage() {
+  const out = []; const view = document.querySelector('.view:not(.leaving)'); if (!view) return out;
+  const alphaOf = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (m) { const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return p.length > 3 ? p[3] : 1; }
+    const q = c.match(/color\(srgb ([^)]+)\)/); if (q) { const p = q[1].split(/[ \/]+/).filter(Boolean).map(Number); return p.length > 3 ? p[3] : 1; } return 0; };
+  const layerAlpha = (cs) => { let a = alphaOf(cs.backgroundColor); const bi = cs.backgroundImage;
+    if (bi && bi !== 'none') { let m = bi.match(/(rgba?\([^)]*\)|color\(srgb [^)]*\))/g) || []; if (m.length > 2) m = m.slice(0, -1);   // the last stop is the soft fade-out below the bar
+      if (m.length) a = Math.max(a, Math.min(...m.map(alphaOf))); } return a; };
+  const sel = el => { const c = (typeof el.className === 'string' ? el.className : '').trim().split(/\s+/).slice(0, 2).join('.'); return el.tagName.toLowerCase() + (c ? '.' + c : ''); };
+  for (const el of document.querySelectorAll('.view:not(.leaving) *')) {
+    const cs = getComputedStyle(el); if (cs.position !== 'sticky' && cs.position !== 'fixed') continue;
+    if (el.matches('.footer-bar, .tabbar, .toast, .sheet, .scrim, .rest-pill, .onb-top') || el.closest('.tabbar, .sheet')) continue;
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.top > 90 || r.height > 160 || r.bottom < 20) continue;   // header-like: stuck at the top
+    if (!el.textContent.trim() && !el.querySelector('button, a, svg')) continue;
+    const blur = (cs.backdropFilter || cs.webkitBackdropFilter || 'none') !== 'none';
+    let a = layerAlpha(cs);
+    const bs = getComputedStyle(el, '::before'); if (bs.content !== 'none') { a = Math.max(a, layerAlpha(bs) * (bs.opacity === '' ? 1 : +bs.opacity) * (bs.zIndex === '-1' || bs.position === 'absolute' ? 1 : 0)); if ((bs.backdropFilter || 'none') !== 'none') { /* blur on the layer */ } }
+    const blurAny = blur || (bs.backdropFilter || bs.webkitBackdropFilter || 'none') !== 'none';
+    if (a < .9) out.push(`sticky header without material ${sel(el)} (alpha ${a.toFixed(2)}${blurAny ? ', blur does not count: headless/Low Power/Reduce Transparency show none' : ''}) overlaps scrolled content`);
+  }
+  return out;
 }
 
 export async function runLayoutLint(browser, base, { log = () => {} } = {}) {
@@ -115,6 +173,11 @@ export async function runLayoutLint(browser, base, { log = () => {} } = {}) {
         const res = await page.evaluate(lintInPage, { gutter: GUTTER, cardSel: CARD_SEL, allow: CARD_PADDING_ALLOW.map(a => a[0]) });
         for (const m of res.out) fails.push(`${vp.key} ${route}: ${m}`);
         if (res.hdr) hdr[route] = res.hdr;
+        // 11: scroll the view and judge the sticky headers once their transitions have settled
+        if (await page.evaluate(() => { const v = document.querySelector('.view:not(.leaving)'); if (!v || v.scrollHeight <= v.clientHeight + 60) return false; v.scrollTop = 400; v.dispatchEvent(new Event('scroll')); return true; })) {
+          await page.waitForTimeout(500);
+          for (const m of await page.evaluate(headerMaterialInPage)) fails.push(`${vp.key} ${route}: ${m}`);
+        }
         if (TABS.includes(route)) for (const m of await tabbarProblems(page)) fails.push(`${vp.key} ${route}: tab bar: ${m}`);
         log(`${res.out.length ? 'FAIL' : 'ok  '} ${vp.key} ${route} (${res.stats.checked} text nodes, ${res.stats.imageBg} on images skipped for contrast)`);
       }
