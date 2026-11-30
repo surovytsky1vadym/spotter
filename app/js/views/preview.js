@@ -57,12 +57,12 @@ export function previewView() {
     ...swaps.map(x => h('p', { class: 'note-sub adapt-line' }, `${exName(x.swappedFrom)} → ${exName(x.id)}, бо болить`)),
     ...(w.info || []).map(n => h('p', { class: 'note-sub adapt-line' }, n)),
   ];
-  const changes = (w.notes.length || lines.length) && h('div', { class: 'note note-merged' },
+  const changes = (w.notes.length || lines.length) ? h('div', { class: 'note note-merged' },
     h('span', { class: 'note-ic' }, icon(w.notes.length ? (w.checkin.energy <= 2 ? 'bolt' : 'moon') : 'sparkle', 18)),
     h('div', { class: 'min0' },
       h('p', { class: 'note-sub adapt-h' }, 'Що змінено під тебе'),
       w.notes.map(n => h('p', { class: 'note-text' }, n)),
-      lines));
+      lines)) : null;   // never `0 && …`: a bare 0 rendered as a stray digit
 
 
   // Skippable general warm-up before the first exercise: chosen by day type, avoids the injured areas from the body map.

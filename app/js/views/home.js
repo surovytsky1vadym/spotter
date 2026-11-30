@@ -10,6 +10,9 @@ import { stagger } from '../core/motion.js';
 import { MUSCLE, MUSCLE_FAMILY } from '../data/labels.js';
 import { exById, exName, dayColor, dayTitle, estMinutes } from '../domain/plan.js';
 import { splitLabel } from '../data/splits.js';
+import { planDates, effectiveWeekdays } from '../domain/calendar.js';
+import { planEditHref } from './plan-edit.js';
+import { navHeader, wireHeader } from '../ui/components.js';
 import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines, trainingLocation } from '../core/session.js';
 
 const opt = p => import(p).catch(() => null);
@@ -54,6 +57,16 @@ function heroCard(s) {
   return card;
 }
 
+// The next scheduled training day (chosen weekdays, else the default spread) after today → { date, label } | null.
+const WD_ACC = ['понеділок', 'вівторок', 'середу', 'четвер', 'п’ятницю', 'суботу', 'неділю'];
+export function nextSlot(s, now = new Date()) {
+  const d = planDates(s, now, 4).find(x => x.planned && !x.today && !x.past);
+  if (!d) return null;
+  const days = Math.round((new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  return { date: d.date, days, label: days === 1 ? 'завтра' : `у ${WD_ACC[d.weekday - 1]}` };
+}
+const nextWhen = s => nextSlot(s)?.label || 'наступного разу';
+
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 const todayRec = s => [...s.history].reverse().find(r => sameDay(r.date, new Date()));
 
@@ -62,7 +75,7 @@ function doneCard(s, rec) {
   const vol = progress?.volume ? progress.volume(rec) : 0;
   const prs = progress?.newPRs ? progress.newPRs(s, rec).length : 0;
   const meta = [`${rec.durationMin} хв`, fmtVolume(vol), prs > 0 && `${prs} ${plural(prs, ['рекорд', 'рекорди', 'рекордів'])}`].filter(Boolean).join(' · ');
-  const nx = nextDayType();
+  const nx = nextDayType(), when = nextWhen(s);
   return h('div', { class: 'done-wrap' },
     h('article', { class: `hero hero-done c-${fam}`, 'aria-labelledby': 'hero-title' },
       cover({ key: `day:${rec.dayType}`, family: fam, scrim: 'bottom' }),
@@ -72,8 +85,8 @@ function doneCard(s, rec) {
         h('p', { class: 'hero-done-meta num' }, meta),
         h('a', { class: 'btn btn-glass btn-lg done-cta', href: `#/history/${rec.wid}`, onclick: e => { e.preventDefault(); go(`#/history/${rec.wid}`, { dir: 'push' }); } },
           h('span', { class: 'btn-label' }, 'Переглянути')))),
-    nx && h('button', { type: 'button', class: 'next-row card hero-cta', onclick: startTraining }, h('span', { class: 'next-ic' }, icon('calendar', 18)),
-      h('span', { class: 'min0 grow' }, `Далі: ${dayTitle(nx, variantLetter())}, завтра`), icon('chevron', 18)));
+    nx && h('button', { type: 'button', class: 'next-row card', onclick: () => go('#/next', { dir: 'push' }) }, h('span', { class: 'next-ic' }, icon('calendar', 18)),
+      h('span', { class: 'min0 grow' }, `Далі: ${dayTitle(nx, variantLetter())}${when ? ', ' + when : ''}`), icon('chevron', 18)));
 }
 
 function weekRecap(s) {
@@ -98,21 +111,46 @@ function setsNote(exercises) {
   return r ? `${r} ${plural(last, ['підхід', 'підходи', 'підходів'])}` : '';
 }
 
-function planList(s, done = false) {
-  const { exercises, baseCount } = planPreview();
-  const rows = exercises.map((x, i) => {
+// Plan rows open the exercise page (technique video, cues, history); back returns here.
+function planRows(exercises, s) {
+  return exercises.map((x, i) => {
     const e = exById(x.id); const mem = s.lastWeights[x.id];
-    return h('li', { class: 'plan-row' },
+    const href = `#/exercise/${x.id}`;
+    return h('li', { class: 'plan-li' }, h('a', { class: 'plan-row', href, onclick: ev => { ev.preventDefault(); go(href, { dir: 'push' }); } },
       h('span', { class: 'plan-idx num', 'aria-hidden': 'true' }, String(i + 1)),
       muscleDot(e),
       h('span', { class: 'min0 grow' }, h('span', { class: 'ex-preview-name' }, exName(e)), h('span', { class: 'plan-muscle' }, MUSCLE[x.muscle])),
-      h('span', { class: 'ex-preview-meta num' + (mem && !e.bw ? ' has-mem' : '') }, mem && !e.bw ? `${fmtKg(mem.w)} кг` : `${x.sets}×${x.reps}`));
+      h('span', { class: 'ex-preview-meta num' + (mem && !e.bw ? ' has-mem' : '') }, mem && !e.bw ? `${fmtKg(mem.w)} кг` : `${x.sets}×${x.reps}`),
+      icon('chevron', 16)));
   });
+}
+
+function planList(s, done = false) {
+  const { exercises, baseCount, dayType } = planPreview();
+  const rows = planRows(exercises, s);
   return section(done ? 'Далі в плані' : 'Сьогодні в плані', [
     h('ol', { class: 'ex-preview card card-list' }, rows),
     baseCount < 5 && h('p', { class: 'help pad-x' }, shortNote(baseCount)),   // the generated plan, not the user's own removals
     adaptationLines().map(n => h('p', { class: 'help pad-x adapt-line' }, n)),
-  ], { action: h('span', { class: 'sect-note num' }, setsNote(exercises)) });
+  ], { action: h('span', { class: 'sect-actions' }, h('span', { class: 'sect-note num' }, setsNote(exercises)),
+    dayType && h('a', { class: 'sect-link', href: planEditHref(dayType), onclick: e => { e.preventDefault(); go(planEditHref(dayType), { dir: 'push' }); } }, 'Редагувати')) });
+}
+
+// «Далі»: a read-only look at the next planned workout (rotation's next day) with its date; «Почати» opens today's check-in.
+export function nextDayView() {
+  const s = load();
+  const { exercises, dayType, variant } = planPreview();
+  if (!dayType) { go('#/home', { replace: true }); return null; }
+  const slot = nextSlot(s);
+  const when = slot ? slot.label : 'наступного разу';
+  const node = h('div', { class: 'b-page next-page' },
+    navHeader({ title: dayTitle(dayType, variant), sub: `${when[0].toUpperCase()}${when.slice(1)} · ${exercises.length} ${plural(exercises.length, ['вправа', 'вправи', 'вправ'])} · ~${estMinutes(exercises, s.settings.restSec)} хв`, back: '#/home' }),
+    h('div', { class: 'next-body' },
+      h('ol', { class: 'ex-preview card card-list' }, planRows(exercises, s)),
+      adaptationLines().map(n => h('p', { class: 'help pad-x adapt-line' }, n)),
+      h('a', { class: 'sect-link next-edit', href: planEditHref(dayType), onclick: e => { e.preventDefault(); go(planEditHref(dayType), { dir: 'push' }); } }, 'Редагувати план')));
+  return { title: dayTitle(dayType, variant), node, chrome: 'back', back: '#/home', className: 'b-view', onMount: el => wireHeader(el),
+    footer: button(s.active ? 'Продовжити' : 'Почати', { size: 'lg', onClick: startTraining }) };
 }
 
 function weekCard(s) {
