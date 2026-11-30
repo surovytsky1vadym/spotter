@@ -2,7 +2,7 @@
 // rest timer pill, video player sheet, Quick Swap (S4), pick exercise, pain toggle, skip.
 import { h, svg } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { button, chip, sheet, sheetHead, confirmSheet, toast, barbell, ytThumb, fieldError, tag } from '../ui/components.js';
+import { button, chip, sheet, sheetHead, confirmSheet, toast, barbell, ytThumb, fieldError, tag, playerPoster } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
