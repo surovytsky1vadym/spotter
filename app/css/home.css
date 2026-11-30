@@ -80,7 +80,7 @@
 .hero-top .chip { height: 28px; padding: 0 12px; font-size: var(--fs-13); }
 
 /* «Налаштуй свій зал»: one dismissible hint card */
-.gym-card-home { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); }
+.gym-card-home { display: flex; align-items: center; gap: var(--s3); padding: var(--s4); }
 .gch-main { display: flex; flex-direction: column; gap: 2px; color: var(--text); text-decoration: none; }
 .gch-title { font-size: var(--fs-15); font-weight: 650; }
 .gch-text { font-size: var(--fs-13); line-height: 1.35; color: var(--text-3); }
