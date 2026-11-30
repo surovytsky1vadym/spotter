@@ -22,5 +22,5 @@ Stop condition (owner): fresh critic scores the WHOLE app ≥ 9.5/10 AND reports
    Rules: never weaken tests, A4 spec messages word for word, acceptance 22/22, lint PASS, unit + upgrade PASS,
    don't update baselines (pending only at the very end), no Claude attribution in commits.
 4. **Orchestrator**: full `node tests/acceptance.mjs` (revert docs/test-results-partial.md), log the round in PROGRESS.md
-   (`Loop rN: score X, top fixes …`), commit, `git push origin exp/redesign-loop`.
+   (`Loop rN: score X, top fixes …`), commit locally (NO git push overnight: the global ask rule on git push would stop the loop; push once in the morning).
 5. Repeat. At the end: `node tests/visual.mjs --write-pending`, before/after gallery artifact, draft PR, NEXT.md + MORNING.md update.
