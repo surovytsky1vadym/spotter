@@ -13,9 +13,8 @@ import { bodyMap, heatLegend, viewFor } from '../ui/bodymap.js';
 import { exImages } from '../data/ex-images.js';
 import { openSheet, equipLine, availableSet } from './library.js';
 
-import { toast, sheetHead, segmented } from '../ui/components.js';
+import { toast, sheetHead, segmented, playerPoster } from '../ui/components.js';
 import { heroBar, wireHero } from './history.js';
-import { playerPoster } from './workout.js';
 
 export function videoPlayer(e) {
   track('video_opened', { ex: e.id });

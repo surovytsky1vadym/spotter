@@ -311,6 +311,13 @@ export function muscleTile(e, size = 48, { cls = '' } = {}) {
 export const muscleDot = (e, { cls = '' } = {}) => h('span', { class: `mdot c-${MUSCLE_FAMILY[e?.muscle] || 'full'} ${cls}`.trim(), 'aria-hidden': 'true' });
 
 // YouTube Short thumbnail (vertical video inside a 4:3 frame → cropped by CSS).
+// r2 #15: the app's own poster covers a player frame until it has loaded, so no foreign thumbnail (creator avatar, burned-in headline) shows
+export function playerPoster(frame) {
+  const p = h('div', { class: 'player-poster', 'aria-hidden': 'true' }, icon('play', 28));
+  frame.addEventListener('load', () => setTimeout(() => { p.classList.add('gone'); setTimeout(() => p.remove(), 350); }, 900));
+  return p;
+}
+
 export function ytThumb(videoId, { cls = '', onError } = {}) {
   const wrap = h('span', { class: `yt-thumb ${cls}`.trim() });
   if (!videoId) { wrap.classList.add('none'); wrap.append(icon('dumbbell', 22)); return wrap; }

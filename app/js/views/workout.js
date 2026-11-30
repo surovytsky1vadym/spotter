@@ -165,13 +165,6 @@ function videoBlock(e) {
   return box;
 }
 
-// r2 #15: the app's own poster covers the frame until the video has loaded, so no foreign thumbnail (creator avatar, burned-in headline) shows
-export function playerPoster(frame) {
-  const p = h('div', { class: 'player-poster', 'aria-hidden': 'true' }, icon('play', 28));
-  frame.addEventListener('load', () => setTimeout(() => { p.classList.add('gone'); setTimeout(() => p.remove(), 350); }, 900));
-  return p;
-}
-
 function player(e) {
   if (!navigator.onLine) { toast('Відео недоступне без інтернету', { tone: 'error' }); return; }
   track('video_opened', { ex: e.id });

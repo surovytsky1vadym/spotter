@@ -368,7 +368,7 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 .reveal-thumb svg { display: none; }
 .reveal-ex-row { gap: 12px; }
 /* ---- r2 #41: an empty notes card is a 56px row ---- */
-.b-notecard.empty { min-height: 56px; padding-block: 0; }
+.b-notecard.empty { min-height: 56px; }
 /* ---- r2 #52: the equipment footnote sits at the gutter, left-aligned, in the quiz and in settings ---- */
 .equip-grid + .b-help, .gym-wrap + .b-help { text-align: left; }
 /* ---- r2 #33: one search height (44) and one sheet group header recipe (13/600 caps text-2; pages keep 20/700) ---- */
@@ -381,3 +381,4 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 .sheet-sub { text-wrap: balance; }
 
 .b-eqmeta { align-self: center; font-size: var(--fs-13); font-weight: 600; color: var(--text-2); }
+.lib-thumb svg { opacity: .8; }
