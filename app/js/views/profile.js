@@ -63,6 +63,9 @@ export function profileView() {
     countUp(el, n, { format: fmt });
     return h('div', { class: 'b-pstat' }, h('span', { class: 'b-pstat-v' }, el), h('span', { class: 'b-pstat-l' }, label));
   };
+  // a fraction takes the genitive singular («12,2 години»), a whole number the usual one/few/many form
+  const pluralNum = (n, forms) => Number.isInteger(n) ? plural(n, forms) : forms[1];
+  const tShown = tonnes >= 100 ? Math.round(tonnes) : Math.round(tonnes * 10) / 10, hShown = Math.round(t.minutes / 60 * 10) / 10;
   const nick = (s.nick || '').trim();
   const head = h('div', { class: 'b-pcard' },
     h('div', { class: 'b-pcard-top' },
@@ -72,10 +75,10 @@ export function profileView() {
         goal && h('p', { class: 'b-pcard-goal' }, goal.label))),
     h('div', { class: 'b-pstats' },
       stat(t.workouts, plural(t.workouts, ['тренування', 'тренування', 'тренувань'])),
-      stat(tonnes, 'тонн', v => fmtKg(tonnes >= 100 ? Math.round(v) : Math.round(v * 10) / 10)),
-      stat(t.minutes / 60, 'годин', v => fmtKg(Math.round(v * 10) / 10)),
-      h('div', { class: 'b-pstat streak' }, h('span', { class: 'b-pstat-v' }, h('span', { class: 'num' }, String(st.weeks))),
-        h('span', { class: 'b-pstat-l' }, icon('flame', 14), `${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль`))));
+      stat(tonnes, pluralNum(tShown, ['тонна', 'тонни', 'тонн']), v => fmtKg(tonnes >= 100 ? Math.round(v) : Math.round(v * 10) / 10)),
+      stat(t.minutes / 60, pluralNum(hShown, ['година', 'години', 'годин']), v => fmtKg(Math.round(v * 10) / 10)),
+      h('div', { class: 'b-pstat streak' }, h('span', { class: 'b-pstat-v' }, h('span', { class: 'num' }, String(st.weeks)), icon('flame', 18)),
+        h('span', { class: 'b-pstat-l' }, 'тиж. поспіль'))));
 
   const lt = largeTitle('Профіль', { kicker: `З нами з ${since.getDate()} ${MONTHS_G[since.getMonth()]}` });   // not the recovery code: that lives under «Дані й приватність» (r1 #48)
   const node = h('div', { class: 'b-page b-profile' },
@@ -91,7 +94,7 @@ export function profileView() {
     ]),
     group('Тренування', [
       row({ ico: 'dumbbell', tint: 'n', title: 'Обладнання', value: eq.length === EQUIPMENT.length ? 'Усе' : eq.length ? `${eq.length} з ${EQUIPMENT.length}` : 'Немає', href: '#/settings/equipment' }),
-      row({ ico: 'machine', tint: 'n', title: 'Мій зал', value: s.gym?.length ? `${s.gym.length} з ${MACHINES.length}` : 'Усе доступне', sub: s.gym?.length ? null : 'Познач тренажери, які є у твоєму залі', href: '#/settings/gym' }),
+      row({ ico: 'machine', tint: 'n', title: 'Мій зал', value: s.gym?.length ? `${s.gym.length} з ${MACHINES.length}` : 'Усе', sub: s.gym?.length ? null : 'Познач тренажери, які є у твоєму залі', href: '#/settings/gym' }),
       row({ ico: 'location', tint: 'n', title: 'Де тренуєшся', value: loc?.label || '—', href: '#/settings/location' }),
       row({ ico: 'profile', tint: 'n', title: 'Стать', value: { male: 'Чоловіча', female: 'Жіноча' }[s.profile?.gender] || 'Не вказано', href: '#/settings/gender' }),
       row({ ico: 'timer', tint: 'n', title: 'Пауза між підходами', value: `${s.settings.restSec || 90} с`, href: '#/settings/rest' }),
@@ -100,11 +103,11 @@ export function profileView() {
     ]),
     group('Застосунок', [
       row({ ico: 'moon', tint: 'n', title: 'Тема', value: { system: 'Як у системі', dark: 'Темна', light: 'Світла' }[s.theme || 'system'], href: '#/settings/theme' }),
-      row({ ico: 'share', tint: 'ember', title: 'Запросити друзів', sub: 'Посилання з твоїм кодом', href: '#/settings/invite' }),
+      row({ ico: 'share', tint: 'n', title: 'Запросити друзів', sub: 'Посилання з твоїм кодом', href: '#/settings/invite' }),
       !isStandalone() && row({ ico: 'download', tint: 'n', title: 'Встановити на iPhone', href: '#/settings/install' }),
       row({ ico: 'lock', tint: 'n', title: 'Дані й приватність', value: s.uid, href: '#/settings/data' }),
     ]),
-    h('p', { class: 'b-fine' }, `Spotter ${CONFIG.appVersion}. Команда 6, KSE`));
+    h('p', { class: 'b-fine' }, `Spotter ${CONFIG.appVersion} · Команда 6, KSE`));
   return { title: 'Профіль', node, tab: 'profile', chrome: 'tabs', className: 'b-view tab-root', onMount: lt.onMount };
 }
 

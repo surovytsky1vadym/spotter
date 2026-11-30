@@ -2,8 +2,8 @@
    Selected state, disabled CTA, invalid field, section titles, segmented control, elevation (no coloured glows). */
 
 :root {
-  --sel-bg: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  --sel-ring: inset 0 0 0 2px var(--accent);          /* inset: a selected card never grows */
+  --sel-bg: var(--surface-3);                          /* r2 #11/#32: selected = neutral lift + text ring + ember check only (no ember wall) */
+  --sel-ring: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 70%, transparent);   /* inset: a selected card never grows */
   --warn-text: #FFB020;                               /* amber text; darker in light mode (contrast) */
 }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --warn-text: #B45309; --accent-text: #C2410C; } }
@@ -31,7 +31,7 @@
 .equip[aria-checked="true"] .choice-mark, .split.on .choice-mark, [aria-checked="true"] > .choice-mark { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
 .equip[aria-checked="false"] { opacity: 1; }
 .equip[aria-checked="false"] .equip-label { color: var(--text); }
-.chip.on, .chip[aria-pressed="true"] { background: var(--sel-bg); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.chip.on, .chip[aria-pressed="true"] { background: var(--sel-bg); color: var(--text); box-shadow: var(--sel-ring); }
 /* radios on photos must read on any picture */
 .choice-photo .choice-mark { width: 24px; height: 24px; background: rgba(0,0,0,.25); box-shadow: inset 0 0 0 2px rgba(255,255,255,.85); }
 .choice-photo[aria-checked="true"] .choice-mark { background: var(--accent); box-shadow: none; }
@@ -111,8 +111,8 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 .b-emptyhero .b-photo { filter: blur(8px); transform: scale(1.08); }
 
 /* ---- profile ---- */
-.b-pstat-l { display: inline-flex; align-items: center; gap: 4px; }
-.b-pstat.streak .b-pstat-l .icon { color: var(--accent-text); flex: none; }
+.b-pstat-l { display: block; white-space: nowrap; font-size: var(--fs-12); }
+.b-pstat-v .icon { color: var(--accent-text); flex: none; }
 .b-ach-all { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 64px; height: 64px; border-radius: 50%; background: var(--surface-2); color: var(--text); }
 .b-ach-all .b-ach-title { color: var(--text-2); }
 .b-ach-n { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 26px; line-height: 1; }
@@ -161,8 +161,8 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 /* ---- photo choices (settings location = quiz location): same type, selection drawn as an inset outline so the card never grows ---- */
 .b-loc-card { height: 112px; }
 .b-loc-name { font-family: var(--font-ui); font-style: normal; text-transform: none; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
-.b-loc-card.on { background: var(--surface-3); box-shadow: none; outline: 2px solid var(--accent); outline-offset: -2px; }
-.choice-photo[aria-checked="true"] { box-shadow: none; outline: 2px solid var(--accent); outline-offset: -2px; }
+.b-loc-card.on { background: var(--surface-3); box-shadow: none; outline: 2px solid rgba(255,255,255,.85); outline-offset: -2px; }
+.choice-photo[aria-checked="true"] { box-shadow: none; outline: 2px solid rgba(255,255,255,.85); outline-offset: -2px; }
 .b-restore { width: 36px; height: 36px; flex: none; }
 
 /* ---- plan editor: both steppers share one row (the card was ~186px tall for two numbers) ---- */
@@ -266,3 +266,51 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 :root:not(.is-dark) .rest-btn { background: var(--surface-2); }
 :root:not(.is-dark) .rest-track { stroke: var(--line-2); }
 :root:not(.is-dark) .rest-label { color: var(--text-2); }
+
+/* ---- r2 #11/#32: neutral icon tiles, one selected recipe everywhere ---- */
+.equip[aria-checked="true"] .equip-ic, .gym-card[aria-checked="true"] .equip-ic { background: var(--surface-2); color: var(--text-2); }
+.equip[aria-checked="true"] { box-shadow: var(--sel-ring); }
+.equip[aria-checked="true"] .choice-mark { background: var(--accent); }
+.b-bigpick-btn.on, .b-split.on { background: var(--sel-bg); box-shadow: var(--sel-ring); }
+.rate-btn[aria-checked="true"], .rate-btn.on { background: var(--sel-bg); color: var(--text); box-shadow: var(--sel-ring); }
+
+/* ---- r2 #5: selected tile labels keep contrast in light (they were white on a pale tint) ---- */
+.b-bigpick-btn.on, :root:not(.is-dark) .b-bigpick-btn.on, .b-bigpick-btn.on .b-bigpick-l { color: var(--text-2); }
+.b-bigpick-btn.on .b-bigpick-n { color: var(--accent-text); }
+/* ---- r2 #6: the location title sits on a photo: white in both themes, whatever the selection recipe says ---- */
+.b-loc-card, .b-loc-card.on, .b-loc-card .b-loc-name { color: #fff; }
+.b-loc-card .b-loc-hint { color: rgba(255,255,255,.82); }
+/* ---- r2 #7: locked medals: dashed ring, no disc fill, readable labels ---- */
+.plate-badge:not(.on) .pb-body { fill: transparent; }
+.plate-badge:not(.on) .pb-rim { stroke: var(--text-3); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.b-ach-item.off { opacity: 1; }
+.b-ach-item.off .b-ach-title, .b-ach-item.off .b-ach-date { color: var(--text-2); }
+.plate-badge:not(.on) .pb-label { fill: var(--text-3); }
+/* ---- r2 #12: one hot thing per screen: neutral avatar, white links, no ember washes, neutral goal pill ---- */
+.avatar { background: var(--surface-3); color: var(--text); }
+.sect-link { color: var(--text); }
+.b-invite, .b-herostats, :root:not(.is-dark) .b-herostats { background: var(--surface); }
+.b-pcard-goal { color: var(--text-2); background: var(--surface-2); box-shadow: none; }
+.b-pcard-goal .icon { color: var(--text-2); }
+.b-invite-art .av { background: var(--surface-3); color: var(--text); }
+/* ---- r2 #31: multi-select marks are squircle checkboxes, top-right everywhere (the bodyweight tile included) ---- */
+.equip .choice-mark, .gym-card .choice-mark, .choice-multi .choice-mark { border-radius: 7px; }
+.equip-bw .choice-mark { top: var(--s3); margin-top: 0; }
+.equip-bw { align-items: center; }
+
+/* ---- r2 #25/#58: one calm dark field under the welcome copy; consent at 13px ---- */
+.onb::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 62%; z-index: 1; pointer-events: none;
+  background: linear-gradient(to top, rgba(10,10,11,.94) 0%, rgba(10,10,11,.82) 38%, rgba(10,10,11,.45) 72%, transparent 100%); }
+.onb-kicker { color: rgba(245,245,244,.78); }
+.onb-consent { font-size: var(--fs-13); color: rgba(255,255,255,.78); }
+/* ---- r2 #54: install steps: neutral number tiles ---- */
+.install-num { background: var(--surface-3); color: var(--text); }
+.install-step .icon { color: var(--text-2); }
+.pp-ic { background: var(--surface-3); color: var(--text-2); }
+/* ---- r2 #46: the default sleep value shows its fill from the start ---- */
+.ci-range.untouched::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--accent) 0 var(--p), var(--surface-3) var(--p) 100%); }
+/* ---- r2 #48: nick placeholder reads as a placeholder; gender pills 15/600 ---- */
+.input-hero::placeholder { font-size: var(--fs-17); font-weight: 500; color: var(--text-3); letter-spacing: 0; }
+.gender-opt { font-size: var(--fs-15); }
+/* ---- r2 #61: the code placeholder is a mask, not a value ---- */
+.input-code::placeholder { color: var(--text-3); }

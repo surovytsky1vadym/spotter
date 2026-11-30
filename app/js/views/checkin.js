@@ -35,7 +35,7 @@ export function checkinView() {
     range.classList.toggle('untouched', ci.sleep == null);
     big.textContent = sleepText(ci.sleep);
     big.classList.toggle('ghost', ci.sleep == null);
-    sleepNote.textContent = ci.sleep == null ? 'Посунь повзунок' : ci.sleep < 5 ? 'Мало сну — сьогодні по 3 підходи замість 4' : ci.sleep >= 7 ? 'Сон у нормі' : 'Нормально';
+    sleepNote.textContent = ci.sleep == null ? 'Сон у нормі' : ci.sleep < 5 ? 'Мало сну — сьогодні по 3 підходи замість 4' : ci.sleep >= 7 ? 'Сон у нормі' : 'Нормально';
     sleepNote.classList.toggle('warn', ci.sleep != null && ci.sleep < 5);
   };
   let lastInt = null;

@@ -229,7 +229,7 @@ export function exercisePicker({ muscle, exclude = [], ctx, current, onPick, tit
     oninput: e => { q = e.target.value; render(); } });
   render();
   const content = h('div', { class: 'b-pick-wrap' },
-    sheetHead(title || 'Обрати вправу', { sub: muscle ? `Варіанти для ${MUSCLE[muscle] || muscle}` : null, close: () => close() }),
+    sheetHead(title || 'Обрати вправу', { sub: muscle ? `Варіанти · ${MUSCLE[muscle] || muscle}` : null, close: () => close() }),
     h('div', { class: 'b-pick-tools' }, h('div', { class: 'b-search sm' }, icon('search', 16), input), muscle ? allToggle : null),
     list);
   close = openSheet(content, { label: title || 'Обрати вправу', tall: true });

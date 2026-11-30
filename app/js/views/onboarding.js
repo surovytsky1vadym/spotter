@@ -103,7 +103,7 @@ export function installView() {
 export function restoreView() {
   const err = fieldError('restore-error', '');
   const input = h('input', { class: 'input input-code', id: 'restore-code', name: 'restore', autocomplete: 'off', autocapitalize: 'characters',
-    spellcheck: 'false', placeholder: 'SP-4821-ABCD2345', 'aria-describedby': 'restore-help restore-error' });
+    spellcheck: 'false', placeholder: 'SP-XXXX-XXXXXXXX', 'aria-describedby': 'restore-help restore-error' });
   const btn = button('Відновити', { size: 'lg', type: 'submit' });
   const submit = async e => {
     e.preventDefault();

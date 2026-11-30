@@ -241,7 +241,7 @@ function locationSection(s) {
 function genderSection(s) {
   return screen('gender', [
     genderPick({ value: s.profile.gender, onPick: id => { s.profile.gender = id; save(); toast('Збережено', { tone: 'success' }); } }),
-    h('p', { class: 'b-help' }, 'Необов’язково. Показується лише в профілі, план від цього не змінюється.'),
+    h('p', { class: 'b-help' }, 'Показується лише в профілі, план від цього не змінюється.'),
   ], { sub: 'Необов’язково' });
 }
 
