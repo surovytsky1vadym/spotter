@@ -25,9 +25,9 @@ for (const id of IDS) {
     const de = document.scrollingElement;
     return { info: !!document.querySelector('.b-exinfo'), title: (document.querySelector('h1')?.innerText || '').trim(), badText: (txt.match(/\b(null|undefined|NaN)\b/g) || []).length,
       iframe: !!document.querySelector('iframe'), playBtn: !!document.querySelector('.b-tech button, .b-tech .play, [class*=play]'), sw: de.scrollWidth, cw: de.clientWidth,
-      tech: (document.querySelector('.b-tech')?.innerText || '').replace(/\s+/g, ' ').slice(0, 120), map: !!document.querySelector('.b-tech-map, .bm-legend, .bodymap') };
+      tech: (document.querySelector('.b-tech')?.innerText || '').replace(/\s+/g, ' ').slice(0, 120), map: !!document.querySelector('.b-mapcard svg'), cues: document.querySelectorAll('.b-cues li').length };
   });
-  const ok = r.info && r.title && !r.badText && r.sw <= r.cw;
+  const ok = r.info && r.map && r.cues > 0 && r.title && !r.badText && r.sw <= r.cw;
   if (!ok) { bad++; console.log('FAIL', id, JSON.stringify(r)); }
   if (id === IDS[0]) console.log('sample', id, JSON.stringify(r));
 }
