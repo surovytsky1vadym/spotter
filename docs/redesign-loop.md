@@ -95,3 +95,4 @@ d. **Scale**: the winner (≥ 9.7) becomes the design tokens/components (DESIGN.
   critics stay fresh (no anchoring) but get a tight file list.
 - Builders self-check with scripts (contrast/overflow/targets) and look only at shots the script flags.
 - No polishing of the old base design while a new style is being explored (it will be replaced); base gets P0s only.
+- After 50%% (owner approved 2026-12-01): Opus only for the winning-style builder + critics; everything else scripts. Goal: "a million-dollar app".
