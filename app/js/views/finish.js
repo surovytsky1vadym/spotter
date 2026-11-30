@@ -46,7 +46,7 @@ export function finishView(wid) {
   const dayName = dayLabel(rec.dayType);
   const cd = coolDown(rec.dayType, s.profile?.injuries || []);
   const vv = h('span', { class: 'fin-hero-num display num' }, volParts(volume)[0]);
-  const meta = `${rec.durationMin} хв · ${sets}/${planned} підходів · ${prs.length} ${plural(prs.length, ['рекорд', 'рекорди', 'рекордів'])}`;
+  const meta = [`${rec.durationMin} хв`, `${sets}/${planned} підходів`, prs.length > 0 && `${prs.length} ${plural(prs.length, ['рекорд', 'рекорди', 'рекордів'])}`].filter(Boolean).join(' · ');
 
   const rate = h('div', { class: 'rate', role: 'radiogroup', 'aria-labelledby': 'rate-label' },
     [1, 2, 3, 4, 5].map(v => h('button', { type: 'button', class: 'rate-btn', role: 'radio', 'aria-checked': String(rec.fit === v), 'aria-label': `${v} з 5`,
@@ -77,7 +77,7 @@ export function finishView(wid) {
       h('p', { class: 'kicker accent-text' }, `${dayTitle(rec.dayType, rec.variant)} · ${fmtDate(rec.date)}`),
       h('h1', { class: 'display fin-title' }, 'Збережено'),
       h('div', { class: 'fin-hero-vol' }, vv, h('span', { class: 'fin-hero-unit' }, volParts(volume)[1])),
-      delta != null && h('p', { class: 'fin-delta' + (delta < 0 ? ' neg' : '') }, `${delta >= 0 ? '+' : '−'}${Math.abs(delta)}% до минулого ${dayName}`),
+      delta != null && delta > 0 && h('p', { class: 'fin-delta' }, `+${delta}% до минулого ${dayName}`),
       h('p', { class: 'fin-meta num' }, meta),
       !prs.length && !prevSame && h('p', { class: 'fin-first' }, `Перший ${dayName} записано. Наступного разу тут будуть рекорди`),
       h('p', { class: 'done-line sr' }, `${sets} з ${planned} підходів`)),
@@ -103,7 +103,7 @@ export function finishView(wid) {
         h('h2', { class: 'card-title', id: 'rate-label' }, 'Як тобі тренування?'),
         rate, rateLabel),
       h('section', { class: 'card share-card' },
-        h('div', { class: 'min0 grow' }, h('h2', { class: 'card-title' }, 'Поділитися'), h('p', { class: 'help' }, 'Картка для сторіз'),
+        h('div', { class: 'min0 grow' }, h('h2', { class: 'card-title' }, 'Картка для сторіз'), h('p', { class: 'help' }, 'Збережи або надішли підсумок тренування.'),
           button('Поділитися', { variant: 'secondary', icon: 'share', onClick: () => shareCard(rec, data) })),
         thumb)));
 

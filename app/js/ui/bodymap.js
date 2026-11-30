@@ -8,18 +8,10 @@ import { reducedMotion, mix } from './charts.js';
 let n = 0;
 const [, , VW, VH] = VIEWBOX.split(/\s+/).map(Number);
 
-// Readiness ramp (owner request): green = recovered / ready, amber = middling, red = fatigued / sore.
-const STOPS = [[0, '#34D399'], [0.5, '#FFB020'], [1, '#E5484D']];
-export function heatColor(t) {
-  t = Math.max(0, Math.min(1, t));
-  for (let i = 1; i < STOPS.length; i++) {
-    if (t <= STOPS[i][0]) {
-      const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i];
-      return mix(ca, cb, (t - a) / (b - a));
-    }
-  }
-  return STOPS[STOPS.length - 1][1];
-}
+// One sequential ember scale (r1 #29/#30): fresh = neutral surface (the .bm-base fill), load = the accent at 30 / 60 / 100% opacity.
+// No green-to-red traffic light: "ready to train" muscles are never painted as fatigue.
+export const heatColor = () => '#FF5A1F';
+const heatOpacity = t => (t < 0.34 ? 0.3 : t < 0.67 ? 0.6 : 1);
 
 function figure(view, heat, size, mini, crop, flat, tint) {
   const id = `bm${++n}`;
@@ -40,9 +32,7 @@ function figure(view, heat, size, mini, crop, flat, tint) {
         // tile: one family colour (var(--fam)); secondary = lighter tint of it, never the green→red scale
         parts.append(svg('path', { d, class: `bm-m bm-hot bm-tint-${tint[m] === 'secondary' ? 2 : 1}`, 'data-m': m }));
       } else if (t > 0.02) {
-        const c = heatColor(t);
-        parts.append(svg('path', { d, fill: c, 'fill-opacity': (0.55 + 0.45 * t).toFixed(2), class: 'bm-m bm-hot', 'data-m': m }));
-        if (t > 0.45 && !flat) glow.append(svg('path', { d, fill: c, 'fill-opacity': ((t - 0.45) * 0.9).toFixed(2) }));
+        parts.append(svg('path', { d, fill: heatColor(t), 'fill-opacity': heatOpacity(t), class: 'bm-m bm-hot', 'data-m': m }));
       } else {
         parts.append(svg('path', { d, class: 'bm-m bm-base', 'data-m': m }));
       }

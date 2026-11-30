@@ -133,7 +133,7 @@ export function historyDetailView(wid) {
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Час'), h('span', { class: 'b-tile-value' }, countUp(h('span', { class: 'num' }), st.minutes, { format: n => String(Math.round(n)) }), h('small', {}, 'хв'))),
     h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Обсяг'), h('span', { class: 'b-tile-value' },
       countUp(volEl, st.volume, { format: n => volParts(n)[0] }), h('small', {}, volParts(st.volume)[1]))),
-    h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Підходи'), h('span', { class: 'b-tile-value' }, h('span', { class: 'num' }, String(st.sets)), h('small', {}, st.planned ? `з ${st.planned}` : ''))),
+    h('div', { class: 'b-tile' }, h('span', { class: 'b-tile-label' }, 'Підходи'), h('span', { class: 'b-tile-value' }, h('span', { class: 'num' }, String(st.sets)), h("small", {}, st.planned ? `/${st.planned}` : ""))),
     h('div', { class: 'b-tile' + (prs.length ? ' b-tile-hot' : '') }, h('span', { class: 'b-tile-label' }, 'Рекорди'), h('span', { class: 'b-tile-value' }, h('span', { class: 'num' }, String(prs.length)), prs.length ? icon('trophy', 18) : null)));
 
   const ci = rec.checkin;
@@ -191,7 +191,7 @@ export function historyDetailView(wid) {
         h('h2', { class: 'b-h2' }, 'Що працювало'),
         h('div', { class: 'b-card b-worked' },
           bodyMap({ heat: recordHeat(rec), view: 'both', size: 190 }),
-          h('div', { class: 'b-worked-list' }, st.muscles.map(m => h('span', { class: 'b-mchip' }, h('i', { class: 'b-dot', 'data-m': m }), MUSCLE[m] || m))))),
+          h('div', { class: 'b-worked-list' }, st.muscles.map(m => h('span', { class: 'b-mchip' }, (() => { const d = h('i', { class: 'b-dot', 'data-m': m }); d.style.setProperty('--fam', `var(--c-${DAY_TYPES[rec.dayType]?.color || 'full'})`); return d; })(), MUSCLE[m] || m))))),
       h('section', { class: 'b-sec' },
         h('h2', { class: 'b-h2' }, `${rec.exercises.length} ${plural(rec.exercises.length, ['вправа', 'вправи', 'вправ'])}`),
         exList),
@@ -199,7 +199,7 @@ export function historyDetailView(wid) {
         h('h2', { class: 'b-h2' }, 'Нотатка'),
         rec.note
           ? h('button', { type: 'button', class: 'b-card b-notecard', onclick: () => editSheet(rec.wid, 'note') }, h('p', {}, rec.note), icon('chevron', 16))
-          : h('button', { type: 'button', class: 'b-card b-notecard empty', onclick: () => editSheet(rec.wid, 'note') }, icon('note', 18), h('span', {}, 'Додати нотатку до тренування'))),
+          : h('button', { type: 'button', class: 'b-card b-notecard empty', onclick: () => editSheet(rec.wid, 'note') }, icon('plus', 18), h('span', {}, 'Додати нотатку'))),
       checkin,
       rec.fit && h('section', { class: 'b-sec' },
         h('h2', { class: 'b-h2' }, 'Як підійшло'),
@@ -252,8 +252,12 @@ export function editSheet(wid, focus) {
       err.textContent = v.field === 'weight' ? 'Вага має бути числом від 0 до 300 кг' : 'Повторення: ціле число від 0 до 100';
       track('validation_error', { field: v.field });
       const rowEl = body.querySelector(`[data-at="${v.at[0]}-${v.at[1]}"]`);
-      rowEl?.classList.add('bad');
-      rowEl?.querySelectorAll('input')[v.field === 'weight' ? 0 : 1]?.focus();
+      body.querySelectorAll('.b-edit-in.invalid').forEach(i => { i.classList.remove('invalid'); i.removeAttribute('aria-invalid'); });
+      const bad = rowEl?.querySelectorAll('input')[v.field === 'weight' ? 0 : 1];   // only the offending field is marked (r1 #13)
+      bad?.classList.add('invalid'); bad?.setAttribute('aria-invalid', 'true');
+      rowEl?.after(err);                                                          // message sits under its row, not 340px away (r1 #14)
+      bad?.focus();
+      err.scrollIntoView({ block: 'nearest' });
       return;
     }
     const out = updateRecord(s, wid, draft);

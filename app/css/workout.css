@@ -129,13 +129,13 @@
 
 .live-page { padding: var(--s3) var(--gutter) var(--s5); display: flex; flex-direction: column; gap: var(--s3); }
 .ex-head { display: flex; flex-direction: column; gap: 4px; }
-.ex-line { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.ex-line { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); min-width: 0; }
 .ex-muscle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ex-equip { font-size: var(--fs-13); font-weight: 600; color: var(--text-3); }
-.ex-title { font-size: 24px; font-weight: 800; line-height: 1.1; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ex-muscle { flex: 0 1 auto; max-width: 55%; min-width: 0; flex-wrap: nowrap; }
+.ex-title { font-size: 32px; font-weight: 800; line-height: .98; min-width: 0; max-width: 100%; text-wrap: balance; overflow-wrap: anywhere; }
+.ex-muscle { flex: 0 1 auto; max-width: 100%; min-width: 0; flex-wrap: wrap; }
 .ex-muscle .chip { flex: none; }
-.ex-equip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-equip { min-width: 0; }
 .ex-swapped { font-size: 13px; font-weight: 600; color: var(--accent-text); }
 .ex-actions-top { display: flex; gap: var(--s2); margin-top: var(--s1); flex-wrap: wrap; }
 
@@ -172,6 +172,7 @@
 .set-num { font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 26px; color: var(--text-3); text-align: center; }
 .set-row.done .set-num { color: var(--accent-text); }
 .set-field { position: relative; display: block; min-width: 0; }
+.set-field:has(.plate-btn) .set-input { padding: 0 24px 0 6px; }
 .set-input { width: 100%; height: 52px; padding: 0 8px; text-align: center; border-radius: var(--r-row); border: 1.5px solid transparent; background: var(--input-bg);
   font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 30px; letter-spacing: 0; color: var(--text); transition: border-color .2s, background-color .2s; }
 .set-input:focus { border-color: var(--accent); background: var(--surface); }
@@ -206,7 +207,6 @@
 .fb-q { flex: 1 0 100%; font-size: var(--fs-13); font-weight: 700; color: var(--text-2); }
 .fb-btn { flex: 1 1 0; height: 44px; border-radius: var(--r-pill); background: var(--surface-2); font-size: var(--fs-15); font-weight: 700; }
 .fb-btn:active { transform: scale(.96); background: var(--accent-soft); }
-:root:has(.view-live:not(.leaving)) .toast { top: calc(var(--safe-t) + 120px); }
 
 /* ---------- rest timer pill ---------- */
 .rest-pill { position: fixed; z-index: 60; left: 50%; top: calc(var(--safe-t) + 4px); transform: translate(-50%, 0);
@@ -296,19 +296,19 @@
 .fin-note { width: 100%; min-height: 72px; resize: none; font-size: 15px; padding: 10px 12px; }
 
 /* plate calculator button + sheet; warm-up ramp rows */
-.plate-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--text-3); background: transparent; }
+.plate-btn { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 24px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--text-3); background: transparent; }
 .plate-btn:active { background: var(--surface-2); color: var(--accent-text); }
 .warm-block { display: flex; flex-direction: column; gap: 6px; }
 .warm-cap { display: flex; align-items: center; gap: var(--s2); padding: 0 4px; font-size: var(--fs-12); font-weight: 600; color: var(--text-3); }
 .warm-cap.work { margin-top: var(--s2); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.tag-warm { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--r-pill); background: color-mix(in srgb, #FFB020 18%, transparent); color: #FFB020; font-size: var(--fs-12); font-weight: 700; }
+.tag-warm { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--r-pill); background: color-mix(in srgb, #FFB020 18%, transparent); color: var(--warn-text); font-size: var(--fs-12); font-weight: 700; }
 .warm-row { box-shadow: inset 0 0 0 1px var(--line-2); background: transparent; }
 .warm-row .set-input { height: 44px; font-size: 24px; background: var(--surface-2); }
 .warm-row .warm-check { height: 44px; }
 .warm-row.done { background: color-mix(in srgb, #FFB020 10%, transparent); }
-.warm-num { font-size: 18px; color: #FFB020; }
-.warm-row.done .warm-num { color: #FFB020; }
-.warm-row .warm-check.on { background: color-mix(in srgb, #FFB020 16%, transparent); color: #FFB020; box-shadow: inset 0 0 0 1.5px #FFB020; }
+.warm-num { font-size: 18px; color: var(--warn-text); }
+.warm-row.done .warm-num { color: var(--warn-text); }
+.warm-row .warm-check.on { background: color-mix(in srgb, #FFB020 16%, transparent); color: var(--warn-text); box-shadow: inset 0 0 0 1.5px var(--warn-text); }
 .plate-side { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s2) 0 var(--s4); }
 .plate-row { display: flex; align-items: center; gap: var(--s3); min-height: 44px; padding: 0 var(--s3); border-radius: var(--r-row); background: var(--surface-2); }
 .plate-dot { width: 22px; height: 22px; border-radius: 50%; flex: none; background: var(--text-3); box-shadow: inset 0 0 0 4px rgba(255,255,255,.18); }

@@ -2,7 +2,7 @@
 // rest timer pill, video player sheet, Quick Swap (S4), pick exercise, pain toggle, skip.
 import { h, svg } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { button, chip, sheet, sheetHead, confirmSheet, toast, barbell, ytThumb, fieldError, tag } from '../ui/components.js';
+import { button, chip, sheet, sheetHead, confirmSheet, toast, barbell, ytThumb, fieldError, tag, playerPoster } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
@@ -84,7 +84,7 @@ export function startRest(sec) {
 }
 export function stopRest() {
   cancelAnimationFrame(rest.raf); rest.endAt = 0;
-  if (rest.el) { const el = rest.el; rest.el = null; animate(el, [{ opacity: 1, transform: 'translate(-50%,0) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-12px) scale(.9)' }], { duration: 220 }).finished.then(() => el.remove(), () => el.remove()); }
+  if (rest.el) { const el = rest.el; rest.el = null; animate(el, [{ opacity: 1, transform: 'translate(-50%,0) scale(1)' }, { opacity: 0, transform: 'translate(-50%,12px) scale(.9)' }], { duration: 220 }).finished.then(() => el.remove(), () => el.remove()); }
 }
 function mountRest() {
   if (!rest.el) {
@@ -100,7 +100,7 @@ function mountRest() {
       h('button', { type: 'button', class: 'rest-btn rest-skip', 'aria-label': 'Пропустити відпочинок', onclick: () => { track('rest_timer', { action: 'skip', sec: Math.round((rest.endAt - Date.now()) / 1000) }); stopRest(); } }, icon('skip', 16)));
     rest.arc = arc; rest.time = time;
     document.getElementById('app').append(rest.el);
-    animate(rest.el, [{ opacity: 0, transform: 'translate(-50%,-14px) scale(.86)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 520, easing: EASE.spring, fill: 'none' });
+    animate(rest.el, [{ opacity: 0, transform: 'translate(-50%,14px) scale(.86)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 520, easing: EASE.spring, fill: 'none' });
   }
   const loop = () => {
     if (!rest.el) return;
@@ -168,13 +168,13 @@ function videoBlock(e) {
 function player(e) {
   if (!navigator.onLine) { toast('Відео недоступне без інтернету', { tone: 'error' }); return; }
   track('video_opened', { ex: e.id });
-  const frame = h('iframe', { class: 'player-frame', src: `https://www.youtube-nocookie.com/embed/${e.video}?autoplay=1&playsinline=1&rel=0&modestbranding=1`,
+  const frame = h('iframe', { class: 'player-frame', src: `https://www.youtube-nocookie.com/embed/${e.video}?autoplay=1&playsinline=1&controls=0&rel=0&modestbranding=1&fs=0&iv_load_policy=3`,
     title: exName(e), allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' });
   let close;
   close = sheet(h('div', { class: 'sheet-body player' },
     h('div', { class: 'sheet-head' }, h('div', { class: 'min0' }, h('p', { class: 'kicker' }, 'Техніка'), h('h2', { class: 'sheet-title' }, exName(e))),
       h('button', { class: 'icon-btn icon-btn-soft', type: 'button', 'aria-label': 'Закрити відео', onclick: () => close() }, icon('close', 18))),
-    h('div', { class: 'player-box' }, frame),
+    h('div', { class: 'player-box' }, frame, playerPoster(frame)),
     h('ol', { class: 'cues cues-compact' }, e.cues.map(c => h('li', {}, c)))), { label: `Відео: ${exName(e)}`, detent: 'large', cls: 'sheet-player' });
 }
 
@@ -231,7 +231,7 @@ export function exerciseView(i) {
   const paintWarm = () => {
     syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null));
     if ((x.warm || []).length !== warmIns.length) return fillWarm();
-    (x.warm || []).forEach((l, m) => { if (warmIns[m] && warmIns[m].value !== l.w) warmIns[m].value = l.w; });
+    (x.warm || []).forEach((l, m) => { const v = String(l.w).replace('.', ','); if (warmIns[m] && warmIns[m].value !== v) warmIns[m].value = v; });
   };
   const setW = (j, val) => {
     const l = x.log[j], prev = l.w; l.w = val; inputs[j] && (inputs[j].value = val); inputs[j]?.classList.remove('invalid');
@@ -246,7 +246,7 @@ export function exerciseView(i) {
   const plateBtn = getKg => usesPlates(e) ? h('button', { type: 'button', class: 'plate-btn', 'aria-label': 'Диски на штанзі', onclick: ev => { ev.preventDefault(); ev.stopPropagation(); openPlates(getKg(), exName(e)); } }, icon('barbell', 16, { stroke: 1.8 })) : null;
   // F13: warm-up rows (opener of each muscle group), visibly apart and outside the working-set count.
   const warmRows = () => (x.warm || []).map((l, m) => {
-    const wIn = h('input', { class: 'set-input num', name: `warm-w-${m}`, inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', value: l.w, 'aria-label': `Вага, розминка ${m + 1}, кг`,
+    const wIn = h('input', { class: 'set-input num', name: `warm-w-${m}`, inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', value: String(l.w).replace('.', ','), 'aria-label': `Вага, розминка ${m + 1}, кг`,
       oninput: ev => { l.w = ev.target.value; l.auto = false; save(); } });
     warmIns[m] = wIn;
     const rIn = h('input', { class: 'set-input num', name: `warm-r-${m}`, inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', value: l.r, 'aria-label': `Повторення, розминка ${m + 1}`,
@@ -272,7 +272,7 @@ export function exerciseView(i) {
     const err = h('p', { class: 'field-error set-error', id: `err-${j}`, role: 'alert' }, invalid ? WEIGHT_ERR : '');
     const setErr = on => { wIn?.classList.toggle('invalid', on); wIn?.setAttribute('aria-invalid', String(on)); err.textContent = on ? WEIGHT_ERR : ''; };
     const wIn = e.bw ? null : h('input', { class: 'set-input num' + (invalid ? ' invalid' : ''), id: `w-${j}`, name: `weight-${j}`, inputmode: 'decimal', autocomplete: 'off',
-      enterkeyhint: 'done', value: l.w, placeholder: j > 0 && x.log[j - 1].w ? x.log[j - 1].w : sug ? String(sug.kg).replace('.', ',') : '0', 'aria-label': `Вага, підхід ${j + 1}, кг`, 'aria-invalid': invalid ? 'true' : null, 'aria-describedby': `err-${j}`,
+      enterkeyhint: 'done', value: l.w, placeholder: j > 0 && x.log[j - 1].w ? x.log[j - 1].w : sug ? String(sug.kg).replace('.', ',') : '—', 'aria-label': `Вага, підхід ${j + 1}, кг`, 'aria-invalid': invalid ? 'true' : null, 'aria-describedby': `err-${j}`,
       oninput: ev => { setW(j, ev.target.value); setErr(false); } });
     inputs[j] = wIn;
     const rIn = h('input', { class: 'set-input num', id: `r-${j}`, name: `reps-${j}`, inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', value: l.r,
@@ -380,7 +380,6 @@ export function exerciseView(i) {
       sheetHead('Пауза', { sub: 'Тренування збережеться, поки ти не завершиш або не скасуєш його.' }),
       h('div', { class: 'sheet-actions' },
         button('Продовжити', { size: 'lg', onClick: () => close() }),
-        button('Згорнути', { variant: 'secondary', size: 'lg', icon: 'chevronDown', onClick: () => { close(); go('#/home', { dir: 'down' }); } }),
         button('Завершити й зберегти', { variant: 'secondary', size: 'lg', onClick: () => { close(); saveFlow(); } }),
         button('Скасувати тренування', { variant: 'quiet', size: 'lg', cls: 'btn-danger-text', onClick: () => { close(); cancelFlow(); } }))), { label: 'Пауза' });
   }
@@ -410,11 +409,9 @@ export function exerciseView(i) {
           h('div', { class: 'set-cols', 'aria-hidden': 'true' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : 'Повт'), h('span', {}, '')),
           h('div', { class: 'sets' }, warmHost, rows),
           fb,
-          barWrap,
           painBtn),
       !x.skipped && noteIn,
       h('div', { class: 'ex-chips' },
-        h('button', { type: 'button', class: 'act-chip', onclick: () => document.getElementById('tech-sec')?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }) }, icon('play', 14), 'Техніка'),
         !x.skipped && h('button', { type: 'button', class: 'act-chip', 'aria-label': 'Швидка заміна', onclick: doQuickSwap }, icon('swap', 14), 'Замінити'),
         h('button', { type: 'button', class: 'act-chip', 'aria-label': x.skipped ? 'Повернути вправу' : 'Пропустити вправу', onclick: skip }, x.skipped ? 'Повернути' : 'Пропустити')),
       h('section', { class: 'cues-wrap', id: 'tech-sec', 'aria-labelledby': 'cues-title' },

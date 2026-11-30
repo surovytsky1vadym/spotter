@@ -1,6 +1,6 @@
 // Shared UI kit (Builder A). B's views import from here; keep signatures stable.
 import { h, svg } from './dom.js';
-import { icon } from './icons.js';
+import { icon, brandMark } from './icons.js';
 import { registerSheet } from '../core/router.js';
 import { animate, EASE, reduced, haptic } from '../core/motion.js';
 import { FAMILY_COLOR, MUSCLE_FAMILY, GENDERS } from '../data/labels.js';
@@ -122,11 +122,10 @@ export function confirmSheet({ title, text, ok, cancel = 'Скасувати', d
     let done = false;
     const finish = v => { if (!done) { done = true; resolve(v); close(); } };
     const close = sheet(h('div', { class: 'sheet-body sheet-confirm' },
-      ic && h('div', { class: 'confirm-ic' + (danger ? ' danger' : '') }, icon(ic, 26)),
       h('h2', { class: 'sheet-title' }, title),
       text && h('p', { class: 'sheet-text' }, text),
       h('div', { class: 'sheet-actions' },
-        h('button', { class: danger ? 'btn btn-danger btn-lg' : 'btn btn-primary btn-lg', type: 'button', onclick: () => finish(true), autofocus: true }, ok),
+        h('button', { class: danger ? 'btn btn-danger btn-lg' : 'btn btn-primary btn-lg', type: 'button', onclick: () => finish(true) }, ok),
         h('button', { class: 'btn btn-quiet btn-lg', type: 'button', onclick: () => finish(false) }, cancel))),
     { label: title, onClose: () => { if (!done) { done = true; resolve(false); } } });
   });
@@ -216,7 +215,7 @@ export function tabbar({ onTab, onTrain }) {
   const items = TABS.map(t => {
     if (!t) {
       return h('button', { class: 'tab-train', type: 'button', 'aria-label': 'Тренування', onclick: onTrain },
-        h('span', { class: 'tab-train-glow', 'aria-hidden': 'true' }), icon('barbell', 26, { stroke: 2.2 }));
+        h('span', { class: 'tab-train-glow', 'aria-hidden': 'true' }), brandMark(28));
     }
     const [id, label, ic] = t;
     return h('a', { class: 'tab', href: `#/${id}`, 'data-tab': id, 'aria-label': label, onclick: e => { e.preventDefault(); onTab(id); } },
@@ -308,7 +307,17 @@ export function muscleTile(e, size = 48, { cls = '' } = {}) {
   return box;
 }
 
+// Exercise marker: a 8px dot in the muscle-family colour. Replaces the 40-56px torso tiles (13 near-identical chest rows carried no information).
+export const muscleDot = (e, { cls = '' } = {}) => h('span', { class: `mdot c-${MUSCLE_FAMILY[e?.muscle] || 'full'} ${cls}`.trim(), 'aria-hidden': 'true' });
+
 // YouTube Short thumbnail (vertical video inside a 4:3 frame → cropped by CSS).
+// r2 #15: the app's own poster covers a player frame until it has loaded, so no foreign thumbnail (creator avatar, burned-in headline) shows
+export function playerPoster(frame) {
+  const p = h('div', { class: 'player-poster', 'aria-hidden': 'true' }, icon('play', 28));
+  frame.addEventListener('load', () => setTimeout(() => { p.classList.add('gone'); setTimeout(() => p.remove(), 350); }, 900));
+  return p;
+}
+
 export function ytThumb(videoId, { cls = '', onError } = {}) {
   const wrap = h('span', { class: `yt-thumb ${cls}`.trim() });
   if (!videoId) { wrap.classList.add('none'); wrap.append(icon('dumbbell', 22)); return wrap; }
@@ -383,7 +392,7 @@ export function weekStrip(sp, userDays) {
     const slot = pattern.indexOf(k);
     if (slot < 0) return h('span', { class: 'ws-day rest' }, h('span', { class: 'ws-bar' }), w);
     const dt = sp.days[slot % sp.days.length];
-    return h('span', { class: `ws-day on c-${DAY_TYPES[dt]?.color || 'full'}` }, h('span', { class: 'ws-bar' }, DAY_TYPES[dt].short), w);
+    return h('span', { class: `ws-day on c-${DAY_TYPES[dt]?.color || 'full'}` }, h('span', { class: 'ws-bar' }, DAY_TYPES[dt].code || DAY_TYPES[dt].short), w);   // 2-letter code in the tile; the full name is the line below the strip
   }));
 }
 

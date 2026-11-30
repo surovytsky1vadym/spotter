@@ -13,20 +13,20 @@ import { bodyMap, heatLegend, viewFor } from '../ui/bodymap.js';
 import { exImages } from '../data/ex-images.js';
 import { openSheet, equipLine, availableSet } from './library.js';
 
-import { toast, sheetHead, segmented } from '../ui/components.js';
+import { toast, sheetHead, segmented, playerPoster } from '../ui/components.js';
 import { heroBar, wireHero } from './history.js';
 
 export function videoPlayer(e) {
   track('video_opened', { ex: e.id });
   const frame = h('iframe', {
     class: 'b-player-frame', title: `Відео: ${e.nameEn || e.name}`,
-    src: `https://www.youtube-nocookie.com/embed/${e.video}?autoplay=1&playsinline=1&rel=0&modestbranding=1`,
+    src: `https://www.youtube-nocookie.com/embed/${e.video}?autoplay=1&playsinline=1&controls=0&rel=0&modestbranding=1&fs=0&iv_load_policy=3`,
     allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin',
   });
   let close;
   const content = h('div', { class: 'b-player' },
     sheetHead(e.nameEn || e.name, { sub: 'Техніка за 60 секунд', close: () => close() }),
-    h('div', { class: 'b-player-box' }, frame));
+    h('div', { class: 'b-player-box' }, frame, playerPoster(frame)));
   close = openSheet(content, { label: e.nameEn || e.name, tall: true });
 }
 
@@ -68,7 +68,7 @@ function historyBlock(s, e) {
         h('p', { class: 'b-row-sub' }, 'Після першого тренування з цією вправою тут з’явиться графік ваги.')));
   }
   const bw = series.every(p => p.y === 0);
-  const color = FAMILY_COLOR[MUSCLE_FAMILY[e.muscle]] || '#FF5A1F';
+  const color = '#FF5A1F';   // the line is always the accent, not a family colour (coral read as an error)
   const chartBox = h('div', { class: 'b-ehist-chart' });
   const headV = h('b', { class: 'num' });
   const headL = h('span', {});
@@ -153,24 +153,23 @@ export function exerciseInfoView(id) {
   };
 
   const timed = timedSec(e);
-  const node = h('div', { class: 'b-page b-exinfo' },
+  const node = h('div', { class: 'b-page b-exinfo' + (e.video ? '' : ' novideo') },   // no video: no empty box, the title block leads (r1 #37)
     heroBar(e.nameEn || e.name, '#/library'),
-    videoHero(e),
+    e.video && videoHero(e),
     h('header', { class: 'b-exinfo-head' },
       h('h1', { class: 'b-exinfo-title' }, e.nameEn || e.name),
       e.nameEn && h('p', { class: 'b-exinfo-ua', lang: 'uk' }, e.name),
       h('div', { class: 'b-exinfo-chips' },
         h('span', { class: 'b-mchip primary' }, h('i', { class: `b-dot c-${MUSCLE_FAMILY[e.muscle] || 'full'}` }), muscleName),
         (e.secondary || []).map(m => h('span', { class: 'b-mchip' }, MUSCLE[m] || m)),
-        h('span', { class: 'b-mchip eq' }, equipLine(e)),
+        h('span', { class: 'b-eqmeta' }, `· ${equipLine(e)}`),   // r2 #55: equipment is meta text, not a chip
         timed && h('span', { class: 'b-mchip eq' }, `${timed} с утримання`))),
     painful && h('p', { class: 'b-banner warn' }, icon('pain', 18), 'Тут була позначка «Біль», тому вправи немає в плані. Повернути можна в профілі.'),
     !avail && !painful && !removed && h('p', { class: 'b-banner' }, icon('info', 18), 'З твоїм обладнанням чи місцем ця вправа зараз не потрапить у план.'),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Техніка'),
       lookCard(e),
       h('div', { class: 'b-card b-tech' },
-        h('ol', { class: 'b-cues' }, (e.cues || []).map(c => h('li', {}, h('span', { class: 'b-cue-ico' }, icon('check', 14)), h('span', {}, c)))),
-        h('div', { class: 'b-tech-map' }, bodyMap({ heat, view: backHeavy ? 'back' : 'front', size: 150, label: `Працюють: ${[muscleName, ...(e.secondary || []).map(m => MUSCLE[m] || m)].join(', ')}` }), heatLegend('Менше', 'Більше')))),
+        h('ol', { class: 'b-cues cues' }, (e.cues || []).map(c => h('li', {}, h('span', {}, c)))))),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Твій прогрес'), historyBlock(s, e)),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'У плані'),
       h('div', { class: 'b-card b-list' },

@@ -1,7 +1,7 @@
 // Check-in (A4 S2): sleep, energy (required), where (if both), pain per exercise.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { button, segmented, fieldError, muscleTile, cover } from '../ui/components.js';
+import { button, segmented, fieldError, muscleDot, cover } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load } from '../core/state.js';
 import { track } from '../core/events.js';
@@ -35,7 +35,7 @@ export function checkinView() {
     range.classList.toggle('untouched', ci.sleep == null);
     big.textContent = sleepText(ci.sleep);
     big.classList.toggle('ghost', ci.sleep == null);
-    sleepNote.textContent = ci.sleep == null ? 'Посунь повзунок' : ci.sleep < 5 ? 'Мало сну — сьогодні по 3 підходи замість 4' : ci.sleep >= 7 ? 'Сон у нормі' : 'Нормально';
+    sleepNote.textContent = ci.sleep == null ? 'Сон у нормі' : ci.sleep < 5 ? 'Мало сну — сьогодні по 3 підходи замість 4' : ci.sleep >= 7 ? 'Сон у нормі' : 'Нормально';
     sleepNote.classList.toggle('warn', ci.sleep != null && ci.sleep < 5);
   };
   let lastInt = null;
@@ -61,7 +61,7 @@ export function checkinView() {
       energyField.classList.remove('has-error');
       energyNote.textContent = v <= 2 ? 'Сьогодні по 3 підходи замість 4, вага та сама' : '';
     } },
-  h('span', { class: 'display num' }, String(v)), h('span', { class: 'energy-bars', 'aria-hidden': 'true' }, Array.from({ length: v }, () => h('i')))));
+  h('span', { class: 'display num' }, String(v))));
   const energyNote = h('p', { class: 'ci-note warn' }, ci.energy && ci.energy <= 2 ? 'Сьогодні по 3 підходи замість 4, вага та сама' : '');
   const energyField = h('section', { class: 'ci-card card' + (ci.error ? ' has-error' : ''), 'aria-labelledby': 'energy-label' },
     h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic c-energy' }, icon('bolt', 18)), h('h2', { class: 'ci-q', id: 'energy-label' }, 'Скільки сил сьогодні?')),
@@ -86,7 +86,7 @@ export function checkinView() {
           ci.pains = on ? ci.pains.filter(p => p !== x.id) : [...ci.pains, x.id];
           btn.setAttribute('aria-checked', String(!on)); haptic(6);
         } },
-      muscleTile(e, 40, { cls: 'pain-thumb' }),
+      muscleDot(e),
       h('span', { class: 'min0 grow pain-name' }, exName(e)),
       h('span', { class: 'pain-tag' }, icon('pain', 14), 'Болить'));
       return h('li', {}, btn);

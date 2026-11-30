@@ -4,3 +4,4 @@ shots/
 .DS_Store
 test-results/
 app/team/
+.claude/settings.local.json

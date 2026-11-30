@@ -62,3 +62,15 @@ export function icon(name, size = 24, { stroke = 1.8, cls = '' } = {}) {
   (P[name] || []).map(d => svg('path', { d })));
 }
 export const ICON_NAMES = Object.keys(P);
+
+// Brand mark "The Spot": heavy italic S, a bar cut through its spine, a dot above the top terminal. Fill = currentColor.
+// Same geometry as tests/make-icons.mjs (1024 canvas; tight crop here so it sits like a glyph).
+const MARK_S = 'M183.6 -6Q83.4 -6 42.3 46.7Q1.3 99.5 22.1 195.4Q25.1 209.3 36 209.3H151Q164.9 209.3 162.9 195.4Q156.5 159.1 163.6 139.5Q170.7 119.9 192.1 119.9Q213.1 119.9 223.8 134.5Q234.6 149.1 234.6 178.3Q234.6 198.3 226.3 215.8Q218 233.3 198.6 252.4L127.7 321.8Q93.7 355.9 79 391.5Q64.4 427.2 64.4 477.4Q64.4 564 113.9 612.5Q163.4 661 252.3 661Q349 661 391.4 610Q433.8 559.1 416.3 464.9Q413.1 450.5 402.1 450.5H283.9Q269.5 450.5 272.1 464.9Q278.8 498.8 272.1 517Q265.5 535.1 245.8 535.1Q228.5 535.1 219.9 523.3Q211.3 511.5 211.3 489.8Q211.3 468.4 218.7 453.4Q226.1 438.3 243.5 420.8L320.5 346.1Q352.9 314.5 367.6 281.3Q382.4 248 382.4 196.1Q382.4 101.3 329.4 47.7Q276.5 -6 183.6 -6Z';
+export function brandMark(size = 24, { dot = true, cls = '' } = {}) {
+  const S = 0.86, tx = 530 - 218 * S, ty = 583 + 327.5 * S;
+  return svg('svg', { width: size, height: size, viewBox: '262 130 560 760', fill: 'currentColor', 'aria-hidden': 'true', class: ('icon brand-mark ' + cls).trim(), focusable: 'false' },
+    svg('defs', {}, svg('mask', { id: 'bm-cut', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 1024, height: 1024 },
+      svg('rect', { width: 1024, height: 1024, fill: '#fff' }), svg('rect', { x: 530 - 218 * S - 14, y: 583 - 36, width: 406 * S + 28, height: 72, fill: '#000' }))),
+    svg('path', { d: MARK_S, transform: `translate(${tx} ${ty}) scale(${S} ${-S})`, mask: 'url(#bm-cut)' }),
+    dot ? svg('circle', { cx: 668, cy: 583 - 286 - 57.6 - 26, r: 57.6 }) : null);
+}

@@ -29,7 +29,6 @@ function emptyState() {
   return h('div', { class: 'b-emptyhero' }, img, h('span', { class: 'b-hero-scrim' }),
     h('div', { class: 'b-emptyhero-text' },
       h('p', { class: 'b-display sm' }, 'Тут буде твій прогрес'),
-      h('p', { class: 'b-emptyhero-p' }, 'Ще немає збережених результатів'),
       h('p', { class: 'b-emptyhero-sub' }, 'Після першого тренування тут з’являться обсяг, рекорди й карта м’язів.'),
       button('Почати тренування', { onClick: () => go('#/checkin') })));
 }
@@ -39,8 +38,12 @@ function heroStats(s) {
   const { prev } = weekOverWeek(s);
   const st = streak(s);
   const t = totals(s);
+  // A fresh week must not open on a "0 кг" hero: show last week's volume until the first workout of this one.
+  const lastWk = w.volume === 0 ? weeklyVolume(s, 2)[0] : null;
+  const showLast = !!(lastWk && lastWk.value > 0);
+  const heroVol = showLast ? lastWk.value : w.volume;
   const big = h('span', { class: 'num' });
-  countUp(big, w.volume, { format: n => volParts(n)[0] });
+  countUp(big, heroVol, { format: n => volParts(n)[0] });
   const mini = (label, value, of) => {
     const el = h('span', { class: 'num' });
     countUp(el, value, { format: n => String(Math.round(n)) });
@@ -49,10 +52,10 @@ function heroStats(s) {
   return h('div', { class: 'b-herostats' },
     h('div', { class: 'b-herostats-top' },
       h('div', {},
-        h('p', { class: 'b-kicker' }, 'Обсяг цього тижня'),
-        h('p', { class: 'b-bignum' }, big, h('span', { class: 'b-bignum-u' }, volParts(w.volume)[1])),
+        h('p', { class: 'b-kicker' }, showLast ? 'Обсяг минулого тижня' : 'Обсяг цього тижня'),
+        h('p', { class: 'b-bignum' }, big, h('span', { class: 'b-bignum-u' }, volParts(heroVol)[1])),
         // Honest comparison: same point of last week. A drop mid-week isn't a verdict, so show the reference instead.
-        prev > 0 && h('div', { class: 'b-delta-wrap' },
+        prev > 0 && !showLast && h('div', { class: 'b-delta-wrap' },
           h('p', { class: 'b-delta ' + (w.volume >= prev ? 'up' : 'down'), 'aria-label': `${w.volume >= prev ? 'Більше' : 'Менше'} на ${fmtVolume(Math.abs(w.volume - prev))} ніж минулого тижня на цей час` },
             h('span', { 'aria-hidden': 'true' }, w.volume >= prev ? '↑' : '↓'), ' ', fmtVolume(Math.abs(w.volume - prev))),
           h('p', { class: 'b-delta-sub' }, 'від минулого тижня на цей час'))),
@@ -176,8 +179,10 @@ export function progressView(params = {}) {
   const st = streak(s);
   const t = largeTitle('Прогрес', { kicker: st.weeks ? `${st.weeks} ${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль` : 'Твої тренування' });
   const body = h('div', { class: 'b-tabbody' }, tab === 'activity' ? activity(s) : overview(s));
+  const hasHistory = (s.history || []).length > 0;   // nothing to switch between before the first workout (r1 #33)
   const seg = segmented({ options: [{ id: 'overview', label: 'Огляд' }, { id: 'activity', label: 'Активність' }], value: tab, label: 'Розділ прогресу', cls: 'b-tabseg',
     onChange: v => { if (v !== lastTab) setTimeout(() => go(v === 'activity' ? '#/progress/activity' : '#/progress', { replace: true, dir: 'fade' }), 160); } });
-  const node = h('div', { class: 'b-page b-progress' }, t.node, seg, body);
+  if (!hasHistory) { seg.classList.add('is-disabled'); seg.setAttribute('aria-disabled', 'true'); seg.querySelectorAll('button').forEach(b => { b.disabled = true; }); }   // r2 #13: visible but off until there is something to switch between
+  const node = h('div', { class: 'b-page b-progress' }, t.node, seg || null, body);
   return { title: 'Прогрес', node, tab: 'progress', chrome: 'tabs', className: 'b-view tab-root', onMount: t.onMount };
 }

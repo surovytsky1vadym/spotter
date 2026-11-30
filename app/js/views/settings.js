@@ -13,7 +13,7 @@ import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/lab
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
 import { clearSub } from '../domain/swapmemory.js';
-import { weekStrip, genderPick, navHeader, wireHeader, toast, confirmSheet, button, sheet, sheetHead } from '../ui/components.js';
+import { weekStrip, genderPick, navHeader, wireHeader, toast, confirmSheet, button, iconButton, sheet, sheetHead } from '../ui/components.js';
 import { exTile } from './library.js';
 import { splitCard } from './quiz.js';
 
@@ -108,7 +108,7 @@ function splitSection(s) {
     h('div', { role: 'radiogroup', 'aria-label': 'Спліт', class: 'b-split-groups' }, order.map(n => h('section', { class: 'b-sec tight' },
       h('div', { class: 'b-sec-head' }, h('h2', { class: 'b-h2' }, n === days ? `Під твої ${n} ${plural(n, ['дні', 'дні', 'днів'])}` : `${n} ${plural(n, ['день', 'дні', 'днів'])} у циклі`)),
       groups[n].map(card)))),
-  ], { footer: button(pendingSplit && pendingSplit !== s.settings.split ? 'Зберегти спліт' : 'Готово', { size: 'lg', onClick: saveSplit, cls: 'b-full' }) });
+  ], { footer: button(pendingSplit && pendingSplit !== s.settings.split ? 'Зберегти спліт' : 'Зберегти', { size: 'lg', onClick: saveSplit, cls: 'b-full' }) });
 }
 
 // ---------- equipment ----------
@@ -241,7 +241,7 @@ function locationSection(s) {
 function genderSection(s) {
   return screen('gender', [
     genderPick({ value: s.profile.gender, onPick: id => { s.profile.gender = id; save(); toast('Збережено', { tone: 'success' }); } }),
-    h('p', { class: 'b-help' }, 'Необов’язково. Показується лише в профілі, план від цього не змінюється.'),
+    h('p', { class: 'b-help' }, 'Показується лише в профілі, план від цього не змінюється.'),
   ], { sub: 'Необов’язково' });
 }
 
@@ -277,7 +277,7 @@ function removedSection(s) {
       return h('li', { class: 'b-row' }, exTile(e, 48),
         h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.nameEn || e.name),
           h('span', { class: 'b-row-sub' }, h('span', { class: 'b-tag ' + (x.key === 'painful' ? 'b-tag-pain' : 'b-tag-skip') }, x.key === 'painful' ? 'Біль' : 'Не хочу'), ` ${MUSCLE[e.muscle]}`)),
-        button('Повернути', { variant: 'secondary', size: 'sm', onClick: () => restore(x) }));
+        iconButton('rotate', `Повернути: ${e.nameEn || e.name}`, () => restore(x), { variant: 'soft', size: 18, cls: 'b-restore' }));   // 36px icon button: the 112px text button truncated the name (r1 #50)
     })), h('p', { class: 'b-help pad' }, 'Ці вправи не з’являються в плані. Поверни, коли захочеш.')]
     : h('div', { class: 'b-empty' }, icon('check', 28), h('p', { class: 'b-empty-title' }, 'Нічого не прибрано'),
       h('p', { class: 'b-empty-text' }, 'Вправи з позначкою «Біль» або прибрані вручну з’являться тут. Повернути можна будь-коли.')));
@@ -312,7 +312,7 @@ function themeSection(s) {
 }
 
 // ---------- invite ----------
-export const refLink = s => `${location.origin}${location.pathname}?ref=${s.uid}`;
+export const refLink = s => `${CONFIG.publicOrigin || location.origin}${CONFIG.publicOrigin ? '/' : location.pathname}?ref=${s.uid}`;
 export async function invite(s = load()) {
   const link = refLink(s);
   const text = 'Тренуюся зі Spotter: він пам’ятає мої ваги. Спробуй:';
@@ -331,7 +331,7 @@ function inviteSection(s) {
       h('div', { class: 'b-invite-art', 'aria-hidden': 'true' }, h('span', { class: 'av a1' }, (s.nick || 'S').slice(0, 1).toUpperCase()), h('span', { class: 'av a2' }, '+'), h('span', { class: 'av a3' }, icon('profile', 22))),
       h('p', { class: 'b-invite-title' }, 'Тренуйся разом із друзями'),
       h('p', { class: 'b-invite-text' }, 'Кожен отримає власний план під свою мету й обладнання. За посиланням ми бачимо, скільки людей прийшло від тебе.'),
-      h('div', { class: 'b-linkbox' }, h('span', { class: 'b-linkbox-t', translate: 'no' }, link.replace(/^https?:\/\//, '')),
+      h('div', { class: 'b-linkbox' }, h('span', { class: 'b-linkbox-t', translate: 'no' }, s.uid),   // only the code: a localhost URL was shown here (r1 #61)
         h('button', { type: 'button', class: 'b-linkbox-btn', onclick: () => { copy(link); track('invite_shared', { method: 'copy' }); } }, 'Копіювати'))),
   ], { footer: button('Поділитися посиланням', { size: 'lg', icon: 'share', onClick: () => invite(s), cls: 'b-full' }) });
 }
@@ -365,10 +365,19 @@ function exportData(s) {
 }
 export function privacySheet() {
   let close;
-  close = sheet(h('div', { class: 'sheet-body' }, sheetHead('Які дані ми збираємо', { close: () => close() }),
-    h('p', { class: 'sheet-text b-privacy' }, PRIVACY),
-    button('Зрозуміло', { size: 'lg', onClick: () => close(), cls: 'b-full', attrs: { 'data-autofocus': true } })), { label: 'Які дані ми збираємо' });
+  close = sheet(h('div', { class: 'sheet-body' },
+    sheetHead('Які дані ми збираємо', { close: () => close() }),
+    h('div', { class: 'privacy-points' },
+      point('lock', 'Без імені, пошти й телефону', 'Лише випадковий код SP-XXXX і нікнейм, який ти обираєш.'),
+      point('heart', 'Травми й біль — це дані про здоров’я', 'Обробляємо їх тільки для курсового дослідження KSE.'),
+      point('play', 'Відео з YouTube', 'Прев’ю й відео вантажаться з YouTube, тож Google бачить твою IP-адресу.')),
+    (() => { const full = h('p', { class: 'sheet-text', hidden: true }, PRIVACY);   // the 15-line wall sits behind «Детальніше» (r1 #78)
+      const more = h('button', { type: 'button', class: 'link-btn', 'aria-expanded': 'false', onclick: () => { full.hidden = !full.hidden; more.setAttribute('aria-expanded', String(!full.hidden)); more.textContent = full.hidden ? 'Детальніше' : 'Сховати'; } }, 'Детальніше');
+      return h('div', { class: 'stack' }, more, full); })(),
+    button('Зрозуміло', { size: 'lg', onClick: () => close() })), { label: 'Які дані ми збираємо' });
 }
+const point = (ic, title, text) => h('div', { class: 'privacy-point' }, h('span', { class: 'pp-ic' }, icon(ic, 20)),
+  h('div', { class: 'min0' }, h('p', { class: 'pp-title' }, title), h('p', { class: 'pp-text' }, text)));
 async function startOver() {
   const ok = await confirmSheet({ title: 'Почати спочатку?', text: 'Історія, ваги й план зітруться з цього пристрою. Опитування доведеться пройти знову.', ok: 'Стерти й почати', danger: true, ic: 'info' });
   if (!ok) return;
