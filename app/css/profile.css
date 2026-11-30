@@ -192,3 +192,10 @@
 .pe-blocked .pe-name { color: var(--text-2); }
 .pe-why { margin: 0; font-size: var(--fs-13); line-height: 1.4; color: var(--text-3); }
 .pe-why b { color: var(--text-2); font-weight: 650; }
+
+/* days-per-week stepper on the weekdays screen */
+.b-stepper { padding: var(--s4); gap: var(--s2); }
+.b-dn-btn { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--text); transition: opacity .15s, transform .3s var(--spring); }
+.b-dn-btn:active:not(:disabled) { transform: scale(.92); }
+.b-dn-btn:disabled { opacity: .35; }
+.b-dn-v { flex: none; min-width: 24px; text-align: center; font-size: var(--fs-20, 20px); font-weight: 800; }

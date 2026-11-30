@@ -86,8 +86,7 @@ export function profileView() {
     head,
     achievementsSection(s),
     group('Графік', [
-      row({ ico: 'calendar', tint: 'n', title: 'Днів на тиждень', value: String(s.settings.days || '—'), href: '#/settings/days' }),
-      row({ ico: 'calendar', tint: 'n', title: 'Дні тренувань', value: s.settings.weekdays?.length ? s.settings.weekdays.map(d => ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'][d - 1]).join(' ') : 'Не обрано', href: '#/settings/weekdays' }),
+      row({ ico: 'calendar', tint: 'n', title: 'Дні тренувань', value: s.settings.weekdays?.length ? s.settings.weekdays.map(d => ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'][d - 1]).join(' · ') : `${s.settings.days || 3} на тиждень`, href: '#/settings/weekdays' }),
       row({ ico: 'rotate', tint: 'n', title: 'Спліт', value: sp ? splitLabel(sp) : 'Обери', href: '#/settings/split' }),
       sp && h('div', { class: 'b-row b-row-strip' }, weekStrip(sp, s.settings.days)),
       row({ ico: 'calendar', tint: 'n', title: 'Календар', sub: 'Найближчі 4 тижні й нагадування', href: '#/calendar' }),

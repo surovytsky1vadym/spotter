@@ -178,7 +178,7 @@
   background: rgba(10,10,11,.55); box-shadow: inset 0 0 0 1px rgba(255,90,31,.6), 0 10px 24px -12px rgba(0,0,0,.7); }
 .b-video-play .icon { width: 22px; height: 22px; margin: 0; }
 .b-video-tag { bottom: 108px; right: calc(var(--gutter) + 64px + var(--s3)); }
-.b-lgroup-h { padding: 6px 4px; margin: 0; } /* not sticky: a translucent/offset sticky bar overlapped the previous row's meta (r1 #4) */
+.b-lgroup-h { width: 100%; min-height: 44px; padding: 6px 4px; margin: 0; text-align: left; } /* not sticky: a translucent/offset sticky bar overlapped the previous row's meta (r1 #4) */
 .b-filterrow .chip { padding: 0 12px; gap: 4px; }
 
 /* No video, no frames: muscle map card */
@@ -188,3 +188,17 @@
 .b-mapcard-fig svg { width: auto; height: 132px; max-width: 100%; }
 .b-mapcard-t { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-15); font-weight: 650; min-width: 0; }
 .b-mapcard-t span { font-size: var(--fs-13); font-weight: 500; line-height: 1.4; color: var(--text-3); }
+
+/* collapsible muscle groups */
+.b-lgroup-h .icon { flex: none; color: var(--text-3); transition: transform .3s var(--ease-out); }
+.b-lgroup:not(.open) .b-lgroup-h .icon { transform: rotate(-90deg); }
+.b-lgroup-n { margin-left: auto; }
+.b-lgroup-h:active { opacity: .6; }
+.b-lgroup:not(.open) { gap: 0; }
+.b-lgroup > .b-list[hidden] { display: none; }
+.b-lgroup-hw { margin: 0; font: inherit; }
+.b-llist { gap: 0; }
+.b-lgroup-h { min-height: 48px; border-bottom: 0.5px solid var(--line); }
+.b-lgroup.open { margin-bottom: var(--s4); }
+.b-lgroup.open .b-lgroup-h { border-bottom-color: transparent; }
+.b-lgroup.open > .b-list { margin-top: 0; }

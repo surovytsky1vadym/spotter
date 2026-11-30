@@ -56,29 +56,48 @@ function daysSection(s) {
   ], { sub: 'Скільки разів на тиждень плануєш тренуватися' });
 }
 
-// ---------- weekdays (future planning) ----------
+// ---------- weekdays: the one «Дні тренувань» screen (count + specific days) ----------
 function weekdaysSection(s) {
   const cur = new Set(s.settings.weekdays || []);
   const days = s.settings.days;
-  const toggle = n => {
-    const before = [...cur].sort((a, b) => a - b);
-    cur.has(n) ? cur.delete(n) : cur.add(n);
-    const next = [...cur].sort((a, b) => a - b);
-    s.settings.weekdays = next.length ? next : null; save();
-    changed('weekdays', before.join(',') || null, next.join(',') || null); refresh();
-  };
   const n = cur.size;
-  const off = n && days && n !== days;
+  const sp = splitById(s.settings.split);
+  const toggle = k => {
+    const before = [...cur].sort((a, b) => a - b);
+    const fromDays = s.settings.days;
+    cur.has(k) ? cur.delete(k) : cur.add(k);
+    const next = [...cur].sort((a, b) => a - b);
+    s.settings.weekdays = next.length ? next : null;
+    if (next.length) s.settings.days = next.length;   // the count follows the weekdays picked
+    save();
+    changed('weekdays', before.join(',') || null, next.join(',') || null);
+    if (s.settings.days !== fromDays) changed('days', fromDays, s.settings.days);
+    refresh();
+  };
+  const step = d => {
+    const v = Math.min(7, Math.max(1, (days || 3) + d));
+    if (v === days) return;
+    s.settings.days = v; save(); changed('days', days, v); refresh();
+  };
+  const stepBtn = (d, ico, label) => h('button', { type: 'button', class: 'b-dn-btn', 'aria-label': label, disabled: !!n || (d < 0 ? (days || 3) <= 1 : (days || 3) >= 7), onclick: () => step(d) }, icon(ico, 18, { stroke: 2.4 }));
   return screen('weekdays', [
+    h('div', { class: 'b-card b-row b-stepper' },
+      h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Днів на тиждень'),
+        h('span', { class: 'b-row-sub' }, n ? 'За обраними днями' : 'Або обери дні нижче')),
+      stepBtn(-1, 'minus', 'Менше днів'),
+      h('span', { class: 'b-dn-v num', 'aria-live': 'polite' }, String(days || '—')),
+      stepBtn(1, 'plus', 'Більше днів')),
     h('div', { class: 'b-wd', role: 'group', 'aria-label': 'Дні тренувань' }, DAYS_SHORT.map((d, k) =>
       h('button', { type: 'button', class: 'b-wd-btn' + (cur.has(k + 1) ? ' on' : ''), 'aria-pressed': String(cur.has(k + 1)), onclick: () => toggle(k + 1) }, d))),
     h('p', { class: 'b-help' }, !n
-      ? 'Поки не обрано: застосунок працює як раніше, без прив’язки до днів. Обери дні, щоб бачити розклад і додати нагадування.'
-      : off
-        ? `Обрано ${n} ${plural(n, ['день', 'дні', 'днів'])}, а в налаштуваннях ${days}. Це нормально: розклад піде по обраних днях.`
-        : `${n} ${plural(n, ['день', 'дні', 'днів'])} на тиждень, як у налаштуваннях.`),
+      ? 'Дні тижня не обрано: застосунок працює без прив’язки до днів. Обери дні, щоб бачити розклад і додати нагадування.'
+      : `${n} ${plural(n, ['день', 'дні', 'днів'])} на тиждень. Кількість дописується сама з обраних днів.`),
+    sp && !splitFits(sp, days) && h('div', { class: 'b-card b-pad' },
+      h('p', { class: 'b-row-title' }, splitLabel(sp)),
+      h('p', { class: 'b-help' }, `У спліті ${sp.days.length} ${plural(sp.days.length, ['день', 'дні', 'днів'])} у циклі, а ти тренуєшся ${days}. Дні просто йтимуть по колу.`),
+      button('Підібрати спліт', { variant: 'secondary', size: 'sm', onClick: () => go('#/settings/split') })),
     button('Календар і нагадування', { variant: 'secondary', icon: 'calendar', onClick: () => go('#/calendar') }),
-  ], { sub: 'У які дні тижня плануєш тренуватися' });
+  ], { sub: 'Скільки разів на тиждень і в які дні' });
 }
 
 // ---------- split ----------

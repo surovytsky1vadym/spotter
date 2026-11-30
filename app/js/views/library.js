@@ -98,6 +98,7 @@ function row(e, { avail, pref }) {
 }
 
 const libState = { q: '', muscle: null, equip: null, mine: true };   // «Доступні» on by default: unavailable rows are the exception
+const libOpen = new Map();   // muscle -> explicit open/closed, kept for the session
 const EQUIP_LABEL_F = id => EQUIP_FILTERS.find(f => f.id === id)?.label;
 
 function filterChip(label, on, onclick, { caret = false, clearable = false } = {}) {
@@ -132,6 +133,18 @@ function equipSheet(onPick) {
   close = openSheet(content, { label: 'Обладнання' });
 }
 
+function groupSection(m, l, active, mk) {
+  const isOpen = () => libOpen.has(m) ? libOpen.get(m) : active;
+  const body = h('div', { class: 'b-card b-list', id: `lg-${m}` }, l.map(mk));
+  const head = h('button', { type: 'button', class: 'b-lgroup-h', 'aria-expanded': String(isOpen()), 'aria-controls': `lg-${m}` },
+    h('i', { class: `b-dot c-${MUSCLE_FAMILY[m] || 'full'}` }), MUSCLE[m], h('span', { class: 'b-lgroup-n' }, String(l.length)), icon('chevronDown', 16, { stroke: 2.2 }));
+  const sync = () => { const o = isOpen(); head.setAttribute('aria-expanded', String(o)); body.hidden = !o; section.classList.toggle('open', o); };
+  const section = h('section', { class: 'b-lgroup' }, h('h2', { class: 'b-lgroup-hw' }, head), body);
+  head.addEventListener('click', () => { libOpen.set(m, !isOpen()); sync(); });
+  sync();
+  return section;
+}
+
 export function libraryView() {
   const s = load();
   track('library_opened', {});
@@ -164,13 +177,12 @@ export function libraryView() {
     }
     const prefs = new Set(Object.values(s.prefs || {}));
     const mk = e => row(e, { avail: avail.has(e.id), pref: prefs.has(e.id) });
-    // Grouped by muscle with sticky headers (Apple Music style) unless a single muscle is chosen.
+    // Collapsible sections per muscle: collapsed by default, expanded while a search/filter is active; a single chosen muscle stays a flat list.
+    const active = !!(libState.q.trim() || libState.equip);
     const groups = MUSCLES.map(m => [m, list.filter(e => e.muscle === m)]).filter(([, l]) => l.length);
     listBox.replaceChildren(...(libState.muscle
       ? [h('div', { class: 'b-card b-list' }, list.map(mk))]
-      : groups.map(([m, l]) => h('section', { class: 'b-lgroup' },
-        h('h2', { class: 'b-lgroup-h' }, h('i', { class: `b-dot c-${MUSCLE_FAMILY[m] || 'full'}` }), MUSCLE[m], h('span', { class: 'b-lgroup-n' }, String(l.length))),
-        h('div', { class: 'b-card b-list' }, l.map(mk))))));
+      : groups.map(([m, l]) => groupSection(m, l, active, mk))));
   };
   const input = h('input', { class: 'b-search-input', type: 'search', inputmode: 'search', enterkeyhint: 'search', placeholder: `Пошук серед ${EXERCISES.length} вправ`, 'aria-label': 'Пошук вправ',
     autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', value: libState.q, oninput: e => { libState.q = e.target.value; update(); } });
