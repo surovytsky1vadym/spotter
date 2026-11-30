@@ -168,7 +168,7 @@ function videoBlock(e) {
 function player(e) {
   if (!navigator.onLine) { toast('Відео недоступне без інтернету', { tone: 'error' }); return; }
   track('video_opened', { ex: e.id });
-  const frame = h('iframe', { class: 'player-frame', src: `https://www.youtube-nocookie.com/embed/${e.video}?autoplay=1&playsinline=1&rel=0&modestbranding=1`,
+  const frame = h('iframe', { class: 'player-frame', src: `https://www.youtube-nocookie.com/embed/${e.video}?autoplay=1&playsinline=1&controls=0&rel=0&modestbranding=1&fs=0&iv_load_policy=3`,
     title: exName(e), allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' });
   let close;
   close = sheet(h('div', { class: 'sheet-body player' },
@@ -272,7 +272,7 @@ export function exerciseView(i) {
     const err = h('p', { class: 'field-error set-error', id: `err-${j}`, role: 'alert' }, invalid ? WEIGHT_ERR : '');
     const setErr = on => { wIn?.classList.toggle('invalid', on); wIn?.setAttribute('aria-invalid', String(on)); err.textContent = on ? WEIGHT_ERR : ''; };
     const wIn = e.bw ? null : h('input', { class: 'set-input num' + (invalid ? ' invalid' : ''), id: `w-${j}`, name: `weight-${j}`, inputmode: 'decimal', autocomplete: 'off',
-      enterkeyhint: 'done', value: l.w, placeholder: j > 0 && x.log[j - 1].w ? x.log[j - 1].w : sug ? String(sug.kg).replace('.', ',') : '0', 'aria-label': `Вага, підхід ${j + 1}, кг`, 'aria-invalid': invalid ? 'true' : null, 'aria-describedby': `err-${j}`,
+      enterkeyhint: 'done', value: l.w, placeholder: j > 0 && x.log[j - 1].w ? x.log[j - 1].w : sug ? String(sug.kg).replace('.', ',') : '—', 'aria-label': `Вага, підхід ${j + 1}, кг`, 'aria-invalid': invalid ? 'true' : null, 'aria-describedby': `err-${j}`,
       oninput: ev => { setW(j, ev.target.value); setErr(false); } });
     inputs[j] = wIn;
     const rIn = h('input', { class: 'set-input num', id: `r-${j}`, name: `reps-${j}`, inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', value: l.r,
@@ -380,7 +380,6 @@ export function exerciseView(i) {
       sheetHead('Пауза', { sub: 'Тренування збережеться, поки ти не завершиш або не скасуєш його.' }),
       h('div', { class: 'sheet-actions' },
         button('Продовжити', { size: 'lg', onClick: () => close() }),
-        button('Згорнути', { variant: 'secondary', size: 'lg', icon: 'chevronDown', onClick: () => { close(); go('#/home', { dir: 'down' }); } }),
         button('Завершити й зберегти', { variant: 'secondary', size: 'lg', onClick: () => { close(); saveFlow(); } }),
         button('Скасувати тренування', { variant: 'quiet', size: 'lg', cls: 'btn-danger-text', onClick: () => { close(); cancelFlow(); } }))), { label: 'Пауза' });
   }
@@ -410,11 +409,9 @@ export function exerciseView(i) {
           h('div', { class: 'set-cols', 'aria-hidden': 'true' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : 'Повт'), h('span', {}, '')),
           h('div', { class: 'sets' }, warmHost, rows),
           fb,
-          barWrap,
           painBtn),
       !x.skipped && noteIn,
       h('div', { class: 'ex-chips' },
-        h('button', { type: 'button', class: 'act-chip', onclick: () => document.getElementById('tech-sec')?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }) }, icon('play', 14), 'Техніка'),
         !x.skipped && h('button', { type: 'button', class: 'act-chip', 'aria-label': 'Швидка заміна', onclick: doQuickSwap }, icon('swap', 14), 'Замінити'),
         h('button', { type: 'button', class: 'act-chip', 'aria-label': x.skipped ? 'Повернути вправу' : 'Пропустити вправу', onclick: skip }, x.skipped ? 'Повернути' : 'Пропустити')),
       h('section', { class: 'cues-wrap', id: 'tech-sec', 'aria-labelledby': 'cues-title' },

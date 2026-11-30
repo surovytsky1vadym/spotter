@@ -20,10 +20,10 @@ function row(d) {
   return h('li', { class: cls, 'aria-current': d.today ? 'date' : null },
     h('span', { class: 'cal-date' }, h('span', { class: 'cal-wd' }, WD[d.weekday - 1]), h('span', { class: 'cal-n num' }, String(d.date.getDate()))),
     dt ? h('span', { class: 'cal-bar', 'aria-hidden': 'true' }) : null,
-    h('span', { class: 'cal-name' }, dt ? dt.short : 'Відпочинок'),
+    h('span', { class: 'cal-name' }, dt ? dt.name : 'Відпочинок'),
     d.done ? h('span', { class: 'cal-state ok' }, icon('check', 14, { stroke: 2.6 }), 'Зроблено')
       : d.today ? h('span', { class: 'cal-state' }, 'Сьогодні') : null,
-    dt && !d.done ? h('button', { type: 'button', class: 'cal-edit', 'aria-label': `Редагувати план: ${dt.short}`, onclick: () => go(planEditHref(d.dayType), { dir: 'push' }) }, icon('edit', 18)) : null);
+    dt && !d.done ? h('button', { type: 'button', class: 'cal-edit', 'aria-label': `Редагувати план: ${dt.name}`, onclick: () => go(planEditHref(d.dayType), { dir: 'push' }) }, icon('edit', 18)) : null);
 }
 
 export function calendarView() {

@@ -1,7 +1,7 @@
 // Home: date + avatar, next-workout hero, today's plan, this-week rings, recovery map, recent activity.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { cover, button, chip, section, ringsFallback, muscleTile, avatar, emptyState, tabHeader } from '../ui/components.js';
+import { cover, button, chip, section, ringsFallback, muscleDot, avatar, emptyState, tabHeader } from '../ui/components.js';
 import { go } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
@@ -61,17 +61,16 @@ function doneCard(s, rec) {
   const fam = dayColor(rec.dayType);
   const vol = progress?.volume ? progress.volume(rec) : 0;
   const prs = progress?.newPRs ? progress.newPRs(s, rec).length : 0;
-  const meta = [`${rec.durationMin} хв`, fmtVolume(vol), `${prs} ${plural(prs, ['рекорд', 'рекорди', 'рекордів'])}`].join(' · ');
+  const meta = [`${rec.durationMin} хв`, fmtVolume(vol), prs > 0 && `${prs} ${plural(prs, ['рекорд', 'рекорди', 'рекордів'])}`].filter(Boolean).join(' · ');
   const nx = nextDayType();
   return h('div', { class: 'done-wrap' },
     h('article', { class: `hero hero-done c-${fam}`, 'aria-labelledby': 'hero-title' },
       cover({ key: `day:${rec.dayType}`, family: fam, scrim: 'bottom' }),
-      h('div', { class: 'hero-top' }, h('span', { class: 'chip chip-glass' }, 'Сьогодні зроблено'), h('span', { class: 'done-badge', 'aria-label': 'Виконано' }, icon('check', 22, { stroke: 3 }))),
       h('div', { class: 'hero-body' },
-        h('p', { class: 'kicker kicker-light' }, 'Готово'),
-        h('h1', { class: 'display hero-title', id: 'hero-title' }, `${dayTitle(rec.dayType, rec.variant)} `, h('span', { class: 'title-check' }, icon('check', 36, { stroke: 3 }))),
+        h('p', { class: 'kicker kicker-light' }, 'Зроблено'),
+        h('h1', { class: 'display hero-title', id: 'hero-title' }, dayTitle(rec.dayType, rec.variant)),
         h('p', { class: 'hero-done-meta num' }, meta),
-        h('a', { class: 'btn btn-white btn-lg done-cta', href: `#/history/${rec.wid}`, onclick: e => { e.preventDefault(); go(`#/history/${rec.wid}`, { dir: 'push' }); } },
+        h('a', { class: 'btn btn-glass btn-lg done-cta', href: `#/history/${rec.wid}`, onclick: e => { e.preventDefault(); go(`#/history/${rec.wid}`, { dir: 'push' }); } },
           h('span', { class: 'btn-label' }, 'Переглянути')))),
     nx && h('button', { type: 'button', class: 'next-row card hero-cta', onclick: startTraining }, h('span', { class: 'next-ic' }, icon('calendar', 18)),
       h('span', { class: 'min0 grow' }, `Далі: ${dayTitle(nx, variantLetter())}, завтра`), icon('chevron', 18)));
@@ -88,7 +87,7 @@ function weekRecap(s) {
   const vol = {};
   recs.forEach(r => r.exercises.forEach(x => { if (!x.skipped) vol[x.muscle] = (vol[x.muscle] || 0) + x.sets.reduce((b, st) => b + (Number(st.w) || 0) * (Number(st.r) || 0), 0); }));
   const top = Object.entries(vol).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const text = `Тиждень: ${ws.workouts}/${ws.workoutsTarget}, ${ws.sets} ${plural(ws.sets, ['підхід', 'підходи', 'підходів'])}, ${prs} ${plural(prs, ['рекорд', 'рекорди', 'рекордів'])}${top ? `, ${MUSCLE[top]} найсильніше` : ''}`;
+  const text = `Тиждень: ${ws.workouts}/${ws.workoutsTarget}, ${ws.sets} ${plural(ws.sets, ['підхід', 'підходи', 'підходів'])}${prs > 0 ? `, ${prs} ${plural(prs, ['рекорд', 'рекорди', 'рекордів'])}` : ''}${top ? `, ${MUSCLE[top]} найсильніше` : ''}`;
   return h('div', { class: 'card week-recap' }, h('span', { class: 'next-ic' }, icon('trophy', 18)), h('p', { class: 'min0 grow' }, text));
 }
 
@@ -98,7 +97,7 @@ function planList(s, done = false) {
     const e = exById(x.id); const mem = s.lastWeights[x.id];
     return h('li', { class: 'plan-row' },
       h('span', { class: 'plan-idx num', 'aria-hidden': 'true' }, String(i + 1)),
-      muscleTile(e, 44, { cls: 'plan-thumb' }),
+      muscleDot(e),
       h('span', { class: 'min0 grow' }, h('span', { class: 'ex-preview-name' }, exName(e)), h('span', { class: 'plan-muscle' }, MUSCLE[x.muscle])),
       h('span', { class: 'ex-preview-meta num' + (mem && !e.bw ? ' has-mem' : '') }, mem && !e.bw ? `${fmtKg(mem.w)} кг` : `${x.sets}×${x.reps}`));
   });
@@ -127,7 +126,7 @@ function weekCard(s) {
     h('div', { class: 'wk-rings' }, ring),
     h('div', { class: 'wk-side' },
       h('ul', { class: 'wk-legend' }, legend)),
-    h('p', { class: 'wk-streak' }, icon('flame', 16), streakN ? `Серія: ${pl(streakN, ['тиждень', 'тижні', 'тижнів'])}` : 'Серія: 0 тижнів')),
+    streakN > 0 && h('p', { class: 'wk-streak' }, icon('flame', 16), `Серія: ${pl(streakN, ['тиждень', 'тижні', 'тижнів'])}`)),
   { action: h('a', { class: 'sect-link', href: '#/calendar', onclick: e => { e.preventDefault(); go('#/calendar'); } }, 'Календар') });
 }
 
@@ -141,9 +140,8 @@ function recoveryCard(s) {
     h('div', { class: 'rec-map' }, map),
     h('div', { class: 'rec-side' },
       h('p', { class: 'kicker' }, anyLoad ? 'Можна тренувати' : 'Усе свіже'),
-      h('p', { class: 'rec-ready' }, anyLoad ? ready.map(m => MUSCLE[m]).join(', ') || 'Дай м’язам день' : 'Усі м’язи відпочили.'),
-      bodymap.heatLegend ? bodymap.heatLegend() : null)),
-  { action: h('a', { class: 'sect-link', href: '#/progress', onclick: e => { e.preventDefault(); go('#/progress', { dir: 'fade' }); } }, 'Прогрес') });
+      h('p', { class: 'rec-ready' }, anyLoad ? ready.map(m => MUSCLE[m]).join(', ') || 'Дай м’язам день' : 'Усі м’язи відпочили.'))),
+  { action: h('a', { class: 'sect-link', href: '#/progress', onclick: e => { e.preventDefault(); go('#/progress', { dir: 'fade' }); } }, 'Усе') });
 }
 
 function restBanner(s) {

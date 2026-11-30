@@ -1,6 +1,6 @@
 // Onboarding: photo carousel + consent, install guide, restore.
 import { h } from '../ui/dom.js';
-import { icon } from '../ui/icons.js';
+import { icon, brandMark } from '../ui/icons.js';
 import { cover, sheet, sheetHead, toast, button, navHeader, fieldError } from '../ui/components.js';
 import { go } from '../core/router.js';
 import { track, restore } from '../core/events.js';
@@ -11,6 +11,7 @@ import { CONFIG } from '../core/config.js';
 import { PRIVACY } from '../data/labels.js';
 import { DAY_TYPES } from '../data/splits.js';
 import { sanitize } from '../core/session.js';
+import { installSteps } from './settings.js';
 
 const SLIDES = [
   { kicker: 'Пам’ять', title: ['План, який', 'пам’ятає тебе'], text: 'Ваги з минулого тренування вже в плані. Продовжуй з того самого місця.' },
@@ -69,7 +70,7 @@ export function welcomeView() {
     stage,
     h('div', { class: 'onb-top' },
       h('div', { class: 'onb-bars', 'aria-hidden': 'true' }, bars),
-      h('p', { class: 'wordmark', translate: 'no' }, 'Spotter')),
+      h('p', { class: 'wordmark', translate: 'no' }, brandMark(26), 'Spotter')),
     h('div', { class: 'onb-bottom' },
       h('div', { class: 'onb-copies', 'aria-live': 'polite' }, texts),
       h('div', { class: 'onb-actions' },
@@ -85,19 +86,13 @@ export function welcomeView() {
 }
 
 export function installView() {
-  const step = (n, ic, title, text) => h('li', { class: 'install-step' },
-    h('span', { class: 'install-num' }, icon(ic, 22)),
-    h('div', { class: 'min0' }, h('p', { class: 'install-title' }, h('span', { class: 'install-n num' }, `${n}`), title), text && h('p', { class: 'install-text' }, text)));
   return {
     title: 'Встановлення', chrome: 'back', className: 'view-install',
     node: h('div', {},
-      navHeader({ title: 'На головний екран', back: '#/welcome', kicker: 'Крок 0' }),
+      navHeader({ title: 'На головний екран', back: '#/welcome', }),
       h('div', { class: 'page' },
         h('p', { class: 'lead' }, 'Spotter працює як застосунок з головного екрана: дані не зітруться, а тренування відкривається в один дотик.'),
-        h('ol', { class: 'install-list' },
-          step(1, 'share', 'Натисни «Поділитися»', 'Квадрат зі стрілкою вгору внизу Safari.'),
-          step(2, 'plus', 'Обери «На початковий екран»', 'Прогорни список дій, якщо пункту не видно. В англійському iOS — «Add to Home Screen».'),
-          step(3, 'barbell', 'Відкрий Spotter з головного екрана', 'Проходь опитування вже там: Safari і застосунок зберігають дані окремо.')),
+        installSteps(),   // the same numbered-disc component as Settings > Встановлення (r1 #45)
         h('div', { class: 'callout' }, icon('info', 20), h('p', {}, 'Якщо пройдеш опитування тут, у Safari, після встановлення доведеться почати знову.')))),
     footer: button('Продовжити в браузері', { variant: 'secondary', size: 'lg', onClick: () => go('#/quiz/1', { dir: 'push' }) }),
   };

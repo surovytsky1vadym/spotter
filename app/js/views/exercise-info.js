@@ -20,7 +20,7 @@ export function videoPlayer(e) {
   track('video_opened', { ex: e.id });
   const frame = h('iframe', {
     class: 'b-player-frame', title: `Відео: ${e.nameEn || e.name}`,
-    src: `https://www.youtube-nocookie.com/embed/${e.video}?autoplay=1&playsinline=1&rel=0&modestbranding=1`,
+    src: `https://www.youtube-nocookie.com/embed/${e.video}?autoplay=1&playsinline=1&controls=0&rel=0&modestbranding=1&fs=0&iv_load_policy=3`,
     allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin',
   });
   let close;
@@ -153,9 +153,9 @@ export function exerciseInfoView(id) {
   };
 
   const timed = timedSec(e);
-  const node = h('div', { class: 'b-page b-exinfo' },
+  const node = h('div', { class: 'b-page b-exinfo' + (e.video ? '' : ' novideo') },   // no video: no empty box, the title block leads (r1 #37)
     heroBar(e.nameEn || e.name, '#/library'),
-    videoHero(e),
+    e.video && videoHero(e),
     h('header', { class: 'b-exinfo-head' },
       h('h1', { class: 'b-exinfo-title' }, e.nameEn || e.name),
       e.nameEn && h('p', { class: 'b-exinfo-ua', lang: 'uk' }, e.name),
@@ -169,8 +169,7 @@ export function exerciseInfoView(id) {
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Техніка'),
       lookCard(e),
       h('div', { class: 'b-card b-tech' },
-        h('ol', { class: 'b-cues' }, (e.cues || []).map(c => h('li', {}, h('span', { class: 'b-cue-ico' }, icon('check', 14)), h('span', {}, c)))),
-        h('div', { class: 'b-tech-map' }, bodyMap({ heat, view: backHeavy ? 'back' : 'front', size: 150, label: `Працюють: ${[muscleName, ...(e.secondary || []).map(m => MUSCLE[m] || m)].join(', ')}` }), heatLegend('Менше', 'Більше')))),
+        h('ol', { class: 'b-cues' }, (e.cues || []).map(c => h('li', {}, h('span', { class: 'b-cue-ico' }, icon('check', 14)), h('span', {}, c)))))),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Твій прогрес'), historyBlock(s, e)),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'У плані'),
       h('div', { class: 'b-card b-list' },

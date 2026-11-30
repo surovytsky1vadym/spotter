@@ -32,7 +32,7 @@ let quizError = null;
 // Where N training days fall in a week (rest days between when possible).
 export { WEEK_PATTERN };
 
-function shell(n, { title, sub, content, footer, err }) {
+function shell(n, { title, sub, content, footer, err, topAction }) {
   const segs = h('div', { class: 'q-progress', role: 'progressbar', 'aria-valuemin': 1, 'aria-valuemax': STEPS, 'aria-valuenow': n, 'aria-label': `Крок ${n} з ${STEPS}` },
     Array.from({ length: STEPS }, (_, k) => h('span', { class: 'q-seg' + (k < n - 1 ? ' done' : k === n - 1 ? ' now' : '') })));
   const back = () => go(n === 1 ? '#/welcome' : `#/quiz/${n - 1}`, { dir: 'pop', replace: true });
@@ -40,7 +40,7 @@ function shell(n, { title, sub, content, footer, err }) {
     h('header', { class: 'q-top' },
       h('button', { class: 'nav-back', type: 'button', 'aria-label': 'Назад', onclick: back }, icon('back', 24)),
       segs,
-      h('span', { class: 'q-count num', 'aria-hidden': 'true' }, `${n}/${STEPS}`)),
+      topAction || h('span', { 'aria-hidden': 'true' })),   // no numeric counter: the segments say it (r1 #89)
     h('div', { class: 'q-body' },
       h('h1', { class: 'q-title', id: `q${n}-label` }, title),
       sub && h('p', { class: 'q-sub' }, sub),
@@ -154,7 +154,7 @@ function daysStep(err) {
   });
   wrap.append(...cells);
   const strip = h('div', { class: 'week-strip q-week', 'aria-hidden': 'true' });
-  const week = d => strip.replaceChildren(...WEEKDAYS.map((w, k) => h('span', { class: 'ws-day' + (d && WEEK_PATTERN[d].includes(k) ? ' on' : '') }, h('span', { class: 'ws-dot' }), w)));
+  const week = d => { strip.hidden = !d; strip.replaceChildren(...(d ? WEEKDAYS.map((w, k) => h('span', { class: 'ws-day' + (d && WEEK_PATTERN[d].includes(k) ? ' on' : '') }, h('span', { class: 'ws-dot' }), w)) : [])); };
   week(quiz.days);
   return shell(5, { title: 'Скільки днів на тиждень?', sub: 'Реально, а не в ідеальний тиждень. Змінити можна будь-коли в профілі.', err,
     content: [wrap, strip], footer: nextBtn(5, () => quiz.days, 'Обери кількість днів') });
@@ -188,15 +188,19 @@ function injuriesStep(err) {
 }
 
 function nickStep() {
-  const btn = button(quiz.nick.trim() ? 'Далі' : 'Пропустити', { size: 'lg', cls: 'q-next', onClick: () => next(7) });
+  // «Продовжити» looks off until a name is typed; the nickname stays optional, so a tap still moves on. «Пропустити» sits in the top bar.
+  const btn = button('Продовжити', { size: 'lg', cls: 'q-next', onClick: () => next(7) });
+  const sync = () => btn.classList.toggle('is-off', !quiz.nick.trim());
+  sync();
   const input = h('input', { class: 'input input-hero', id: 'nick', name: 'nickname', autocomplete: 'nickname', maxlength: 24, spellcheck: 'false',
-    placeholder: 'Наприклад, Джеймс', value: quiz.nick, 'aria-labelledby': 'q7-label', oninput: e => {
-      quiz.nick = e.target.value; keep();
-      btn.querySelector('.btn-label').textContent = quiz.nick.trim() ? 'Далі' : 'Пропустити';
-      av.textContent = (quiz.nick.trim()[0] || 'S').toUpperCase();
+    placeholder: 'Наприклад, Остап', value: quiz.nick, 'aria-labelledby': 'q7-label', oninput: e => {
+      quiz.nick = e.target.value; keep(); sync();
+      av.replaceChildren(quiz.nick.trim() ? (quiz.nick.trim()[0] || '').toUpperCase() : icon('profile', 40, { stroke: 1.6 }));
     } });
   const av = avatar(quiz.nick, { size: 'lg', cls: 'q-avatar' });
-  return shell(7, { title: 'Як до тебе звертатися?', sub: 'Ім’я або нікнейм. Його бачить лише команда, разом з анонімним кодом.',
+  if (!quiz.nick.trim()) av.replaceChildren(icon('profile', 40, { stroke: 1.6 }));   // a person glyph until a name exists, not a stray "S"
+  const skip = h('button', { type: 'button', class: 'q-skip', onclick: () => next(7) }, 'Пропустити');
+  return shell(7, { title: 'Як до тебе звертатися?', sub: 'Ім’я або нікнейм. Його бачить лише команда, разом з анонімним кодом.', topAction: skip,
     content: [h('form', { class: 'nick-form', onsubmit: e => { e.preventDefault(); next(7); } }, av, input), genderPick({ value: quiz.gender, onPick: id => { quiz.gender = id; keep(); } })], footer: btn });
 }
 
@@ -319,9 +323,9 @@ export function revealView() {
         h('h1', { class: 'display reveal-h1' }, splitLabel(sp)),
         echo && h('p', { class: 'reveal-echo' }, echo),
         h('p', { class: 'lead' }, `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень, по 4 підходи. Перед кожним спитаємо про сон і енергію.`)),
-      h('p', { class: 'health-note' }, icon('info', 18), h('span', {}, 'Spotter не замінює лікаря. Якщо маєш травми чи хронічні захворювання, порадься з фахівцем.')),
       removed.length > 0 && h('ul', { class: 'reveal-adapt' }, removed.map(n => h('li', {}, n))),
-      rail),
+      rail,
+      h('p', { class: 'health-note' }, 'Spotter не замінює лікаря. Якщо маєш травми чи хронічні захворювання, порадься з фахівцем.')),   // footnote under the plan, not a card above it (r1 #24)
     footer: button('До першого тренування', { size: 'lg', onClick: () => go('#/home', { dir: 'fade', replace: true }) }),
     onMount: () => stagger(cards, { delay: 120, step: 90, y: 24, dur: 600 }),
   };

@@ -312,7 +312,7 @@ function themeSection(s) {
 }
 
 // ---------- invite ----------
-export const refLink = s => `${location.origin}${location.pathname}?ref=${s.uid}`;
+export const refLink = s => `${CONFIG.publicOrigin || location.origin}${CONFIG.publicOrigin ? '/' : location.pathname}?ref=${s.uid}`;
 export async function invite(s = load()) {
   const link = refLink(s);
   const text = 'Тренуюся зі Spotter: він пам’ятає мої ваги. Спробуй:';
@@ -331,7 +331,7 @@ function inviteSection(s) {
       h('div', { class: 'b-invite-art', 'aria-hidden': 'true' }, h('span', { class: 'av a1' }, (s.nick || 'S').slice(0, 1).toUpperCase()), h('span', { class: 'av a2' }, '+'), h('span', { class: 'av a3' }, icon('profile', 22))),
       h('p', { class: 'b-invite-title' }, 'Тренуйся разом із друзями'),
       h('p', { class: 'b-invite-text' }, 'Кожен отримає власний план під свою мету й обладнання. За посиланням ми бачимо, скільки людей прийшло від тебе.'),
-      h('div', { class: 'b-linkbox' }, h('span', { class: 'b-linkbox-t', translate: 'no' }, link.replace(/^https?:\/\//, '')),
+      h('div', { class: 'b-linkbox' }, h('span', { class: 'b-linkbox-t', translate: 'no' }, s.uid),   // only the code: a localhost URL was shown here (r1 #61)
         h('button', { type: 'button', class: 'b-linkbox-btn', onclick: () => { copy(link); track('invite_shared', { method: 'copy' }); } }, 'Копіювати'))),
   ], { footer: button('Поділитися посиланням', { size: 'lg', icon: 'share', onClick: () => invite(s), cls: 'b-full' }) });
 }

@@ -76,16 +76,16 @@ export function planEditView(dayType, fromWorkout = false) {
           timed ? h('div', { class: 'pe-step' }, h('span', { class: 'pe-step-l' }, 'Тримати'), h('span', { class: 'pe-step-v num' }, `${timed} с`))
             : stepper('Повтори', x.reps, EDIT_REPS, v => setField(x, 'reps', v))));
     }) : [h('div', { class: 'card pe-empty' }, h('p', { class: 'b-help' }, 'У цьому дні немає вправ. Додай свою або скинь зміни.'))]));
-    foot.replaceChildren(
+    foot.replaceChildren(...[
       button('Додати вправу', { icon: 'plus', variant: 'secondary', cls: 'b-full', onClick: add }),
-      hasEdits(s.planEdits[dayType]) ? button('Скинути зміни', { variant: 'quiet', cls: 'b-full', onClick: reset }) : null);
+      hasEdits(s.planEdits[dayType]) && button('Скинути зміни', { variant: 'quiet', cls: 'b-full', onClick: reset })].filter(Boolean));
   }
   function add() {
     const have = new Set(buildDayEdited(dayType, ctx, goal, variant, s.planEdits).map(x => x.id));
     exercisePicker({ ctx, exclude: have, title: 'Додати вправу', onPick: addEx });
   }
   async function reset() {
-    const ok = await confirmSheet({ title: 'Скинути зміни?', text: `План дня «${dt.short}» стане таким, як складено автоматично.`, ok: 'Скинути', danger: true });
+    const ok = await confirmSheet({ title: 'Скинути зміни?', text: `План дня «${dt.name}» стане таким, як складено автоматично.`, ok: 'Скинути', danger: true });
     if (!ok) return;
     delete s.planEdits[dayType]; save();
     if (live) rebuildActive();
@@ -95,7 +95,7 @@ export function planEditView(dayType, fromWorkout = false) {
   paint();
 
   const node = h('div', { class: `b-page b-planedit c-${dt.color}` },
-    navHeader({ title: 'Редагувати план', sub: `${dt.short}. Зміни діють на всі наступні тренування цього дня.`, back }),
+    navHeader({ title: 'Редагувати план', sub: `${dt.name}. Зміни діють на всі наступні тренування цього дня.`, back }),
     list,
     foot);
   return { title: 'Редагувати план', node, chrome: 'back', back, className: 'b-view', onMount: el => wireHeader(el) };

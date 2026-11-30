@@ -113,9 +113,9 @@ export function slotFor(id, muscle, sets, reps) {
   const s = S();
   const e = exById(id);
   const mem = s.lastWeights[id];
-  const w = mem ? String(mem.w) : e.bw ? '0' : '';
-  return { id, muscle, sets, reps, note: '', history: [], swappedFrom: null, prefill: mem ? mem.w : null, pain: false, skipped: false,
-    log: Array.from({ length: sets }, () => ({ w, r: String(mem?.r || reps), done: false })) };
+  const w = mem ? String(mem.w).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)
+  return { id, muscle, sets, reps, note: '', history: [], swappedFrom: null, prefill: mem ? mem.w : null, prefillReps: mem?.r || null, pain: false, skipped: false,
+    log: Array.from({ length: sets }, () => ({ w, r: String(reps), done: false })) };
 }
 
 // ci: { sleep, energy, pains:[id], where }

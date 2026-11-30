@@ -199,7 +199,7 @@ export function historyDetailView(wid) {
         h('h2', { class: 'b-h2' }, 'Нотатка'),
         rec.note
           ? h('button', { type: 'button', class: 'b-card b-notecard', onclick: () => editSheet(rec.wid, 'note') }, h('p', {}, rec.note), icon('chevron', 16))
-          : h('button', { type: 'button', class: 'b-card b-notecard empty', onclick: () => editSheet(rec.wid, 'note') }, icon('note', 18), h('span', {}, 'Додати нотатку до тренування'))),
+          : h('button', { type: 'button', class: 'b-card b-notecard empty', onclick: () => editSheet(rec.wid, 'note') }, icon('plus', 18), h('span', {}, 'Додати нотатку'))),
       checkin,
       rec.fit && h('section', { class: 'b-sec' },
         h('h2', { class: 'b-h2' }, 'Як підійшло'),
@@ -252,8 +252,12 @@ export function editSheet(wid, focus) {
       err.textContent = v.field === 'weight' ? 'Вага має бути числом від 0 до 300 кг' : 'Повторення: ціле число від 0 до 100';
       track('validation_error', { field: v.field });
       const rowEl = body.querySelector(`[data-at="${v.at[0]}-${v.at[1]}"]`);
-      rowEl?.classList.add('bad');
-      rowEl?.querySelectorAll('input')[v.field === 'weight' ? 0 : 1]?.focus();
+      body.querySelectorAll('.b-edit-in.invalid').forEach(i => { i.classList.remove('invalid'); i.removeAttribute('aria-invalid'); });
+      const bad = rowEl?.querySelectorAll('input')[v.field === 'weight' ? 0 : 1];   // only the offending field is marked (r1 #13)
+      bad?.classList.add('invalid'); bad?.setAttribute('aria-invalid', 'true');
+      rowEl?.after(err);                                                          // message sits under its row, not 340px away (r1 #14)
+      bad?.focus();
+      err.scrollIntoView({ block: 'nearest' });
       return;
     }
     const out = updateRecord(s, wid, draft);

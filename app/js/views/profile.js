@@ -32,12 +32,19 @@ const group = (title, rows) => h('section', { class: 'b-sec tight' }, title && h
 function achievementsSection(s) {
   const list = achievements(s);
   const got = list.filter(a => a.date).length;
+  // Three most recent medals + «Усі N»; locked medals only appear when expanded (dimmed, no "Попереду" label).
+  const recent = list.filter(a => a.date).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const first = (recent.length ? recent : list).slice(0, 3);
+  const item = a => h('li', { class: 'b-ach-item' + (a.date ? '' : ' off'), title: a.date ? '' : a.hint },
+    plateBadge(a, { size: 64 }),
+    h('span', { class: 'b-ach-title' }, a.title),
+    a.date && h('span', { class: 'b-ach-date' }, fmtDate(a.date, { day: 'numeric', month: 'short' })));
+  const ul = h('ul', { class: 'b-card b-ach' });
+  const more = h('li', { class: 'b-ach-item' }, h('button', { type: 'button', class: 'b-ach-all', onclick: () => { ul.replaceChildren(...list.map(item)); } }, h('span', { class: 'b-ach-n num' }, String(list.length)), h('span', { class: 'b-ach-title' }, 'Усі')));
+  ul.replaceChildren(...first.map(item), list.length > first.length && more);
   return h('section', { class: 'b-sec tight' },
     h('div', { class: 'b-sec-head' }, h('h2', { class: 'b-h2 sm' }, 'Досягнення'), h('span', { class: 'b-sec-hint' }, `${got} з ${list.length}`)),
-    h('ul', { class: 'b-card b-ach' }, list.map(a => h('li', { class: 'b-ach-item' + (a.date ? '' : ' off'), title: a.date ? '' : a.hint },
-      plateBadge(a, { size: 64 }),
-      h('span', { class: 'b-ach-title' }, a.title),
-      h('span', { class: 'b-ach-date' }, a.date ? fmtDate(a.date, { day: 'numeric', month: 'short' }) : 'Попереду')))));
+    ul);
 }
 
 export function profileView() {
@@ -62,16 +69,15 @@ export function profileView() {
       avatar(nick, { size: 'lg' }),
       h('div', { class: 'b-pcard-id' },
         h('p', { class: 'b-pcard-name' + (nick ? '' : ' muted') }, nick || 'Без імені'),
-        h('p', { class: 'b-pcard-sub' }, `З нами з ${since.getDate()} ${MONTHS_G[since.getMonth()]}`),
         goal && h('p', { class: 'b-pcard-goal' }, goal.label))),
     h('div', { class: 'b-pstats' },
       stat(t.workouts, plural(t.workouts, ['тренування', 'тренування', 'тренувань'])),
       stat(tonnes, 'тонн', v => fmtKg(tonnes >= 100 ? Math.round(v) : Math.round(v * 10) / 10)),
       stat(t.minutes / 60, 'годин', v => fmtKg(Math.round(v * 10) / 10)),
-      h('div', { class: 'b-pstat streak' }, h('span', { class: 'b-pstat-v' }, icon('flame', 18), h('span', { class: 'num' }, String(st.weeks))),
-        h('span', { class: 'b-pstat-l' }, `${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль`))));
+      h('div', { class: 'b-pstat streak' }, h('span', { class: 'b-pstat-v' }, h('span', { class: 'num' }, String(st.weeks))),
+        h('span', { class: 'b-pstat-l' }, icon('flame', 14), `${plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])} поспіль`))));
 
-  const lt = largeTitle('Профіль', { kicker: s.uid });
+  const lt = largeTitle('Профіль', { kicker: `З нами з ${since.getDate()} ${MONTHS_G[since.getMonth()]}` });   // not the recovery code: that lives under «Дані й приватність» (r1 #48)
   const node = h('div', { class: 'b-page b-profile' },
     lt.node,
     head,

@@ -10,7 +10,7 @@ import { EXERCISES, candidates, needsOf, exById } from '../domain/plan.js';
 import { largeTitle } from './history.js';
 import { musclePickerMap } from '../ui/bodymap.js';
 
-import { sheet, sheetHead, button, muscleTile } from '../ui/components.js';
+import { sheet, sheetHead, button, muscleDot } from '../ui/components.js';
 
 export const EQUIP_FILTERS = [
   { id: 'barbell', label: 'Штанга' }, { id: 'dumbbells', label: 'Гантелі' }, { id: 'machines', label: 'Тренажери' },
@@ -82,21 +82,20 @@ const norm = t => String(t || '').toLowerCase().replace(/[’'ʼ`]/g, '').replac
 export const matches = (e, q) => !q || [e.nameEn, e.name, MUSCLE[e.muscle], e.muscle, e.id.replace(/_/g, ' ')].some(x => norm(x).includes(q));
 
 // Rendered tile for an exercise (muscle map crop), used everywhere except the video card.
-export const exTile = (e, size = 48) => muscleTile(e, size);
+export const exTile = (e, size = 48) => muscleDot(e);   // dot, not a torso thumbnail (r1 #26); size kept for call sites
 export const exMeta = e => `${MUSCLE[e.muscle]} · ${equipLine(e)}`;
 
 function row(e, { avail, pref }) {
   return h('a', { class: 'b-lrow' + (avail ? '' : ' dim'), href: `#/exercise/${e.id}`, onclick: ev => { ev.preventDefault(); go(`#/exercise/${e.id}`); } },
-    exTile(e, 48),
+    exTile(e),
     h('span', { class: 'b-lrow-main' },
       h('span', { class: 'b-lrow-name' }, e.nameEn || e.name),
-      h('span', { class: 'b-lrow-sub' }, exMeta(e))),
+      h('span', { class: 'b-lrow-sub' }, !avail && h('span', { class: 'b-lock', title: 'Недоступна з твоїм обладнанням' }, icon('lock', 14)), exMeta(e))),
     pref && h('span', { class: 'b-lrow-badge' }, 'Головна'),
-    !avail && h('span', { class: 'b-lrow-badge muted' }, 'Не доступна'),
     icon('chevron', 16));
 }
 
-const libState = { q: '', muscle: null, equip: null, mine: false };
+const libState = { q: '', muscle: null, equip: null, mine: true };   // «Доступні» on by default: unavailable rows are the exception
 const EQUIP_LABEL_F = id => EQUIP_FILTERS.find(f => f.id === id)?.label;
 
 function filterChip(label, on, onclick, { caret = false, clearable = false } = {}) {
@@ -137,7 +136,7 @@ export function libraryView() {
   const listBox = h('div', { class: 'b-llist' });
   const filters = h('div', { class: 'b-chips b-filterrow', role: 'group', 'aria-label': 'Фільтри' });
   const renderChips = () => filters.replaceChildren(
-    filterChip(h('span', { class: 'chip-ico' }, libState.mine && icon('check', 14, { stroke: 2.6 }), 'Доступні'), libState.mine, () => { libState.mine = !libState.mine; update(); }),
+    filterChip('Доступні', libState.mine, () => { libState.mine = !libState.mine; update(); }),
     filterChip(libState.muscle ? MUSCLE[libState.muscle] : 'Мʼязи', !!libState.muscle,
       () => muscleSheet(m => { libState.muscle = m; update(); }), { caret: true }),
     filterChip(libState.equip ? EQUIP_LABEL_F(libState.equip) : 'Обладнання', !!libState.equip,
@@ -153,10 +152,11 @@ export function libraryView() {
     renderChips();
     const list = filtered();
     if (!list.length) {
+      const qs = libState.q.trim();
       listBox.replaceChildren(h('div', { class: 'b-empty' },
-        h('p', { class: 'b-empty-title' }, 'Нічого не знайшли'),
-        h('p', { class: 'b-empty-text' }, 'Спробуй інший м’яз: торкнися його на фігурі.'),
-        musclePickerMap({ size: 180, onPick: m => { Object.assign(libState, { q: '', muscle: m, equip: null, mine: false }); input.value = ''; update(); } })));
+        h('p', { class: 'b-empty-title' }, qs ? `Нічого не знайшли за «${qs}»` : 'Нічого не знайшли'),
+        h('p', { class: 'b-empty-text' }, 'Спробуй іншу назву або зніми фільтри.'),
+        button('Скинути фільтри', { variant: 'secondary', size: 'sm', onClick: () => { Object.assign(libState, { q: '', muscle: null, equip: null, mine: false }); input.value = ''; update(); } })));
       return;
     }
     const prefs = new Set(Object.values(s.prefs || {}));
@@ -173,7 +173,7 @@ export function libraryView() {
     autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', value: libState.q, oninput: e => { libState.q = e.target.value; update(); } });
   const clear = h('button', { type: 'button', class: 'b-search-clear', 'aria-label': 'Очистити пошук', onclick: () => { input.value = ''; libState.q = ''; update(); input.focus(); } }, icon('close', 16));
   update();
-  const t = largeTitle('Вправи', { kicker: 'Техніка й твій прогрес' });
+  const t = largeTitle('Вправи', { kicker: `${EXERCISES.filter(e => avail.has(e.id)).length} з ${EXERCISES.length} доступні тобі` });
   const node = h('div', { class: 'b-page b-library' },
     t.node,
     h('div', { class: 'b-lsticky' }, h('div', { class: 'b-search' }, icon('search', 18), input, clear), filters),
@@ -197,13 +197,14 @@ export function exercisePicker({ muscle, exclude = [], ctx, current, onPick, tit
   const allToggle = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: () => { all = !all; allToggle.classList.toggle('on', all); allToggle.setAttribute('aria-pressed', String(all)); render(); } },
     'Усі м’язи');
   let close;
+  const addMode = /Додати/.test(title || '');   // add context: neutral +; swap context: a quiet «Обрати»
   const row = (e, avail) => h('button', { type: 'button', class: 'b-pick' + (e.id === current ? ' current' : ''), disabled: !avail || e.id === current,
     onclick: () => { close(); onPick?.(e); } },
-    exTile(e, 48),
+    exTile(e),
     h('span', { class: 'b-pick-main' },
       h('span', { class: 'b-pick-name' }, e.nameEn || e.name),
       h('span', { class: 'b-pick-sub' }, exMeta(e))),
-    e.id === current ? h('span', { class: 'b-pick-cur' }, 'Зараз') : avail ? icon('plus', 20) : h('span', { class: 'b-pick-cur' }, 'Недоступна'));
+    e.id === current ? h('span', { class: 'b-pick-cur' }, 'Зараз') : avail ? (addMode ? icon('plus', 20) : h('span', { class: 'b-pick-go' }, 'Обрати')) : h('span', { class: 'b-pick-cur' }, 'Недоступна'));
   const render = () => {
     const nq = norm(q);
     const muscles = all ? [muscle, ...MUSCLES.filter(m => m !== muscle)].filter(Boolean) : [muscle];
