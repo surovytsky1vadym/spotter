@@ -19,3 +19,4 @@
 | score | sets as notes on a stave, thin Geist numerals | 8.8 (r3) | 1 | dropped (thin timer + ridgeline kept) | shots/loop/samples-r3 |
 | atlas | engraved body, hatching = load | 8.6 (r3) | 1 | dropped (set-list hierarchy kept as fallback) | shots/loop/samples-r3 |
 - Proven (r3): plate-dot «S.» icon (9.2), XL barbell hero, per-side plate maths, countdown dial, unit-captioned steppers, shared set/rest header.
+| plates r3b | refined plates + glyph family | 8.9 (r3b) | 2 | plateaued → synthesis «Штанга» | shots/loop/samples-r3b |
