@@ -1,7 +1,7 @@
 # Checkpoint (2026-12-01 ~06:45): Opus phase → cheaper models
 
 Usage: owner /usage 12% (06:25) → 20% (06:30); an Opus builder burns ≈1.6%/min (statusline cost excludes subagents).
-Estimated now ≈ 40–50% of the one-session budget → switch to Sonnet (critic/builders) + Haiku (sweeps).
+Owner /usage 25% at 06:45 (Opus builder ≈ 30k tokens per 1%). Opus phase continues to 50%; this file is the interim checkpoint.
 
 ## Done so far (overnight + Opus phase)
 | Step | Model | Result |

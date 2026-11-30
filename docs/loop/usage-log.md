@@ -1,0 +1,3 @@
+- 2026-11-30 06:25 owner /usage 12% at session cost $50.34
+- 2026-11-30 06:30 owner /usage 20% at session cost $53.16 → 0.35 $/% ; checkpoint (50%) at ≈ $63.72, limit ≈ $81.33
+- 2026-11-30 06:33 owner /usage 25% after the r3b Opus builder (159k tokens, 13 min) → ≈ 30k Opus subagent tokens per 1%; checkpoint at 50%
