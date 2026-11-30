@@ -84,3 +84,14 @@ d. **Scale**: the winner (≥ 9.7) becomes the design tokens/components (DESIGN.
   switch builders/critics to cheaper models (Sonnet; Haiku for mechanical sweeps) for the remaining ~50%.
 - Usage % is not visible to the orchestrator: checkpoint when the owner says /usage ≈ 50%, or, failing that, after the
   plates r3b build + its rating (estimated ≈ 50%). At the session limit: commit, status to NEXT.md, stop.
+
+## Token efficiency (owner 2026-12-01: keep Opus, get the most out of the limit)
+- Opus only where taste matters: design builders, critics, synthesis. Everything mechanical goes to scripts/Sonnet/Haiku:
+  shot sweeps, lint, tests, commits, ledgers, galleries (plain scripts, no agent).
+- Critics see **contact sheets first**: tools/contact-sheet script makes one image per direction (all samples at 50%),
+  full-res shots only for screens they flag. ≈3–4× fewer image tokens.
+- Iterations shoot **gate screens dark only** (home, set, rest, stats); light + list + extras only for a likely winner.
+- **Reuse the same Opus builder** across iterations of one style via SendMessage (warm 1h cache, no re-reading the repo);
+  critics stay fresh (no anchoring) but get a tight file list.
+- Builders self-check with scripts (contrast/overflow/targets) and look only at shots the script flags.
+- No polishing of the old base design while a new style is being explored (it will be replaced); base gets P0s only.
