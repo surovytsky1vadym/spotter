@@ -43,7 +43,12 @@ d. **Scale**: the winner (≥ 9.7) becomes the design tokens/components (DESIGN.
    then the normal loop (shoot → critic → fix) continues on the whole app.
 
 ## Gorgeous, not just correct (owner 2026-12-01)
-- The goal is **gorgeous** design: screens people screenshot and share, App-Store-feature and Dribbble-top-shot level,
+- The goal is **correct AND gorgeous** (both, never one at the expense of the other).
+- **Audience: young — Gen Z and millennials (≈18–35).** Judge against what they actually use and love (e.g. Strava, Bevel,
+  Opal, Arc, BeReal, Spotify Wrapped, Nike Training Club, Duolingo moments): bold confident type, personality and humour
+  in copy, playful but premium motion, shareable moments (story-ready 9:16 cards), dark-first, no corporate/clinical or
+  "old gym" feel. Critic scores "would a 22-year-old screenshot this and post it?" per screen.
+- The design must be **gorgeous**: screens people screenshot and share, App-Store-feature and Dribbble-top-shot level,
   not merely tidy and defect-free. Builders: treat every sample as a pitch to a top design director; push craft
   (light, depth, type, composition, micro-detail), never settle for "clean".
 - **Critic is stricter every round**: score against the best apps in the world, not against earlier rounds; a 9 means
