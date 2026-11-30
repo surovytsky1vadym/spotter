@@ -46,7 +46,7 @@ export function planDates(state, now = new Date(), weeks = 4) {
 }
 
 // ---------- .ics (RFC 5545) ----------
-export const escapeText = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+export const escapeText = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
 // Lines longer than 75 octets are folded: CRLF + one space. Splits on code-point borders (UTF-8 safe).
 export function fold(line) {
