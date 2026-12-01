@@ -45,10 +45,10 @@ export function detectMissed(state, now = new Date()) {
   const wd = new Set(effectiveWeekdays(state.settings));
   let days = [];
   for (let d = addDays(lastDay, 1); d < today; d = addDays(d, 1)) if (wd.has(isoWeekday(d))) days.push(d);
-  if (!wd.has(isoWeekday(lastDay)) && days.length) days.shift();   // trained on a day off: that session stands in for the next planned day
+  if (!wd.has(isoWeekday(lastDay)) && last.fromMiss !== 'move' && days.length) days.shift();   // trained on a day off: that session stands in for the next planned day
   if (h.through) days = days.filter(d => dateKey(d) > h.through);
   if (!days.length) return [];
-  if ((today - days[0]) / 864e5 > MAX_GAP_DAYS) return [];
+  if (Math.round((today - days[0]) / 864e5) > MAX_GAP_DAYS) return [];   // rounded: a DST change makes a calendar day 23 or 25 hours
   const rot = Number.isInteger(state.rotation) && state.rotation >= 0 ? state.rotation : 0, n = sp.days.length;
   return days.slice(0, MAX_MISSED).map((date, i) => ({ date, key: dateKey(date), weekday: isoWeekday(date), dayType: sp.days[(rot + i) % n], variant: variantAt(sp.days, (rot + i) % n) }));
 }

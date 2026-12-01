@@ -19,6 +19,11 @@ import { missedOffer, applyChoice, carryDue, expireCarry, clearCarry, mergePlans
 const S = () => load();
 
 export const trainingLocation = () => S().settings.location || S().profile?.location || 'gym';
+// The wave starts again after a break of 8+ weeks: the first session back is week 1 (commitWorkout stores the new start).
+const waveStart = s => {
+  const last = (s.history || []).reduce((m, r) => Math.max(m, Date.parse(r.date) || 0), 0);
+  return last && Date.now() - last > 56 * 864e5 ? new Date().toISOString() : s.model?.meso?.start;
+};
 export const ctxFor = where => {
   const s = S();
   return {
@@ -32,7 +37,7 @@ export const ctxFor = where => {
     prefs: s.prefs || {},
     subs: s.subs || {},
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
-    week: waveWeek(s.model?.meso?.start),     // «Сила» wave week 1–4 (prescribe applies it to intermediate and advanced only)
+    week: waveWeek(waveStart(s)),     // «Сила» wave week 1–4 (prescribe applies it to intermediate and advanced only)
     minutes: s.settings.minutes || null,      // session length the day is fitted to (null = not set: 5 exercises)
     rest: { restMode: s.settings.restMode, restSec: s.settings.restSec },
   };
@@ -45,7 +50,7 @@ export function rebuildActive() {
   const ctx = ctxFor(w.where);
   const variant = Math.max(0, 'ABC'.indexOf(w.variant || 'A'));
   const edited = buildDayEdited(w.dayType, ctx, s.profile.goal, variant, s.planEdits);
-  const plan = edited.length ? edited : buildDay(w.dayType, ctx, s.profile.goal, variant);   // never an empty workout
+  const plan = withMerge(edited.length ? edited : buildDay(w.dayType, ctx, s.profile.goal, variant), w.where).items;   // never an empty workout; a pending merge stays in
   const userReps = sanitizeEdits(s.planEdits?.[w.dayType]).sets;
   const reduced = w.sets < BASE_SETS;
   const legacy = isLegacyPlan(w.dayType, ctx, s.profile.goal);
@@ -217,6 +222,9 @@ export function slotFor(id, muscle, sets, reps, opts = {}) {
       probe = { pre: adv.pre, gap: adv.gap, w: adv.kg };
       mem = { ...mem, w: adv.kg };
       sets = returnSets(sets, returnPlan(adv.gap, s.profile?.level), { main: rx.role === 'main' });
+    } else if (mem.date) {   // no weight cut (8-21 days off, or advanced at 15-21): the set cut of the Part D table still applies
+      const gap = Math.max(0, Math.round((Date.now() - Date.parse(mem.date)) / 864e5));
+      if (gap > 7) sets = returnSets(sets, returnPlan(gap, s.profile?.level), { main: rx.role === 'main' });
     }
   }
   const w = mem ? String(mem.w).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)

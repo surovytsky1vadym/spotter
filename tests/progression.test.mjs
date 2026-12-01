@@ -128,7 +128,7 @@ test('wave week counts whole calendar weeks from the start, 1 without a start', 
   assert.equal(wk(null, '2026-12-01'), 1);
   assert.equal(wk('2026-11-02T10:00:00Z', '2026-11-04T10:00:00Z'), 1);
   assert.equal(wk('2026-11-02T10:00:00Z', '2026-11-09T10:00:00Z'), 2);
-  assert.equal(wk('2026-11-02T10:00:00Z', '2026-11-30T10:00:00Z'), 5 > 4 ? 1 : 0);   // week 5 wraps to 1
+  assert.equal(wk('2026-11-02T10:00:00Z', '2026-11-30T10:00:00Z'), 1);   // week 5 wraps to 1
   assert.equal(wk('2026-11-02T10:00:00Z', '2026-11-25T10:00:00Z'), 4);
 });
 test('wave top load comes from the e1RM of the top sets, snapped down; the deload week is lighter', () => {
