@@ -55,7 +55,8 @@ test('warm-up ramp: ~50% x 8 then ~70% x 5, 2,5 kg steps, never under the bar', 
   assert.deepEqual(warmupRamp(62.5), [{ w: 32.5, r: 8 }, { w: 45, r: 5 }]);
   assert.deepEqual(warmupRamp(40), [{ w: 20, r: 8 }, { w: 27.5, r: 5 }]);
   for (const kg of [35, 47.5, 72.5, 120, 187.5]) for (const s of warmupRamp(kg)) { assert.ok(s.w >= BAR_KG && s.w < kg && s.w % 2.5 === 0); }
-  assert.deepEqual(warmupRamp(30), []);                                     // already light: nothing to ramp
+  assert.deepEqual(warmupRamp(30), [{ w: 20, r: 10 }]);                     // within bar + 10: one empty-bar set (engine phase 0; was [])
+  assert.deepEqual(warmupRamp(32.5), [{ w: 20, r: 8 }]);                    // ratio < 1.75: one step (was 20 + 22,5)
   assert.deepEqual(warmupRamp(20), []);
   assert.deepEqual(warmupRamp(''), []);
 });

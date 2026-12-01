@@ -79,7 +79,9 @@ async function quiz(page, { goal = 'Набрати м’язову масу', le
   await hashIs(page, /quiz\/2$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + level) }).click(); await footerBtn(page).click();
   await hashIs(page, /quiz\/3$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + location) }).click(); await footerBtn(page).click();
   // Batch 9: «У залі» skips the equipment step (all ticked; chip «Обладнання: усе · Змінити»); home/both still see it.
+  // Engine phase 0: «У залі» instead gets the skippable «Мій зал» step (#/quiz/8): «Продовжити» with nothing ticked keeps every machine.
   if (!/^У залі/.test(location)) { await hashIs(page, /quiz\/4$/); await footerBtn(page).click(); } // equipment: keep the defaults for the location
+  else { await hashIs(page, /quiz\/8$/); await footerBtn(page).click(); }
   await hashIs(page, /quiz\/5$/); await page.locator(V).getByRole('radio', { name: days, exact: true }).click(); await footerBtn(page).click();
   await hashIs(page, /quiz\/6$/); await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
   // Split step (7): the recommendation is preselected; the two alternatives are visible, the rest sits under «Інші варіанти».
@@ -258,10 +260,11 @@ const TESTS = [
     await page.locator(V).getByRole('radio', { name: /^Набрати/ }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/2$/);
     await page.locator(V).getByRole('radio', { name: /^Тільки починаю/ }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/3$/);
     await page.locator(V).getByRole('radio', { name: /^У залі/ }).click(); await footerBtn(page).click();
-    await hashIs(page, /quiz\/5$/); // gym: equipment step skipped
+    await hashIs(page, /quiz\/8$/); // gym: equipment step skipped, «Мій зал» step next (engine phase 0)
     await page.reload();
     await page.waitForTimeout(200);
-    if (/quiz\/5$/.test(await page.evaluate(() => location.hash))) {
+    if (/quiz\/8$/.test(await page.evaluate(() => location.hash))) {
+      await footerBtn(page).click(); await hashIs(page, /quiz\/5$/);
       await page.locator(V).getByRole('radio', { name: '3 дні', exact: true }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/6$/);
       await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
       await hashIs(page, /quiz\/7$/);

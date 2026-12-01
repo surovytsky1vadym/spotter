@@ -8,7 +8,7 @@ import { applyTheme } from '../core/theme.js';
 import { CONFIG } from '../core/config.js';
 import { plural, isStandalone } from '../core/format.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel } from '../data/splits.js';
-import { MACHINES, MACHINE_CATS, MACHINE_IDS } from '../data/machines.js';
+import { MACHINES } from '../data/machines.js';
 import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
@@ -17,6 +17,8 @@ import { planPool, enableGymGroups, rebuildActive } from '../core/session.js';
 import { clearSub } from '../domain/swapmemory.js';
 import { weekStrip, genderPick, navHeader, wireHeader, toast, confirmSheet, button, iconButton, sheet, sheetHead } from '../ui/components.js';
 import { exTile } from './library.js';
+import { gymPicker } from '../ui/gym-picker.js';
+import { gymWarning } from '../domain/gym-audit.js';
 import { splitCard } from './quiz.js';
 
 const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
@@ -165,57 +167,12 @@ function equipmentSection(s) {
 
 // ---------- my gym (machine catalogue) ----------
 let pendingGym = null;
-const norm = t => String(t || '').toLowerCase().replace(/ё/g, 'е').trim();
 function gymSection(s) {
   const cur = s.gym || [];
-  const set = new Set(pendingGym ?? cur);
-  const total = MACHINES.length;
-  const eqIcon = id => EQUIPMENT.find(e => e.id === id)?.icon || 'machine';
-  const eqLabel = id => EQUIPMENT.find(e => e.id === id)?.label || '';
-  const cards = new Map();
-  const count = h('span', { class: 'gym-count', 'aria-live': 'polite' });
-  const note = h('p', { class: 'b-help' });
-  const empty = h('p', { class: 'b-help gym-empty', hidden: true }, 'Нічого не знайдено');
-  let saveBtn;
-  const sync = () => {
-    pendingGym = [...set];
-    for (const [id, el] of cards) el.setAttribute('aria-checked', String(set.has(id)));
-    count.textContent = set.size ? `Обрано ${set.size} з ${total}` : 'Нічого не обрано';
-    note.textContent = set.size >= total ? 'Обрано все: у плані будуть усі тренажери з каталогу.' : set.size ? 'План і заміни братимуть тренажери лише з цього списку. Вільні ваги й власна вага доступні за обладнанням.' : 'Нічого не обрано — план зі стандартних вправ.';
-  };
-  const toggle = id => { set.has(id) ? set.delete(id) : set.add(id); sync(); };
-  const card = m => {
-    const el = h('button', { type: 'button', role: 'checkbox', 'aria-checked': 'false', class: 'equip gym-card', onclick: () => toggle(m.id) },
-      h('span', { class: 'equip-ic' }, icon(eqIcon(m.group), 30, { stroke: 1.6 })),
-      h('span', { class: 'equip-txt' }, h('span', { class: 'equip-label gym-label' }, m.name), h('span', { class: 'equip-hint' }, eqLabel(m.group))),
-      h('span', { class: 'choice-mark', 'aria-hidden': 'true' }, icon('check', 14, { stroke: 2.8 })));
-    cards.set(m.id, el);
-    return el;
-  };
-  const sections = MACHINE_CATS.map(cat => {
-    const list = MACHINES.filter(m => m.cat === cat);
-    const grid = h('div', { class: 'equip-grid', role: 'group', 'aria-label': cat }, list.map(card));
-    const sec = h('section', { class: 'b-sec tight gym-sec' }, h('div', { class: 'b-sec-head' }, h('h2', { class: 'b-h2 sm' }, cat)), grid);
-    return { sec, list };
-  });
-  const input = h('input', { class: 'b-search-input', type: 'search', inputmode: 'search', enterkeyhint: 'search', placeholder: `Пошук серед ${total} тренажерів`, 'aria-label': 'Пошук тренажерів',
-    autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', oninput: () => filter() });
-  const clear = h('button', { type: 'button', class: 'b-search-clear', 'aria-label': 'Очистити пошук', onclick: () => { input.value = ''; filter(); input.focus(); } }, icon('close', 16));
-  function filter() {
-    const q = norm(input.value);
-    let any = false;
-    for (const { sec, list } of sections) {
-      let vis = 0;
-      for (const m of list) {
-        const show = !q || norm(m.name).includes(q) || norm(m.cat).includes(q) || norm(eqLabel(m.group)).includes(q);
-        cards.get(m.id).hidden = !show; if (show) vis++;
-      }
-      sec.hidden = !vis; if (vis) any = true;
-    }
-    empty.hidden = any;
-  }
+  let picked = pendingGym ?? cur;
+  const picker = gymPicker({ initial: picked, onChange: ids => { pendingGym = picked = ids; }, warn: ids => gymWarning(s.profile, ids) });
   const commit = () => {
-    const next = MACHINE_IDS.filter(id => set.has(id));
+    const next = picker.ids();
     pendingGym = null;
     let msg = null;   // shown after the route change: the router hides toasts when the next view mounts
     const val = next.length ? next : null;   // empty = unset; all ticked is a real choice, saved as the array
@@ -237,19 +194,7 @@ function gymSection(s) {
     if ((history.state?.i || 0) > 0) history.back(); else go('#/profile', { dir: 'pop' });
     if (msg) setTimeout(() => toast(msg, { tone: 'success', ms: 3400 }), 450);
   };
-  saveBtn = button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' });
-  const body = h('div', { class: 'gym-wrap' },
-    h('div', { class: 'b-search' }, icon('search', 18), input, clear),
-    h('div', { class: 'gym-bar' }, count,
-      h('span', { class: 'gym-acts' },
-        h('button', { type: 'button', class: 'link-btn', onclick: () => { MACHINE_IDS.forEach(id => set.add(id)); sync(); } }, 'Обрати все'),
-        h('button', { type: 'button', class: 'link-btn', onclick: () => { set.clear(); sync(); } }, 'Очистити'))),
-    note,
-    ...sections.map(x => x.sec),
-    empty);
-  const view = screen('gym', body, { sub: 'Які тренажери є у твоєму залі', footer: saveBtn });
-  sync();
-  return view;
+  return screen('gym', picker.node, { sub: 'Які тренажери є у твоєму залі', footer: button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' }) });
 }
 
 // ---------- location ----------

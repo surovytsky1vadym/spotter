@@ -33,8 +33,8 @@ export const LINT_VIEWPORTS = [
   { key: 'ip13pro', dev: devices['iPhone 13 Pro'] },
 ];
 const SEEDED = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/profile', '#/checkin', '#/workout', '#/history/w014', '#/exercise/bench_press', '#/exercise/machine_incline_press', '#/settings/split', '#/settings/equipment', '#/settings/gym', '#/settings/theme', '#/settings/weekdays', '#/calendar', '#/plan/edit/push'];
-const FRESH = ['#/welcome', '#/install', '#/quiz/1', '#/quiz/2', '#/quiz/3', '#/quiz/4', '#/quiz/5', '#/quiz/6', '#/quiz/7'];
-const QUIZ_DRAFT = { goal: 'gain', level: 'beginner', location: 'home', equipment: ['dumbbells'], days: 3, injuries: [], nick: '', gender: null, split: null, _noneTapped: true };
+const FRESH = ['#/welcome', '#/install', '#/quiz/1', '#/quiz/2', '#/quiz/3', '#/quiz/4', '#/quiz/5', '#/quiz/6', '#/quiz/7', '#/quiz/8'];
+const QUIZ_DRAFT = { goal: 'gain', level: 'beginner', location: 'gym', gym: [], equipment: ['barbell', 'dumbbells', 'bench', 'pullup_bar', 'machines', 'cables'], days: 3, injuries: [], nick: '', gender: null, split: null, _noneTapped: true };
 const TABS = ['#/home', '#/library', '#/progress', '#/profile'];
 
 // Card-like classes whose padding must be equal on all four sides.
