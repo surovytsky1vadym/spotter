@@ -72,7 +72,8 @@ test('rebuildActive re-applies set and rep edits to a pain-swapped slot and keep
   s.planEdits = {};
   session.rebuildActive();
   const back = load().active.exercises[0];
-  assert.equal(back.reps, plan.repsFor(plan.exById(back.id), 'gain', 'intermediate'));
+  assert.equal(back.id, 'chest_press_machine');   // the pain swap of the bench anchor
+  assert.equal(back.reps, 12);   // a gain compound: top of 8–12 (literal, not derived from repsFor)
   assert.equal(back.sets, 3);   // Batch A: sets follow the exercise class (3 for a main lift), not a flat 4
 });
 
@@ -150,6 +151,7 @@ test('editing back to the defaults drops the stored override (BASE_SETS and goal
   assert.deepEqual([dg.sets, dg.reps, dc.sets, dc.reps], [3, 15, 2, 15]);
   const p = plan.applyPlanEdits([], { add: [ex.id] }, { location: 'gym', level: 'advanced', injuries: [], equipment: new Set(['dumbbells']), exclude: new Set() }, 'cut');
   assert.deepEqual([p.length, p[0].id, p[0].muscle, p[0].sets, p[0].reps], [1, ex.id, 'biceps', 2, 15]);
+  assert.deepEqual([p[0].rx.row, p[0].rx.rest, p[0].rx.range, p[0].rx.rir], ['iso', 75, [10, 15], [1, 2]]);   // the full prescription of the added exercise, not only sets x reps
 });
 
 test('planDates: today shows the rotation workout even when today is not a chosen weekday; all records per date', () => {

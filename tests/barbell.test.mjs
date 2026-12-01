@@ -95,7 +95,8 @@ test('warm-up sets stay out of volume, PRs and suggestions', () => {
   x.warm.forEach(l => { l.done = true; });
   const rec = session.commitWorkout();
   const re = rec.exercises[i];
-  assert.equal(re.sets.length, x.sets, 'only working sets recorded as sets');
+  assert.equal(x.sets, 3, 'an intermediate gain main lift is 3 sets');   // literal, not derived
+  assert.equal(re.sets.length, 3, 'only working sets recorded as sets');
   assert.ok(re.sets.every(s => s.w === 80));
   assert.deepEqual(re.warmups, [{ w: 20, r: 10 }, { w: 35, r: 5 }, { w: 52.5, r: 3 }]);
   const own = re.sets.reduce((a, s) => a + s.w * s.r, 0);

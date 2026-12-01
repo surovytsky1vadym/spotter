@@ -499,12 +499,16 @@ const TESTS = [
     await ask();
     await openSheet(page).getByRole('button', { name: 'Пропустити', exact: true }).click();
     await hashIs(page, /#\/workout$/);
-    const calvesSets = parseInt(rows[i].state, 10);   // Batch A: sets per exercise follow its class (calves 3), so the expected total is derived, not the old fixed 16
-    const totalBeforeN = Number(totalBefore.match(/з (\d+)/)[1]);
+    // Batch A: sets follow the exercise class (calves 3, not the old flat 4), so the total is no longer the constant 16. It is computed here from the rows' own
+    // «N×R» labels (a different code path from the «з N підходів» counter) and the spec value for calves (3 sets), never read back from the counter under test.
+    const setsOf = r => { const m = /^(\d+)×\d+$/.exec(r.state); assert.ok(m, `row state «${r.state}» is N×R before any set is done`); return Number(m[1]); };
+    const calvesSets = setsOf(rows[i]);
+    assert.equal(calvesSets, 3, 'spec C.2: calves are 3 sets');
+    const expected = rows.reduce((a, r, k) => a + (k === i ? 0 : setsOf(r)), 0);
+    assert.match(totalBefore, new RegExp(`з ${expected + calvesSets} підходів`), 'precondition: the counter before equals the sum of the rows');
     rows = await workoutRows(page);
     assert.equal(rows[i].state, 'Пропущено', 'exercise removed from the workout after "Пропустити"');
-    assert.ok(calvesSets >= 2 && totalBeforeN > calvesSets, `precondition: calves sets ${calvesSets} of ${totalBeforeN}`);
-    assert.match(await page.locator(V + '.workout-count').innerText(), new RegExp(`з ${totalBeforeN - calvesSets} підходів`), 'its sets no longer count');
+    assert.match(await page.locator(V + '.workout-count').innerText(), new RegExp(`з ${expected} підходів`), 'its sets no longer count');
     note('App asks for a swap reason first (1 extra tap) before showing the message; "removed" = marked "Пропущено" and excluded from the set count.');
   }],
 

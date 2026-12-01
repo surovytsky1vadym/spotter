@@ -28,6 +28,7 @@ test('add appends an allowed exercise with default sets and reps', () => {
   assert.equal(out.length, b.length + 1);
   const last = out.at(-1);   // Batch A: an isolation exercise gets its class defaults (gain: 3 × 10–15, prefilled 15), with its prescription
   assert.deepEqual({ id: last.id, muscle: last.muscle, sets: last.sets, reps: last.reps }, { id: extra.id, muscle: 'biceps', sets: 3, reps: 15 });
+  assert.deepEqual([last.rx.row, last.rx.rest, last.rx.range, last.rx.rir], ['iso', 75, [10, 15], [0, 2]]);   // the full prescription, not only sets x reps
 });
 
 test('sets and reps override, clamped to 1-6 and 1-30', () => {

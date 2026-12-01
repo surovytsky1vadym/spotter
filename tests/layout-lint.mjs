@@ -153,7 +153,8 @@ function lintInPage({ gutter, cardSel, allow, tapAllow }) {
       if (!visible(el) || el.disabled || tapAllow.some(a => el.matches(a)) || el.closest('.sr')) continue;
       let r = el.getBoundingClientRect(); if (r.width >= 43.5 && r.height >= 43.5) continue;
       const lab = el.closest('label'); if (lab) { const q = lab.getBoundingClientRect(); if (q.width >= 43.5 && q.height >= 43.5) continue; }
-      if (r.top < 110 || r.bottom > innerHeight - 110) {   // clear of sticky headers and the tab bar / CTA zone
+      const footTop = view.querySelector('.footer-bar')?.getBoundingClientRect().top ?? innerHeight;   // the sticky CTA grows while the rest pill is up (Batch A: a 3-row warm-up ramp sits just above it)
+      if (r.top < 110 || r.bottom > Math.min(innerHeight, footTop) - 110) {   // clear of sticky headers and the tab bar / CTA zone
          el.scrollIntoView({ block: 'center' }); r = el.getBoundingClientRect(); }
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2, hw = Math.max(r.width, 44) / 2 - 1, hh = Math.max(r.height, 44) / 2 - 1;
       const pts = [[cx - hw, cy - hh], [cx + hw, cy - hh], [cx - hw, cy + hh], [cx + hw, cy + hh], [cx, cy - hh], [cx, cy + hh], [cx - hw, cy], [cx + hw, cy]]

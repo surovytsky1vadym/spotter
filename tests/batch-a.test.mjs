@@ -247,7 +247,9 @@ test('time fit: estimated minutes never exceed the budget (20–150 min), the an
         const dt = sp.days[i], v = sp.days.slice(0, i).filter(d => d === dt).length;
         const day = plan.buildDay(dt, c, goal, v);
         const tag = `${level}/${goal}/${sid}/${i}/${minutes}`;
-        if (!(level === 'beginner' && goal === 'gain' && dt === 'full')) assert.ok(plan.estMinutesRaw(day, {}) <= minutes + 1e-9, `${tag}: ${plan.estMinutesRaw(day)}`);
+        // the frozen A4 day (beginner + gain + full body) is fitted too, with 2,5 min of slack so its 60.3-minute estimate stays whole at the default 60
+        const slack = level === 'beginner' && goal === 'gain' && dt === 'full' ? 2.5 : 0;
+        assert.ok(plan.estMinutesRaw(day, {}) <= minutes + slack + 1e-9, `${tag}: ${plan.estMinutesRaw(day)}`);
         if (day[0].rx.anchor) assert.ok(day.some(x => x.rx.anchor), tag);
         const anchor = plan.buildDay(dt, ctxOf(level, { minutes: 150 }), goal, v).find(x => x.rx.anchor);
         if (anchor) assert.ok(day.some(x => x.id === anchor.id), `anchor kept: ${tag}`);
@@ -287,4 +289,10 @@ test('state v6 -> v7: minutes and restMode added; an old non-default rest stays 
   assert.equal(migrate({ ...fresh(), settings: { minutes: 'abc', restMode: 'zzz' } }).settings.minutes, null);
   assert.equal(migrate({ ...fresh(), settings: { restMode: 'zzz' } }).settings.restMode, 'auto');
   assert.equal(fresh().v, 7);
+});
+
+test('A4 contract day honours a short time budget (was ignored) and stays 5 x 4 x 10 at 60 and above', () => {
+  const day = m => plan.buildDay('full', ctxOf('beginner', { minutes: m }), 'gain', 0);
+  for (const m of [60, 75, 90, 150]) assert.deepEqual(day(m).map(x => `${x.id}:${x.sets}x${x.reps}`), ['squat:4x10', 'bench_press:4x10', 'seated_cable_row:4x10', 'seated_leg_curl:4x10', 'machine_shoulder_press:4x10'], String(m));
+  for (const m of [20, 30, 45]) { const d = day(m); assert.ok(d.length < 5 || d.some(x => x.sets < 4), `${m}`); assert.equal(d[0].id, 'squat', 'the anchor stays'); assert.ok(plan.estMinutesRaw(d, {}) <= m + 2.5 + 1e-9, `${m}: ${plan.estMinutesRaw(d, {})}`); }
 });

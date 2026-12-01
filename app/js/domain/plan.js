@@ -154,6 +154,7 @@ function pick(muscle, ctx, used, dayMuscles, avoid, first = false, noBarbell = f
 export const isLegacyPlan = (dayType, ctx, goal) => dayType === 'full' && goal === 'gain' && ctx.level === 'beginner' && ctx.location === 'gym';
 // Reps a (swapped-in or added) exercise starts with.
 export const repsFor = (e, goal, level = 'beginner', legacy = false) => timedSec(e) || (legacy ? 10 : prescribe(e, { goal, level }).reps);
+const LEGACY_SLACK_MIN = 2.5;                         // the A4 day is shown as «60 хв» at 60.3 raw minutes
 const LEGACY_N = 5;                                   // exercises per day when no time budget is set
 const MAX_N = { beginner: 5, returning: 6, intermediate: 6, advanced: 7 };   // beginners keep the A4 five (audit A.10 #10: no more volume than a novice needs)
 
@@ -199,7 +200,8 @@ function assemble(picks, dayType, ctx, goal) {
   const n = legacy || !ctx.minutes ? LEGACY_N : MAX_N[ctx.level] || 6;
   const kept = cand.slice(0, n);
   let items = kept.map(({ e }, i) => itemFor(e, ctx, goal, i === 0 && ['main', 'compound'].includes(roleOf(e)), legacy));
-  if (!legacy && ctx.minutes) items = fitToBudget(items, ctx.minutes, exById, ctx.rest || {});
+  // The frozen A4 day (about 60 min) is fitted too, so a short budget is never ignored; the slack keeps the A4 plan whole for the default 60 (its estimate rounds to 60).
+  if (ctx.minutes) items = fitToBudget(items, legacy ? ctx.minutes + LEGACY_SLACK_MIN : ctx.minutes, exById, ctx.rest || {});
   const keptKs = new Set(kept.slice(0, items.length).map(x => x.k));
   const limit = items.length ? kept[items.length - 1].k + 1 : picks.length;
   if (!legacy) {
