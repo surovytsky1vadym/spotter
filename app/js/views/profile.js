@@ -9,6 +9,7 @@ import { splitById, splitLabel } from '../data/splits.js';
 import { MACHINES } from '../data/machines.js';
 import { EQUIPMENT, LOCATIONS, GOALS } from '../data/labels.js';
 import { totals, streak, achievements } from '../domain/progress.js';
+import { clampCap } from '../domain/pain.js';
 import { countUp, plateBadge } from '../ui/charts.js';
 import { fmtDate } from '../core/format.js';
 import { largeTitle } from './history.js';
@@ -97,6 +98,7 @@ export function profileView() {
       row({ ico: 'location', tint: 'n', title: 'Де тренуєшся', value: loc?.label || '—', href: '#/settings/location' }),
       row({ ico: 'profile', tint: 'n', title: 'Стать', value: { male: 'Чоловіча', female: 'Жіноча' }[s.profile?.gender] || 'Не вказано', href: '#/settings/gender' }),
       row({ ico: 'timer', tint: 'n', title: 'Пауза між підходами', value: `${s.settings.restSec || 90} с`, href: '#/settings/rest' }),
+      s.profile?.injuries?.length ? row({ ico: 'pain', tint: 'n', title: 'Поріг болю', value: `${clampCap(s.settings.painCap)} з 10`, href: '#/settings/pain' }) : null,
       row({ ico: 'thumbDown', tint: 'n', title: 'Прибрані вправи', value: removed ? String(removed) : 'Немає', href: '#/settings/removed' }),
       row({ ico: 'swap', tint: 'n', title: 'Постійні заміни', value: Object.keys(s.subs || {}).length ? String(Object.keys(s.subs).length) : 'Немає', href: '#/settings/subs' }),
     ]),

@@ -9,12 +9,13 @@ import { track } from '../core/events.js';
 import { fmtKg, plural, clock } from '../core/format.js';
 import { haptic, animate, EASE, reduced } from '../core/motion.js';
 import { reasonsFor, acceptSub } from '../domain/swapmemory.js';
-import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT } from '../data/labels.js';
+import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT, AREAS } from '../data/labels.js';
+import { followUpLevel } from '../domain/pain.js';
 import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
 import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
 import { suggestWeight, startWeight, adjustAfterFeedback, lastSession, stepFor } from '../domain/suggest.js';
 import { usesPlates, platesPerSide, syncWarmups, BAR_KG } from '../domain/barbell.js';
-import { ctxFor, quickSwap, pickExercise, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
+import { ctxFor, quickSwap, pickExercise, easierFor, recordPain, regionsFor, painCap, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
 
 const lib = await import('./library.js').catch(() => null);
 
@@ -185,7 +186,7 @@ function player(e) {
 // Kept English on purpose: acceptance S1-EDGE asserts /dumbbells|bodyweight/ on this line (A4 spec), so it cannot be translated yet.
 const EQ_LABEL = { barbell: 'Barbell', dumbbells: 'Dumbbells', bench: 'Bench', pullup_bar: 'Pull-up bar', machines: 'Machines', cables: 'Cables' };
 const equipText = e => { const n = needsOf(e); return n.length ? n.map(x => EQ_LABEL[x] || x).join(' + ') : 'Bodyweight'; };
-const REASON_TEXT = { pain: 'болить', busy: 'тренажер зайнятий', no_equipment: 'немає обладнання', dislike: 'за твоїм вибором', manual: 'за твоїм вибором' };
+const REASON_TEXT = { easier: 'легша версія', pain: 'болить', busy: 'тренажер зайнятий', no_equipment: 'немає обладнання', dislike: 'за твоїм вибором', manual: 'за твоїм вибором' };
 
 export function exerciseView(i) {
   const s = load(); const w = s.active;
@@ -329,7 +330,7 @@ export function exerciseView(i) {
   const paintCurrent = () => {
     const cur = x.log.findIndex(l => !l.done);
     wraps.forEach((wr, j) => wr.classList.toggle('current', j === cur));
-    paintFb();
+    paintFb(); paintPf();
   };
   // F2: after set 1 with no history: «Легко / Якраз / Важко» adjusts the remaining sets.
   const fb = h('div', { class: 'fb', role: 'group', 'aria-label': 'Як був перший підхід?', hidden: true });
@@ -344,6 +345,19 @@ export function exerciseView(i) {
     save(); paintFb(); haptic(8); track('set_feedback', { ex: x.id, fb: id });
   } }, label)));
   fb.prepend(h('span', { class: 'fb-q' }, 'Як був перший підхід?'));
+  // Pain follow-up (engine phase 1): after a set on an exercise that loads a flagged region, one tap says how it felt.
+  const pregions = regionsFor(x.id);
+  const pf = h('div', { class: 'fb', role: 'group', 'aria-label': 'Як відчувається зона після підходу?', hidden: true });
+  const paintPf = () => { pf.hidden = !(pregions.length && !x.skipped && doneSets(x) > (x.pf?.at ?? 0)); };
+  pf.append(h('span', { class: 'fb-q' }, `Як ${pregions.map(r => AREAS.find(a => a.id === r)?.label.toLowerCase()).join(' і ')} після підходу?`));
+  [['ok', 'Нормально'], ['mild', 'Трохи'], ['bad', 'Болить']].forEach(([id, label]) => pf.append(h('button', { type: 'button', class: 'fb-btn', onclick: () => {
+    const zones = pregions.map(r => recordPain(r, followUpLevel(id, painCap()), 'set')?.zone);
+    x.pf = { id, at: doneSets(x) };
+    if (id === 'bad') { x.pain = true; painBtn.setAttribute('aria-pressed', 'true'); }
+    save(); paintPf(); haptic(8);
+    if (id === 'bad') toast(zones.includes('red') ? 'Сильний біль: на сьогодні досить для цієї зони. Не тренуй через біль.' : 'Позначили біль. Наступного разу лишимо щадніші вправи.', { ms: 4500 });
+    track('pain_followup', { ex: x.id, answer: id });
+  } }, label)));
   const count = h('span', { class: 'sets-count num' }, '');
   const paintCount = () => { count.textContent = `${doneSets(x)}/${x.sets}`; };
   paintCount(); paintCurrent();
@@ -367,9 +381,20 @@ export function exerciseView(i) {
       refresh();
       offerSub(r.offer);
     };
+    const easy = easierFor(i);   // next, gentler entry of the exercise's fallback chain (null: none left)
+    const takeEasier = () => {
+      close();
+      const r = pickExercise(i, easy.id, 'easier');
+      haptic(10);
+      toast(`${exName(r.to)} замість ${exName(x.history[x.history.length - 1])}`, { tone: 'ok', ms: 2000 });
+      refresh();
+    };
     close = sheet(h('div', { class: 'sheet-body' },
       sheetHead('Чому замінюємо?', { sub: `Буде інша вправа на ${MUSCLE[x.muscle]} з тими ж ${x.sets}×${x.reps}.` }),
-      h('div', { class: 'reason-list' }, reasonsFor(SWAP_REASONS, e, w.where).map(r => h('button', { type: 'button', class: 'reason', onclick: () => choose(r.id) },
+      h('div', { class: 'reason-list' },
+        easy && h('button', { type: 'button', class: 'reason', onclick: takeEasier },
+          h('span', { class: 'reason-ic' }, icon('rotate', 20)), h('span', { class: 'grow' }, `Легша версія: ${exName(easy)}`), icon('chevron', 16)),
+        reasonsFor(SWAP_REASONS, e, w.where).map(r => h('button', { type: 'button', class: 'reason', onclick: () => choose(r.id) },
         h('span', { class: 'reason-ic' }, icon(r.icon, 20)), h('span', { class: 'grow' }, r.label), icon('chevron', 16)))),
       h('button', { type: 'button', class: 'btn btn-quiet btn-lg', onclick: () => { close(); openPicker(i, 'workout'); } }, icon('list', 18), h('span', {}, 'Обрати вправу самостійно'))),
     { label: 'Швидка заміна' });
@@ -413,7 +438,7 @@ export function exerciseView(i) {
         h('div', { class: 'ex-line' },
           h('h1', { class: 'ex-title display' }, exName(e)),
           h('p', { class: 'ex-muscle' }, h('span', { class: `chip chip-dot chip-${fam}` }, MUSCLE[x.muscle]), h('span', { class: 'ex-equip' }, equipText(e)))),
-        swappedLine, prevNoteEl),
+        swappedLine, x.returning && h('p', { class: 'ex-swapped' }, 'Повертаємо вправу: початок на 30% легше за минулий раз'), prevNoteEl),
       x.skipped
         ? h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('skip', 18)), h('p', {}, 'Вправу пропущено. Вона збережеться в історії з позначкою «Пропущено».'))
         : h('section', { class: 'sets-card', 'aria-labelledby': 'sets-title' },
@@ -423,7 +448,7 @@ export function exerciseView(i) {
           h('div', { class: 'set-cols' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : term('Повт', 'reps')), h('span', {}, '')),
           h('div', { class: 'sets' }, warmHost, rows),
           painBtn,
-          fb),
+          fb, pf),
       !x.skipped && noteIn,
       h('div', { class: 'ex-chips' },
         !x.skipped && h('button', { type: 'button', class: 'act-chip', 'aria-label': 'Швидка заміна', onclick: doQuickSwap }, icon('swap', 14), 'Замінити'),

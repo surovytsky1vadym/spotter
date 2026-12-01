@@ -2,7 +2,9 @@
 import { DAY_TYPES } from '../data/splits.js';
 
 import { EXERCISES } from '../data/exercises.js';
-import { stressBlocked, stressRisk, NEIGHBOURS } from './stress.js';
+import { stressBlocked, stressRisk, blockedFor, NEIGHBOURS } from './stress.js';
+import { EXMETA, chainOf, regionsOf } from '../data/exmeta.js';
+import { AREAS, MUSCLE_ACC } from '../data/labels.js';
 export { EXERCISES };
 
 export const BASE_SETS = 4;
@@ -65,26 +67,39 @@ const rank = (e, simple, prefs) => {
   return 100 + (simple ? (e.level * 10 + (EASE[e.equip] ?? 2)) * 100 : 0) + EXERCISES.indexOf(e);
 };
 
-// ctx: { location: 'gym'|'home', level, injuries: [area], exclude: Set<id>, equipment?: string[]|Set, gym?: string[]|null, prefs?: {muscle: id} }
+// Pain-friendly variants (`gentle`) are offered only while a region they would protect is flagged: plans without pain stay as they were.
+const gentleOk = (e, protect) => !e.gentle || regionsOf(e.id).some(r => protect.has(r));
+// Position in the exercise's fallback chain (capable first); exercises without a chain sort after the chained ones.
+const chainPos = e => { const c = chainOf(e.id); return c ? c.indexOf(e.id) : Infinity; };
+const cmpChain = (a, b) => { const x = chainPos(a), y = chainPos(b); return x === y ? 0 : x - y; };
+
+// ctx: { location: 'gym'|'home', level, injuries: [area], zones?: {area: 'caution'|'amber'|'red'}, allow?: Set<id> (taken back after pain),
+//        exclude: Set<id>, equipment?: string[]|Set, gym?: string[]|null, prefs?: {muscle: id} }
 export function candidates(muscle, ctx) {
   const max = LEVEL_MAX[ctx.level] || 3;
   const protect = new Set(ctx.injuries || []);
   const simple = ctx.level === 'beginner' || ctx.level === 'returning';
+  // An exercise the user took back after a pain-free spell sorts like any other exercise again.
+  const risk = e => (protect.size && !(ctx.allow && ctx.allow.has(e.id)) ? stressRisk(e, protect) : 0);
   return EXERCISES
     .filter(e => e.muscle === muscle)
     .filter(e => ctx.location !== 'home' || e.home)
+    .filter(e => gentleOk(e, protect))
     .filter(e => hasEquipment(e, ctx.equipment, ctx.location, ctx.gym))
     .filter(e => e.level <= max)
     // Injured areas: the joint-stress gate (domain/stress.js). Machines and cables are gated like everything else.
-    .filter(e => !stressBlocked(e, protect))
+    .filter(e => !stressBlocked(e, protect, ctx.zones, ctx.allow))
     .filter(e => !blockedByInjury(e, protect))
     .filter(e => !(ctx.exclude && ctx.exclude.has(e.id)))
     .sort((a, b) => {
-      const pa = protect.size ? stressRisk(a, protect) : 0;
-      const pb = protect.size ? stressRisk(b, protect) : 0;
-      return pa - pb || rank(a, simple, ctx.prefs) - rank(b, simple, ctx.prefs);
+      const pa = risk(a), pb = risk(b);
+      // With a flagged region: gentler first, then (among exercises that touch it) the chain order, capable first (engine-design 5.3), for experienced lifters.
+      return pa - pb || (pa > 0 && !simple ? cmpChain(a, b) : 0) || rank(a, simple, ctx.prefs) - rank(b, simple, ctx.prefs);
     });
 }
+
+const family = p => (p === 'lunge' ? 'squat' : p);
+const COMPOUND = new Set(['hpush', 'vpush', 'hpull', 'vpull', 'squat', 'hinge']);
 
 function pick(muscle, ctx, used, dayMuscles, avoid, first = false) {
   const free = m => candidates(m, ctx).filter(e => !used.has(e.id));
@@ -118,9 +133,8 @@ function pick(muscle, ctx, used, dayMuscles, avoid, first = false) {
 
 export const repsFor = (e, goal) => timedSec(e) || REPS[goal] || 10;
 
-// Builds today's exercises for a day type (up to 5). Returns [{ id, muscle, sets, reps }].
-// variant 0 = A (base); 1 = B, 2 = C avoid the picks of the earlier variants (deterministic).
-export function buildDay(dayType, ctx, goal, variant = 0) {
+// Picks for a day type's slots (the slot list of the final variant; an unfilled slot is { e: null }).
+function runDay(dayType, ctx, goal, variant = 0) {
   const day = DAY_TYPES[dayType];
   if (!day) return [];
   const avoid = new Set();
@@ -130,13 +144,49 @@ export function buildDay(dayType, ctx, goal, variant = 0) {
     out = [];
     for (const [k, muscle] of day.slots.entries()) {
       const e = pick(muscle, ctx, used, day.slots, avoid, k === 0);
-      if (!e) continue;
-      used.add(e.id);
-      out.push({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) });
+      if (e) used.add(e.id);
+      out.push({ muscle, e });
     }
-    if (v < variant) out.forEach(x => avoid.add(x.id));
+    if (v < variant) out.forEach(x => x.e && avoid.add(x.e.id));
   }
   return out;
+}
+
+// Builds today's exercises for a day type (up to 5). Returns [{ id, muscle, sets, reps }].
+// variant 0 = A (base); 1 = B, 2 = C avoid the picks of the earlier variants (deterministic).
+export function buildDay(dayType, ctx, goal, variant = 0) {
+  return runDay(dayType, ctx, goal, variant).filter(x => x.e).map(({ e }) => ({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) }));
+}
+
+// ---------- movement patterns and gaps (engine phase 1) ----------
+export const movementOf = id => EXMETA[id]?.pattern || null;
+export const PATTERN_NAME = { hpush: 'жим від грудей', vpush: 'жим над головою', hpull: 'горизонтальна тяга', vpull: 'вертикальна тяга', squat: 'присідання', hinge: 'тяга з нахилом (станова)' };
+const up = t => t.charAt(0).toUpperCase() + t.slice(1);
+const areaLabels = regions => regions.map(r => AREAS.find(a => a.id === r)?.label.toLowerCase()).filter(Boolean).join(', ');
+
+// buildDay + what could not be kept. A gap is a slot whose movement pattern (the one it would have without the pain flags) is gone:
+// either replaced by another pattern (lateral raise for an overhead press) or left empty. One gap per pattern, with a Ukrainian why-line.
+// → { exercises, gaps: [{ slot, muscle, pattern, regions, why }] }
+export function buildDayReport(dayType, ctx, goal, variant = 0) {
+  const picks = runDay(dayType, ctx, goal, variant);
+  const exercises = picks.filter(x => x.e).map(({ e }) => ({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) }));
+  const flagged = ctx.injuries || [];
+  const free = flagged.length ? runDay(dayType, { ...ctx, injuries: [], zones: null, allow: null }, goal, variant) : picks;
+  const gaps = [], seen = new Set();
+  const add = (k, g) => { const key = g.pattern || g.muscle; if (seen.has(key)) return; seen.add(key); gaps.push({ slot: k, ...g }); };
+  picks.forEach((p, k) => {
+    const want = free[k]?.e;
+    if (!want) { if (!p.e) add(k, { muscle: p.muscle, pattern: null, regions: [], why: `Немає вправи на ${MUSCLE_ACC[p.muscle] || p.muscle} з твоїм місцем і обладнанням, тому слот порожній.` }); return; }
+    const wp = family(movementOf(want.id)), gp = p.e ? family(movementOf(p.e.id)) : null;
+    if (p.e && (!COMPOUND.has(wp) || wp === gp)) return;
+    const regions = flagged.filter(r => blockedFor(want, r, ctx.zones?.[r] || 'caution'));
+    const what = COMPOUND.has(wp) ? up(PATTERN_NAME[wp]) : `Вправа на ${MUSCLE_ACC[p.muscle] || p.muscle}`;
+    const why = regions.length
+      ? `${what}: сьогодні прибрали, бо це навантажує ${areaLabels(regions)}. ${p.e ? `Замість цього «${p.e.name}».` : 'Безпечної заміни за твоїм обладнанням немає.'}`
+      : `${what}: немає підходящої вправи за твоїм обладнанням.`;
+    add(k, { muscle: p.muscle, pattern: COMPOUND.has(wp) ? wp : null, regions, why });
+  });
+  return { exercises, gaps };
 }
 
 // ---------- manual plan edits (state.planEdits[dayType]) ----------
@@ -168,9 +218,10 @@ export function whyUnavailable(ex, ctx) {
   if (ctx.location === 'home' && !ex.home) return 'для залу, вдома недоступна';
   if (!hasMachine(ex, ctx.gym)) return 'потрібного тренажера немає у твоєму залі';
   if (!hasEquipment(ex, ctx.equipment, ctx.location, ctx.gym)) return 'немає потрібного обладнання';
+  if (!gentleOk(ex, new Set(ctx.injuries || []))) return 'з’являється в плані, коли болить плече чи лікоть';
   if (ex.level > (LEVEL_MAX[ctx.level] || 3)) return 'надто складна для твого рівня';
   const protect = new Set(ctx.injuries || []);
-  if (stressBlocked(ex, protect) || blockedByInjury(ex, protect)) return 'навантажує місце, яке болить';
+  if (stressBlocked(ex, protect, ctx.zones, ctx.allow) || blockedByInjury(ex, protect)) return 'навантажує місце, яке болить';
   if (ctx.exclude && ctx.exclude.has(ex.id)) return 'ти позначив її як болючу або небажану';
   return null;
 }
@@ -209,13 +260,26 @@ export function checkinRules({ sleep, energy }) {
   return { sets: notes.length ? REDUCED_SETS : BASE_SETS, notes };
 }
 
-// Next swap candidate for a slot: same muscle, not already in the workout,
-// not any exercise this slot has already held, not painful.
+// Next swap candidate for a slot: same muscle, not already in the workout, not any exercise this slot has already held, not painful.
+// The movement pattern is kept when an allowed exercise of the same pattern exists (a press is swapped for a press, a row for a row);
+// only when none is left does the next best exercise of the muscle step in. Within a pattern the order is the usual one (gentlest first when a region is flagged).
 export function swapCandidate(slot, workout, ctx) {
   const taken = new Set(workout.exercises.map(x => x.id));
   for (const id of slot.history || []) taken.add(id);
   const list = candidates(slot.muscle, { ...ctx, exclude: new Set([...(ctx.exclude || []), ...taken]) });
-  return list[0] || null;
+  const want = family(movementOf(slot.id));
+  return (want && list.find(e => family(movementOf(e.id)) === want)) || list[0] || null;
+}
+
+// An easier variant of the slot's exercise: the next entries of its fallback chain (capable first) that pass every filter and are not
+// already in today's workout. null when the chain has nothing gentler for this muscle. Walks forward only, so it always ends.
+export function easierVariant(slot, workout, ctx) {
+  const chain = chainOf(slot.id);
+  if (!chain) return null;
+  const inWorkout = new Set(workout.exercises.map(x => x.id));
+  const ok = new Set(candidates(slot.muscle, { ...ctx, exclude: new Set(ctx.exclude || []) }).map(e => e.id));
+  for (const id of chain.slice(chain.indexOf(slot.id) + 1)) if (ok.has(id) && !inWorkout.has(id)) return exById(id);
+  return null;
 }
 
 // Manual-pick options for a slot: same muscle, available here, not already in today's workout.
@@ -233,7 +297,7 @@ export const estMinutes = (exercises, restSec = 90) =>
   Math.round((5 + exercises.reduce((a, x) => a + x.sets * (45 + restSec), 0) / 60) / 5) * 5;
 
 // Why a matching exercise is not offered: relax one rule at a time and see which one brings it back.
-// → 'removed' | 'injury' | 'equipment' | 'gym' | 'home' | 'level'
+// → 'removed' | 'injury' | 'equipment' | 'gym' | 'home' | 'gentle' | 'level'
 export function hiddenReason(e, ctx) {
   const inc = c => candidates(e.muscle, c).some(x => x.id === e.id);
   if (inc({ ...ctx, exclude: new Set() })) return 'removed';
@@ -241,5 +305,6 @@ export function hiddenReason(e, ctx) {
   if (inc({ ...ctx, equipment: null })) return 'equipment';
   if (inc({ ...ctx, gym: null })) return 'gym';
   if (inc({ ...ctx, location: 'gym' })) return 'home';
+  if (!gentleOk(e, new Set(ctx.injuries || []))) return 'gentle';
   return 'level';
 }
