@@ -5,7 +5,7 @@ import { EXERCISES } from '../data/exercises.js';
 const comma = n => (n == null ? '' : String(n).replace('.', ','));
 const toNum = v => { const t = String(v ?? '').trim().replace(',', '.'); return t === '' ? null : Number(t); };
 
-// Body weight: kg, 30–250, empty = not given. onChange(kg|null) fires on every valid change (invalid text is ignored, not saved).
+// Body weight: kg, 30–250, empty = not given. onChange(kg|null) fires on every change: a valid number, or null for empty / invalid text (the field then shows the error).
 export function bodyWeightField({ value, onChange, id = 'bw-input' }) {
   const err = h('p', { class: 'field-error', role: 'alert' });
   const input = h('input', { class: 'input num', id, name: 'bodyweight', inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', placeholder: 'наприклад, 70', value: comma(value), 'aria-label': 'Вага тіла, кг',
@@ -14,7 +14,7 @@ export function bodyWeightField({ value, onChange, id = 'bw-input' }) {
       if (n == null) { err.textContent = ''; input.classList.remove('invalid'); onChange(null); return; }
       const ok = Number.isFinite(n) && n >= 30 && n <= 250;
       err.textContent = ok ? '' : 'Вага від 30 до 250 кг'; input.classList.toggle('invalid', !ok);
-      if (ok) onChange(n);
+      onChange(ok ? n : null);   // never keep an older valid value while the field shows something else
     } });
   return h('div', { class: 'wt-field' }, h('label', { class: 'label', for: id }, 'Вага тіла, кг'), input, err);
 }

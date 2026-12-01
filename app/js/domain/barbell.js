@@ -1,23 +1,27 @@
 // Barbell helpers (critique F12/F13). Pure: plate maths and warm-up ramp, no DOM, no state access.
 
 import { EXERCISES } from '../data/exercises.js';
+import { implOf, barOf, isBarImpl, normEquip } from './loads.js';
 
 export const BAR_KG = 20;
 const EQUIP = new Map(EXERCISES.map(e => [e.id, e.equip]));
+const EXBY = new Map(EXERCISES.map(e => [e.id, e]));
 export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 
 // Barbell exercises where the plate calculator makes sense (T-bar row uses a landmine, not a loaded bar).
 export const usesPlates = ex => !!ex && ex.equip === 'barbell' && ex.id !== 't_bar_row';
 
-const UNIT = 1.25; // every plate is a multiple of it
+const UNIT = 1.25; // every default plate is a multiple of it (with a bigger smallest plate, the smallest plate is the unit)
 
 // Plates per side for a total weight on a 20 kg bar, with the fewest plates (exact DP, not greedy).
 // → { ok, perSide: [{ kg, count }], sideKg, remainder }
 //   ok: total >= bar; remainder: kg that no plate combination can make (total not a multiple of 2.5).
 export function platesPerSide(total, { bar = BAR_KG, plates = PLATES } = {}) {
+  plates = plates.filter(p => p > 0 && Math.abs(p / Math.min(...plates) - Math.round(p / Math.min(...plates))) < 1e-9);   // every plate a whole multiple of the smallest
   const t = Number(total);
   if (!Number.isFinite(t) || t < bar || t > 500) return { ok: false, perSide: [], sideKg: 0, remainder: 0 };
-  const side = Math.floor(((t - bar) / 2) / UNIT + 1e-9);       // whole 1,25 kg units per side
+  const UNIT = plates.length ? Math.min(...plates) : 1.25;
+  const side = Math.floor(((t - bar) / 2) / UNIT + 1e-9);       // whole units (smallest plate) per side
   const remainder = Math.round((t - bar - side * UNIT * 2) * 100) / 100;
   const cost = new Array(side + 1).fill(Infinity), via = new Array(side + 1).fill(0);
   cost[0] = 0;
@@ -44,14 +48,19 @@ export const implKind = equip => (equip === 'barbell' ? 'bar' : equip === 'dumbb
 const REPS = { 0.5: 8, 0.7: 5 };
 
 // One warm-up generator (engine-design.md section 7). kind: 'bar' | 'db' | 'stack' (or an equip name); W: working weight.
+// opts.eq (equipment config, loads.js) makes the lightest load and the step the user's own: their bar (15 / 20 kg, or the EZ / trap bar of the exercise
+// via opts.bar), the smallest dumbbell, the first pin. Without it the defaults (20 kg bar, 2,5 kg dumbbell, 5 kg pin) apply.
 // Returns [{ w, r }]: every weight >= the implement's lightest load and < W, strictly increasing, at most 4 sets.
 // Nothing when the work is the bar itself (or lighter), or when W is missing. opts.compound = barbell lift that earns a full ramp.
-export function warmup(kind, W, { compound = true } = {}) {
+export function warmup(kind, W, { compound = true, eq = null, bar = null } = {}) {
   const k = MIN_LOAD[kind] != null ? kind : implKind(kind);
   const w = Number(W);
   if (!k || !Number.isFinite(w) || w <= 0) return [];
-  const min = MIN_LOAD[k], inc = STEP[k];
-  const snap = x => Math.max(min, Math.round(x / inc) * inc);
+  const e = eq ? normEquip(eq) : null;
+  const barKg = Number.isFinite(bar) && bar > 0 ? bar : e ? e.bar : BAR_KG;
+  const min = k === 'bar' ? barKg : e ? (k === 'db' ? e.dbStep : e.stackStep) : MIN_LOAD[k];
+  const inc = k === 'bar' ? (e ? Math.max(2.5, 2 * e.plate) : STEP.bar) : e ? (k === 'db' ? e.dbStep : e.stackStep) : STEP[k];
+  const snap = x => Math.max(min, k === 'bar' ? min + Math.round((x - min) / inc) * inc : Math.round(x / inc) * inc);
   let plan = [];                                              // [{ w, r }]
   if (k === 'bar') {
     if (w <= min) return [];                                  // the empty bar is the first working set: nothing below it, ever
@@ -80,7 +89,10 @@ export const firstCompoundIndex = exercises => exercises.findIndex(x => !x.skipp
 
 // Light single-set warm-up (opener of a non-compound muscle group). `min` >= the bar means a barbell.
 export const lightWarmup = (kg, min = 2.5) => warmup(min >= BAR_KG ? 'bar' : 'db', kg, { compound: false });
-export const warmupFor = (id, kg, equip) => warmup(implKind(equip) || 'db', kg, { compound: WARMUP_LIFTS.has(id) });   // unknown / bodyweight (weighted): the light dumbbell rule
+export const warmupFor = (id, kg, equip, eq = null) => {
+  const ex = EXBY.get(id), impl = ex ? implOf(ex) : null;
+  return warmup(implKind(equip) || 'db', kg, { compound: WARMUP_LIFTS.has(id), eq, bar: eq && impl && isBarImpl(impl) ? barOf(impl, normEquip(eq)) : null });
+};   // unknown / bodyweight (weighted): the light dumbbell rule
 
 // Indexes that carry warm-ups: the first (non-skipped) exercise of every muscle group in the session, plus the
 // first barbell compound (it keeps its ramp even when a lighter exercise opened its muscle).
@@ -97,12 +109,12 @@ const num = v => { const n = Number(String(v ?? '').trim().replace(',', '.')); r
 // Keeps `x.warm` in step with the workout: warm-up rows go on the opener of each new muscle group (a swap or skip moves them).
 // Auto rows follow the first working set's weight (or `fallback(x)`) until the user edits them or ticks them off.
 // Warm-up sets live apart from `x.log`, so volume, PRs, set counts and suggestions never see them.
-export function syncWarmups(exercises, fallback = () => null) {
+export function syncWarmups(exercises, fallback = () => null, eq = null) {
   const idx = warmupIndexes(exercises);
   exercises.forEach((x, i) => {
     if (!idx.has(i) || x.skipped) { if (x.warm && !x.warm.some(r => r.done)) delete x.warm; return; }
     const ref = num(x.log[0]?.w) ?? num(x.prefill) ?? fallback(x);
-    const ramp = warmupFor(x.id, ref, EQUIP.get(x.id));
+    const ramp = warmupFor(x.id, ref, EQUIP.get(x.id), eq);
     if (!x.warm) x.warm = ramp.map(r => ({ w: String(r.w), r: String(r.r), done: false, auto: true }));
     else {
       ramp.forEach((r, m) => { const row = x.warm[m]; if (row && row.auto && !row.done) row.w = String(r.w); });

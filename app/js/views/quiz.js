@@ -14,6 +14,7 @@ import { gymPicker } from '../ui/gym-picker.js';
 import { gymWarning } from '../domain/gym-audit.js';
 import { bodyWeightField, seedRows } from '../ui/loads-form.js';
 import { normEquip } from '../domain/loads.js';
+import { LOAD_REF } from '../data/exload.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel, splitChoices } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
 import { ctxFor, adaptationLines, enableGymGroups } from '../core/session.js';
@@ -263,7 +264,7 @@ export function splitCard(sp, { selected, userDays, onPick, badge }) {
 function seedsFromQuiz(q) {
   if (!q.level || q.level === 'beginner') return {};
   const t = new Date().toISOString();
-  return Object.fromEntries(Object.entries(q.seeds || {}).filter(([, v]) => v && v.w > 0 && v.r >= 1).map(([id, v]) => [id, { w: v.w, r: v.r, stale: q.level === 'returning', t }]));
+  return Object.fromEntries(Object.entries(q.seeds || {}).filter(([id, v]) => id in LOAD_REF && v && v.w > 0 && v.w <= 500 && Number.isInteger(v.r) && v.r >= 1 && v.r <= 30).map(([id, v]) => [id, { w: v.w, r: v.r, stale: q.level === 'returning', t }]));
 }
 
 function weightStep(err) {

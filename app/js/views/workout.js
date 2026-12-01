@@ -15,7 +15,7 @@ import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain
 import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
 import { adviseFor, targetReps, stepFor } from '../domain/suggest.js';
 import { calibrate, implOf, normEquip, whyText, incFor } from '../domain/loads.js';
-import { usesPlates, platesPerSide, syncWarmups, BAR_KG } from '../domain/barbell.js';
+import { usesPlates, platesPerSide, syncWarmups, PLATES } from '../domain/barbell.js';
 import { ctxFor, quickSwap, pickExercise, easierFor, recordPain, regionsFor, painCap, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
 
 const lib = await import('./library.js').catch(() => null);
@@ -132,7 +132,8 @@ function mountRest() {
 const PLATE_CLS = { 25: 'p25', 20: 'p20', 15: 'p15', 10: 'p10', 5: 'p5', 2.5: 'p2', 1.25: 'p1' };
 const fmtPlate = n => String(Math.round(n * 100) / 100).replace('.', ',');
 export function openPlates(total, name) {
-  const r = platesPerSide(total);
+  const eqc = normEquip(load().model?.equip), BAR_KG = eqc.bar;
+  const r = platesPerSide(total, { bar: BAR_KG, plates: PLATES.filter(p => p >= eqc.plate) });
   let close;
   const body = !r.ok
     ? h('p', { class: 'plate-empty' }, total > 0 ? `Це легше за порожню штангу (${BAR_KG} кг). Диски не потрібні.` : 'Введи вагу, і ми порахуємо диски.')
@@ -228,11 +229,11 @@ export function exerciseView(i) {
   // F1/F2: today's suggested weight (history → progression, none → conservative start).
   const sug = e.bw || timed ? null : adviseFor(s, e, x.reps, w.checkin?.energy);
   const eq = normEquip(s.model?.equip), impl = implOf(e), wStep = impl ? incFor(impl, eq) : 2.5, kgLabel = String(wStep).replace('.', ',');
-  syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null));
+  syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null), eq);
   const warmIns = [];
   // The ramp can appear, grow or shrink while set 1 is typed (first run has no prefill): rebuild the rows then.
   const paintWarm = () => {
-    syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null));
+    syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null), eq);
     if ((x.warm || []).length !== warmIns.length) return fillWarm();
     (x.warm || []).forEach((l, m) => { const v = String(l.w).replace('.', ','); if (warmIns[m] && warmIns[m].value !== v) warmIns[m].value = v; });
   };
@@ -339,7 +340,7 @@ export function exerciseView(i) {
   };
   [['easy', 'Легко'], ['ok', 'Якраз'], ['hard', 'Важко']].forEach(([id, label]) => fb.append(h('button', { type: 'button', class: 'fb-btn', onclick: () => {
     x.fb = id;
-    const w0 = kgOk(x.log[0].w), reps0 = parseInt(x.log[0].r, 10);
+    const w0 = kgOk(x.log[0].w) > 0 ? kgOk(x.log[0].w) : null, reps0 = parseInt(x.log[0].r, 10);
     const nw = impl && w0 != null ? calibrate({ w: w0, reps: reps0, tap: id, top: targetReps(x.reps) || 10, impl, eq }) : null;
     if (nw != null) x.log.forEach((l, m) => { if (m > 0 && !l.done) setW(m, String(nw).replace('.', ',')); });
     save(); paintFb(); haptic(8); track('set_feedback', { ex: x.id, fb: id });

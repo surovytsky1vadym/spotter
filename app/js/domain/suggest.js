@@ -43,7 +43,11 @@ export function suggestWeight({ ex, last, plannedReps, energy, eq = null }) {
   const impl = eq ? implOf(ex) : null;
   if (impl) {
     if (energy != null && energy <= 2) return { kg: Math.max(minLoad(impl, eq), snap(last.w * 0.9, impl, eq)), kind: 'down', from: last.w };
-    if (hit) return { kg: snap(last.w + incFor(impl, eq), impl, eq), kind: 'up', from: last.w };
+    if (hit) {
+      let kg = snap(last.w + incFor(impl, eq), impl, eq);
+      if (kg <= last.w + 1e-9) kg = snap(last.w + 1e-6, impl, eq, 'up');   // a fixed-bell list or a step that rounds back: take the next loadable instead
+      if (kg > last.w + 1e-9) return { kg, kind: 'up', from: last.w };      // nothing heavier exists (top of the rack): hold
+    }
     return { kg: last.w, kind: 'hold', from: last.w };
   }
   if (energy != null && energy <= 2) return { kg: Math.max(minWeight(ex), roundTo(last.w * 0.9, STEP)), kind: 'down', from: last.w };
@@ -92,14 +96,14 @@ export function adviseLoad(ctx) {
     if (age > STALE_DAYS) {
       const mu = est?.mu ?? epley(last.w, top);
       let kg = Math.min(snap(loadAt(mu, top, 3) * STALE_FACTOR, impl, eq), last.w);
-      kg = Math.max(minLoad(impl, eq), kg);
+      kg = Math.max(minLoad(impl, eq), Math.min(kg, snap(last.w, impl, eq, 'down')));
       return { kg, kind: 'stale', why: { key: 'load.stale', vars: { days: age, w: fmt(kg) } }, low: true };
     }
     const r = suggestWeight({ ex, last, plannedReps, energy, eq });
     if (!r || r.kind === 'hold') return null;
     if (r.kind === 'down') return { ...r, why: { key: 'load.down.energy', vars: { p: Math.round((1 - r.kg / last.w) * 100) } } };
     const rail = applyRails({ kg: r.kg, last: last.w, e1rm: est?.mu ?? null, rangeBottom: bottom, impl, eq });
-    return { ...r, kg: rail.kg, why: rail.clipped ? { key: 'load.rail', vars: { p: 10 } } : null };
+    return { ...r, kg: rail.kg, why: rail.clipped ? { key: 'load.rail', vars: { p: rail.pct } } : null };
   }
 
   // No history of this exercise: remembered weight, a related lift, else the body-weight prior.
