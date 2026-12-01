@@ -206,7 +206,7 @@ test('state v7 -> v8: model.meso added, junk dropped, idempotent', () => {
   const v7 = { ...fresh(), v: 7, history: [{ wid: 'a', exercises: [] }] };
   delete v7.model.meso;
   const s = migrate(v7);
-  assert.equal(s.v, 8); assert.deepEqual(s.model.meso, { start: null }); assert.equal(s.history.length, 1);
+  assert.equal(s.v, 9); assert.deepEqual(s.model.meso, { start: null }); assert.equal(s.history.length, 1);
   assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))), s);
   assert.equal(migrate({ ...fresh(), model: { meso: { start: '2026-11-02T10:00:00Z' } } }).model.meso.start, '2026-11-02T10:00:00Z');
   assert.equal(migrate({ ...fresh(), model: { meso: { start: 'zzz' } } }).model.meso.start, null);

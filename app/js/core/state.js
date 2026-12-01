@@ -3,9 +3,11 @@ import { defaultEquipment, EQUIPMENT_IDS, REST_OPTIONS, AREAS } from '../data/la
 import { EXMETA } from '../data/exmeta.js';
 import { clampCap, newEntry, CAP_DEFAULT } from '../domain/pain.js';
 import { MACHINE_IDS } from '../data/machines.js';
+import { DAY_TYPES } from '../data/splits.js';
 import { LOAD_REF } from '../data/exload.js';
 import { normEquip } from '../domain/loads.js';
 import { clampMinutes } from '../domain/prescribe.js';
+import { emptyMissed } from '../domain/missed.js';
 
 const KEY = 'spotter.v1';
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -16,7 +18,7 @@ export function randomCode(n) {
 }
 
 export const fresh = () => ({
-  v: 8,
+  v: 9,
   uid: 'SP-' + randomCode(4),
   secret: randomCode(8),
   createdAt: new Date().toISOString(),
@@ -35,6 +37,7 @@ export const fresh = () => ({
   dismissed: {},        // one-off hints the user closed: { gymCard: true }
   model: { pain: {}, returns: {}, equip: normEquip(null), seed: {}, meso: { start: null } }, // engine v2: pain[region] = zone entry (domain/pain.js); returns[exId] = { region, at, used } (return path); equip = bar/plates/dumbbells/stack/body weight (domain/loads.js); seed[exId] = { w, r, stale, t } remembered working weight
   gym: null,            // "my gym" machine ids: null = everything available, else array of ids
+  missed: emptyMissed(), // missed sessions (domain/missed.js): log of the user's choices, a pending carry (merge into a day / move to a date), what was already asked
   history: [],          // saved workouts, newest last
   active: null,         // workout in progress
   queue: [],            // events not yet delivered
@@ -54,10 +57,11 @@ const posInt = n => (Number.isInteger(n) && n > 0 && n < 100 ? n : null);
 // v5 → v6: model.equip (equipment config + optional body weight) and model.seed (remembered working weights from the quiz). e1RM is derived from history, never stored.
 // v6 → v7: settings.minutes (free session length, 20–150, null = not set) and settings.restMode ('auto' = rest by exercise class; an old restSec other than 90 was a choice, so it stays 'fixed'). profile.goal may now be 'strength'.
 // v7 → v8: model.meso = { start: ISO date | null }, the start of the «Сила» 4-week wave (week = whole weeks since start, mod 4; restarts after a break of 8+ weeks). Progression itself is derived from history, never stored.
+// v8 → v9: missed = { log: [{ dayType, date, n, choice, at }], carry: null | { kind: 'merge' | 'move', dayType, variant, at | date, into? }, handled: { through: 'YYYY-MM-DD' | null, wid } }: the answer to «Пропущено…», remembered for that occurrence.
 // Also (still v4, fields only added with defaults): settings.reminderTime «HH:MM» (default 18:00), dismissed.gymCard. Idempotent.
 export function migrate(st) {
   const fromV = Number.isInteger(st.v) ? st.v : 0;
-  st.v = 8;
+  st.v = 9;
   st.settings = { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00', ...obj(st.settings) };
   st.settings.minutes = clampMinutes(st.settings.minutes);
   if (typeof st.settings.reminderTime !== 'string' || !TIME_RE.test(st.settings.reminderTime)) st.settings.reminderTime = '18:00';
@@ -82,6 +86,7 @@ export function migrate(st) {
   if (!Array.isArray(st.history)) st.history = [];
   if (!Array.isArray(st.queue)) st.queue = [];
   migrateModel(st);
+  migrateMissed(st);
   if (st.profile) {
     const p = st.profile;
     if (!Array.isArray(p.injuries)) p.injuries = [];
@@ -92,6 +97,22 @@ export function migrate(st) {
     if (!st.settings.days) st.settings.days = p.days;
   }
   return st;
+}
+
+const DKEY = /^\d{4}-\d\d-\d\d$/;
+const CHOICES = ['A', 'B', 'C', 'D', 'F'];
+function migrateMissed(st) {
+  const m = obj(st.missed), base = emptyMissed();
+  const log = (Array.isArray(m.log) ? m.log : []).map(obj).filter(e => typeof e.dayType === 'string' && DKEY.test(e.date) && CHOICES.includes(e.choice))
+    .map(e => ({ dayType: e.dayType, date: e.date, n: Number.isInteger(e.n) && e.n > 0 && e.n < 10 ? e.n : 1, choice: e.choice, at: isoOr(e.at, new Date(0).toISOString()) })).slice(-30);
+  const c = obj(m.carry);
+  const okType = typeof c.dayType === 'string' && c.dayType in DAY_TYPES;
+  const variant = Number.isInteger(c.variant) && c.variant >= 0 && c.variant < 6 ? c.variant : 0;
+  let carry = null;
+  if (okType && c.kind === 'merge' && Number.isInteger(c.at) && c.at >= 0 && typeof c.into === 'string' && c.into in DAY_TYPES) carry = { kind: 'merge', dayType: c.dayType, variant, at: c.at, into: c.into };
+  if (okType && c.kind === 'move' && DKEY.test(c.date)) carry = { kind: 'move', dayType: c.dayType, variant, date: c.date };
+  const h = obj(m.handled);
+  st.missed = { ...base, log, carry, handled: { through: DKEY.test(h.through) ? h.through : null, wid: typeof h.wid === 'string' ? h.wid : null } };
 }
 
 // Pain model: one entry per flagged region (profile.injuries is the source of truth; entries of regions no longer flagged are dropped).

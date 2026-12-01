@@ -13,7 +13,8 @@ import { splitLabel } from '../data/splits.js';
 import { planDates, effectiveWeekdays } from '../domain/calendar.js';
 import { planEditHref } from './plan-edit.js';
 import { navHeader, wireHeader } from '../ui/components.js';
-import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines, trainingLocation } from '../core/session.js';
+import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines, trainingLocation, movedDue } from '../core/session.js';
+import { missedCard } from './missed.js';
 
 const opt = p => import(p).catch(() => null);
 const [charts, bodymap, recovery, progress, historyMod] = await Promise.all([
@@ -42,7 +43,7 @@ function heroCard(s) {
     cover({ key: `day:${active ? active.dayType : dt}`, family: fam, kenBurns: true, scrim: 'bottom', vt: 'hero-cover' }),
     h('div', { class: 'hero-top' },
       h('span', { class: 'chip chip-glass' }, active ? h('span', { class: 'live-dot', 'aria-hidden': 'true' }) : null,
-        active ? 'Тренування триває' : `День ${cycleIndex()} з ${sp.days.length} · ${splitLabel(sp)}`)),
+        active ? 'Тренування триває' : movedDue() ? 'Перенесене тренування' : `День ${cycleIndex()} з ${sp.days.length} · ${splitLabel(sp)}`)),
     h('div', { class: 'hero-body' },
       h('p', { class: 'kicker kicker-light' }, active ? 'Продовжуй' : 'Наступне тренування'),
       h('h1', { class: 'display hero-title', id: 'hero-title' }, dayTitle(active ? active.dayType : dt, active ? active.variant : variant)),
@@ -242,9 +243,11 @@ export function homeView() {
   const s = load();
   const doneRec = s.active ? null : todayRec(s);
   const hd = tabHeader({ title: 'Сьогодні', kicker: longDate(), trailing: avatar(s.nick, { onClick: () => go('#/profile', { dir: 'fade' }) }) });
+  const ask = doneRec || s.active ? null : missedCard();
   const node = h('div', { class: 'home' },
     hd.node,
-    h('div', { class: 'page home-page' },
+    h('div', { class: 'page home-page' + (ask ? ' has-missed' : '') },
+      ask,
       doneRec ? doneCard(s, doneRec) : heroCard(s),
       doneRec ? weekRecap(s) : null,
       doneRec ? null : restBanner(s),

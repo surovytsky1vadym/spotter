@@ -14,6 +14,7 @@ import { TAP_RIR, normEquip, implOf, snap } from '../domain/loads.js';
 import { prescribe, roleOf } from '../domain/prescribe.js';
 import { adviseFor } from '../domain/suggest.js';
 import { waveWeek, returnPlan, returnSets } from '../domain/progression.js';
+import { missedOffer, applyChoice, carryDue, expireCarry, clearCarry, mergePlans, budgetOf } from '../domain/missed.js';
 
 const S = () => load();
 
@@ -88,10 +89,14 @@ export function enableGymGroups(gymIds, machines) {
 }
 
 export const currentSplit = () => splitById(S().settings.split);
-export const nextDayType = () => { const sp = currentSplit(); return sp ? sp.days[S().rotation % sp.days.length] : null; };
+// A session the user moved to a date (missed-session choice C) that is due now, else null. Home and the check-in show it instead of the rotation's day.
+export const movedDue = () => { const c = carryDue(S()); return c && c.kind === 'move' ? c : null; };
+export const mergeDue = () => { const c = carryDue(S()); return c && c.kind === 'merge' ? c : null; };
+export const nextDayType = () => { const sp = currentSplit(); const mv = movedDue(); return mv ? mv.dayType : sp ? sp.days[S().rotation % sp.days.length] : null; };
 // A/B variation: occurrence index of today's day type within the week (0 = A). Deterministic, from the rotation only.
 export const nextVariant = () => {
   const sp = currentSplit(); if (!sp) return 0;
+  const mv = movedDue(); if (mv) return mv.variant;
   const i = S().rotation % sp.days.length;
   return sp.days.slice(0, i).filter(d => d === sp.days[i]).length;
 };
@@ -113,13 +118,44 @@ export const cycleIndex = () => { const sp = currentSplit(); return sp ? (S().ro
 export const defaultWhere = () => (trainingLocation() === 'both' ? S().lastWhere || 'gym' : trainingLocation());
 
 // baseCount = length of the unedited plan: the «fewer than 5» note is about injuries/equipment, not the user's own removals.
+// The user's plan for a day type (their edits applied; never empty when the generated plan is not).
+export function planFor(dt, variant, where = defaultWhere()) {
+  const ctx = ctxFor(where), goal = S().profile.goal;
+  const edited = buildDayEdited(dt, ctx, goal, variant, S().planEdits);
+  return edited.length ? edited : buildDay(dt, ctx, goal, variant);
+}
+// With a pending merge due, today's plan plus the missed day's main work (nothing of today's own plan is cut).
+const withMerge = (items, where) => {
+  const mg = mergeDue(); if (!mg) return { items, merged: null };
+  const { items: out, extra } = mergePlans(items, planFor(mg.dayType, mg.variant, where), { budget: budgetOf(S().settings), settings: S().settings });
+  return extra.length ? { items: out, merged: { dayType: mg.dayType, extra: extra.length } } : { items, merged: null };
+};
 export function planPreview(where = defaultWhere()) {
   const dt = nextDayType();
   const ctx = ctxFor(where), goal = S().profile.goal;
   const rep = dt ? buildDayReport(dt, ctx, goal, nextVariant()) : { exercises: [], gaps: [], full: 0 };
   const base = rep.exercises;
   const edited = dt ? buildDayEdited(dt, ctx, goal, nextVariant(), S().planEdits) : [];
-  return { dayType: dt, exercises: edited.length ? edited : base, baseCount: rep.full ?? base.length, variant: variantLetter(), gaps: rep.gaps };
+  const { items, merged } = withMerge(edited.length ? edited : base, where);
+  return { dayType: dt, exercises: items, baseCount: rep.full ?? base.length, variant: variantLetter(), gaps: rep.gaps, merged };
+}
+
+// ---------- missed sessions (coach audit Part E) ----------
+// The question to ask on Home (null when nothing was missed or it was already answered). Also drops a carry that can no longer apply.
+export function missedAsk(now = new Date()) {
+  const s = S();
+  if (!s.profile || !currentSplit()) return null;
+  if (expireCarry(s, now)) save();
+  return missedOffer(s, now, (dt, v) => planFor(dt, v));
+}
+// choice: { id, at?, date? } from the options of missedAsk(). The answer is remembered for this occurrence.
+export function chooseMissed(choice, now = new Date()) {
+  const s = S();
+  const entry = applyChoice(s, choice, now);
+  if (!entry) return null;
+  save();
+  track('missed_choice', { dayType: entry.dayType, n: entry.n, choice: entry.choice });
+  return entry;
 }
 
 // Honest note when injuries, location or equipment leave fewer than 5 exercises.
@@ -199,13 +235,15 @@ export function startWorkout(ci) {
   const ctx = ctxFor(where);
   const variantIdx = nextVariant();
   const { exercises: base, gaps, full } = buildDayReport(dayType, ctx, s.profile.goal, variantIdx);
-  const plan = buildDayEdited(dayType, ctx, s.profile.goal, variantIdx, s.planEdits);
+  const edited0 = buildDayEdited(dayType, ctx, s.profile.goal, variantIdx, s.planEdits);
+  const { items: plan, merged } = withMerge(edited0, where);
+  const fromMiss = movedDue() ? 'move' : merged ? 'merge' : null;
   const { sets, notes } = checkinRules(ci);
   const setsFor = x => (sets < BASE_SETS ? reducedSets(x.sets) : x.sets);   // check-in cuts apply on top of manual sets
   const adapt = adaptationLines(where, dayType, { sleep: ci.sleep, energy: ci.energy, sets }, variantIdx);
   const wid = 'W' + Date.now().toString(36);
   const workout = { wid, startedAt: new Date().toISOString(), split: s.settings.split, dayType, variant: variantLetter(), where, sets, notes,
-    checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, adapt, exercises: [], began: null };
+    checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, adapt, exercises: [], began: null, ...(fromMiss ? { fromMiss } : {}) };
   // An editor that removed everything must not give an empty workout: fall back to the generated plan.
   workout.exercises = (plan.length ? plan : base).map(x => slotFor(x.id, x.muscle, setsFor(x), x.reps, { rx: x.rx }));
   if (full < 5) (workout.info ||= []).push(shortNote(full));
@@ -386,6 +424,7 @@ export function commitWorkout() {
     wid: w.wid, date: now.toISOString(), startedAt: w.startedAt, split: w.split, dayType: w.dayType, ...(w.variant ? { variant: w.variant } : {}), where: w.where, checkin: w.checkin, notes: w.notes, adapt: w.adapt || [],
     durationMin: Math.max(1, Math.round((now - new Date(w.began || w.startedAt)) / 60000)),
     planned: w.exercises.reduce((a, x) => a + x.sets, 0),
+    ...(w.fromMiss ? { fromMiss: w.fromMiss } : {}),
     exercises: w.exercises.map(x => ({
       id: x.id, name: exName(x.id), muscle: x.muscle, pain: x.pain, skipped: x.skipped, swappedFrom: x.swappedFrom,
       ...(cleanNote(x.note, EX_NOTE_MAX) ? { note: cleanNote(x.note, EX_NOTE_MAX) } : {}),
@@ -405,7 +444,8 @@ export function commitWorkout() {
   const prevDate = s.history.length ? s.history[s.history.length - 1].date : null;
   if (!s.model.meso?.start || (prevDate && Date.parse(record.date) - Date.parse(prevDate) > 56 * 864e5)) s.model.meso = { start: record.date };
   s.history.push(record);
-  s.rotation += 1;
+  if (w.fromMiss === 'move') clearCarry(s);              // a moved session sits outside the rotation: it was already skipped
+  else { s.rotation += 1; if (w.fromMiss === 'merge') clearCarry(s); }
   s.active = null;
   save();
   track('workout_saved', { wid: w.wid, done: record.exercises.filter(x => !x.skipped).length, skipped: record.exercises.filter(x => x.skipped).length,

@@ -85,7 +85,7 @@ const got = await page.evaluate(async () => { const { load } = await import('./j
 note(got.hist === SEED.history.length && got.wid === SEED.history.map(w => w.wid).join(), `history survives the upgrade (${got.hist} workouts)`);
 note(got.nick === SEED.nick && got.uid === SEED.uid && got.split === SEED.settings.split && got.days === SEED.settings.days && got.rotation === SEED.rotation && got.goal === SEED.profile.goal, 'nick, code, split, days, rotation and goal survive');
 note(got.hasGender && got.gender === null, 'profile.gender added as null');
-note(got.v === 8 && got.lw === Object.keys(SEED.lastWeights).length && got.painful.join() === Object.keys(SEED.painful).join() && got.disliked.join() === Object.keys(SEED.disliked).join(), 'schema v8 (migrated from v4), last weights, removed exercises intact');
+note(got.v === 9 && got.lw === Object.keys(SEED.lastWeights).length && got.painful.join() === Object.keys(SEED.painful).join() && got.disliked.join() === Object.keys(SEED.disliked).join(), 'schema v9 (migrated from v4), last weights, removed exercises intact');
 note(got.pc === 3 && JSON.stringify(got.model) === JSON.stringify({ pain: {}, returns: {}, equip: { bar: 20, plate: 1.25, dbStep: 2.5, dbMax: 40, stackStep: 5, bw: null }, seed: {}, meso: { start: null } }), 'v5/v6/v8 fields: painCap 3, empty pain model, default equipment, no remembered weights, no wave start');
 note(got.wd === null && JSON.stringify(got.pe) === '{}' && got.gym === null, 'v4 fields: weekdays null, planEdits {}, gym null');
 note(got.mins === null && got.rmode === 'auto', 'Batch A fields: minutes null (no budget for old accounts), restMode auto');

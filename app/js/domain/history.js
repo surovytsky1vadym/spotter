@@ -60,7 +60,7 @@ export function deleteRecord(state, wid) {
   const wasLatest = state.history.every((r, k) => k === i || new Date(r.date) <= new Date(state.history[i].date));
   const [rec] = state.history.splice(i, 1);
   // Deleting the latest session steps the split rotation back so the cycle and A/B letter stay in step.
-  if (wasLatest && Number.isInteger(state.rotation)) state.rotation = Math.max(0, state.rotation - 1);
+  if (wasLatest && rec.fromMiss !== 'move' && Number.isInteger(state.rotation)) state.rotation = Math.max(0, state.rotation - 1);
   syncLastWeights(state);
   const still = new Set();
   for (const r of state.history) for (const x of r.exercises || []) if (!x.skipped && (x.sets || []).length) still.add(x.id);
