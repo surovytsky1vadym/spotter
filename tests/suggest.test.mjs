@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { minWeight, suggestWeight, startWeight, adjustAfterFeedback, lastSession, targetReps, isCompound } from '../app/js/domain/suggest.js';
+import { minWeight, suggestWeight, adviseLoad, adjustAfterFeedback, lastSession, targetReps, isCompound } from '../app/js/domain/suggest.js';
 
 const bench = { id: 'bench_press', equip: 'barbell', secondary: ['triceps', 'shoulders'] };
 const curl = { id: 'curl', equip: 'dumbbell', secondary: [] };
@@ -24,10 +24,13 @@ test('F1: rep ranges use the upper bound; no history or bodyweight → null', ()
   assert.equal(suggestWeight({ ex: bench, last: null, plannedReps: 10 }), null);
   assert.equal(suggestWeight({ ex: pushup, last: sess(0, [10]), plannedReps: 10 }), null);
 });
-test('F2: starting weights', () => {
-  assert.deepEqual(startWeight(bench), { kg: 20, kind: 'start' });
-  assert.equal(startWeight(curl).kg, 6);
-  assert.equal(startWeight(pushup), null);
+// Engine phase 2: the flat 20 / 6 / 15 kg starts are replaced by the cold-start prior (tests/loads.test.mjs has the full table).
+test('F2: starting weights come from the prior and never fall under the lightest load', () => {
+  const dbCurl = { id: 'db_curl', equip: 'dumbbell', secondary: [] };
+  const a = adviseLoad({ ex: { ...bench, id: 'bench_press' }, plannedReps: 10 });
+  assert.ok(a.kg >= 20 && a.kind !== 'hint', 'bench: at least the bar');
+  assert.equal(adviseLoad({ ex: dbCurl, plannedReps: 10 }).kg, 5);
+  assert.equal(adviseLoad({ ex: pushup, plannedReps: 10 }), null);
 });
 test('F2: Легко / Якраз / Важко adjust remaining sets', () => {
   assert.equal(adjustAfterFeedback(20, 'easy', bench), 22.5);
@@ -58,8 +61,10 @@ test('floors: never 0 kg for loaded equipment (bar 20, others 2,5)', () => {
   assert.equal(suggestWeight({ ex: bench, last: sess(20, [10]), plannedReps: 10, energy: 1 }).kg, 20);
 });
 
-test('B9 #9: machines and cables get a light starting hint of ~15 kg (2–3 stack plates), kind "hint"', () => {
-  assert.deepEqual(startWeight({ id: 'leg_press', equip: 'machine', secondary: [] }), { kg: 15, kind: 'hint' });
-  assert.deepEqual(startWeight({ id: 'cable_pushdown', equip: 'cable', secondary: [] }), { kg: 15, kind: 'hint' });
-  assert.equal(startWeight(pushup), null);
+test('Engine phase 2: machines and cables get a real start on the pin step (was a ~15 kg hint)', () => {
+  const lp = adviseLoad({ ex: { id: 'leg_press', equip: 'machine', secondary: [] }, plannedReps: 10 });
+  const pd = adviseLoad({ ex: { id: 'cable_pushdown', equip: 'cable', secondary: [] }, plannedReps: 10 });
+  assert.equal(lp.kind, 'cold'); assert.equal(lp.kg % 5, 0); assert.ok(lp.kg >= 5);
+  assert.equal(pd.kind, 'cold'); assert.equal(pd.kg % 5, 0);
+  assert.equal(adviseLoad({ ex: pushup, plannedReps: 10 }), null);
 });

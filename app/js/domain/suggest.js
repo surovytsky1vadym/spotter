@@ -1,5 +1,10 @@
-// Weight suggestions (critique F1/F2). Pure functions: no DOM, no state access.
+// Weight suggestions (critique F1/F2; engine phase 2 adds the cold-start prior, e1RM, rails: loads.js). Pure functions: no DOM, no state access.
 // F1 progressive overload from history, F2 conservative first-session start + «Легко / Якраз / Важко».
+
+import { LOAD_REF } from '../data/exload.js';
+import { EXMETA } from '../data/exmeta.js';
+import { zonesOf } from './pain.js';
+import { implOf, isBarImpl, normEquip, minLoad, incFor, snap, epley, loadAt, e1rmGuess, startFromE1rm, estimateFromHistory, applyRails, painFactor } from './loads.js';
 
 export const STEP = 2.5;
 // Floor for any suggested weight of loaded equipment: barbell = the empty bar, everything else 2,5 kg.
@@ -30,25 +35,98 @@ export function lastSession(history, exId) {
   return null;
 }
 
-// F1. → { kg, kind: 'up'|'hold'|'down', from } | null (null: bodyweight, or no usable history).
-export function suggestWeight({ ex, last, plannedReps, energy }) {
+// `eq` (a normalised equipment config, see loads.js) switches the steps to the implement: barbell 2,5, dumbbell = the rack step, stack = the pin step.
+export function suggestWeight({ ex, last, plannedReps, energy, eq = null }) {
   if (!ex || ex.bw || !last || !last.sets?.length || !(last.w > 0)) return null;
   const goal = targetReps(plannedReps);
   const hit = last.sets.every(s => Number(s.r) >= goal);
+  const impl = eq ? implOf(ex) : null;
+  if (impl) {
+    if (energy != null && energy <= 2) return { kg: Math.max(minLoad(impl, eq), snap(last.w * 0.9, impl, eq)), kind: 'down', from: last.w };
+    if (hit) return { kg: snap(last.w + incFor(impl, eq), impl, eq), kind: 'up', from: last.w };
+    return { kg: last.w, kind: 'hold', from: last.w };
+  }
   if (energy != null && energy <= 2) return { kg: Math.max(minWeight(ex), roundTo(last.w * 0.9, STEP)), kind: 'down', from: last.w };
   if (hit) return { kg: round1(last.w + (isCompound(ex) ? 2.5 : 1)), kind: 'up', from: last.w };
   return { kg: last.w, kind: 'hold', from: last.w };
 }
 
-// F2. Conservative first-ever weight: bar 20 kg, dumbbells 6 kg (6–8 range), machines/cables: a light hint
-// of 2–3 stack plates (~15 kg, kind 'hint'), bodyweight: none.
-export const MACHINE_HINT_KG = 15;
-export function startWeight(ex) {
-  if (!ex || ex.bw) return null;
-  if (ex.equip === 'barbell') return { kg: 20, kind: 'start' };
-  if (ex.equip === 'dumbbell') return { kg: 6, kind: 'start' };
-  if (ex.equip === 'machine' || ex.equip === 'cable') return { kg: MACHINE_HINT_KG, kind: 'hint' };
-  return null;
+// ---------- engine phase 2: the load to suggest today ----------
+export const STALE_DAYS = 56;      // a break this long = re-entry load (P2)
+const STALE_FACTOR = 0.95;         // [H] caution on top of the e1RM-based start after a long break
+const lowest = reps => { const n = String(reps ?? '').match(/\d+/g); return n ? Math.min(...n.map(Number)) : 8; };
+const daysSince = (iso, now) => Math.max(0, Math.round((now - Date.parse(iso)) / 864e5));
+
+// Where an exercise without its own data can borrow strength from: the same reference lift in history or in the remembered weights.
+function liftE1rm(lift, { history, seeds, now }) {
+  if (!lift || lift === 'iso' || lift === 'isoL') return null;
+  const ids = Object.keys(LOAD_REF).filter(id => LOAD_REF[id].lift === lift);
+  let best = null;
+  for (const id of ids) {
+    const est = estimateFromHistory(history, id);
+    if (est && est.n >= 2 && (!best || est.t > best.t)) best = { e1rm: est.mu / LOAD_REF[id].rel, t: est.t, stale: now - est.t > STALE_DAYS * 864e5 };
+  }
+  if (best) return best;
+  for (const id of ids) {
+    const sd = seeds?.[id];
+    if (sd && sd.w > 0 && sd.r > 0) { const e = epley(sd.w, sd.r) / LOAD_REF[id].rel; if (!best || e > best.e1rm) best = { e1rm: e, t: null, stale: !!sd.stale }; }
+  }
+  return best;
+}
+
+// → { kg, kind: 'up'|'down'|'cold'|'bar'|'stale', why: { key, vars }|null, low?: true } | null (nothing to suggest: hold, bodyweight, unknown implement).
+// ctx: { ex, history, plannedReps, energy, equip (raw model.equip), gender, level, seeds (model.seed), zones, now }
+export function adviseLoad(ctx) {
+  const { ex, history = [], plannedReps, energy = null, gender = null, level = null, seeds = null, zones = null, now = Date.now() } = ctx;
+  const impl = implOf(ex);
+  if (!ex || !impl) return null;
+  const eq = normEquip(ctx.equip);
+  const top = targetReps(plannedReps) || 10, bottom = lowest(plannedReps);
+  const factor = painFactor(EXMETA[ex.id]?.stress, zones);
+  const last = lastSession(history, ex.id);
+  const fmt = kg => kg;
+
+  if (last && last.w > 0) {
+    const age = daysSince(last.date, now);
+    const est = estimateFromHistory(history, ex.id);
+    if (age > STALE_DAYS) {
+      const mu = est?.mu ?? epley(last.w, top);
+      let kg = Math.min(snap(loadAt(mu, top, 3) * STALE_FACTOR, impl, eq), last.w);
+      kg = Math.max(minLoad(impl, eq), kg);
+      return { kg, kind: 'stale', why: { key: 'load.stale', vars: { days: age, w: fmt(kg) } }, low: true };
+    }
+    const r = suggestWeight({ ex, last, plannedReps, energy, eq });
+    if (!r || r.kind === 'hold') return null;
+    if (r.kind === 'down') return { ...r, why: { key: 'load.down.energy', vars: { p: Math.round((1 - r.kg / last.w) * 100) } } };
+    const rail = applyRails({ kg: r.kg, last: last.w, e1rm: est?.mu ?? null, rangeBottom: bottom, impl, eq });
+    return { ...r, kg: rail.kg, why: rail.clipped ? { key: 'load.rail', vars: { p: 10 } } : null };
+  }
+
+  // No history of this exercise: remembered weight, a related lift, else the body-weight prior.
+  const ref = LOAD_REF[ex.id];
+  let e1rm = null, stale = false, low = true;
+  const sd = seeds?.[ex.id];
+  if (sd && sd.w > 0 && sd.r > 0) { e1rm = epley(sd.w, sd.r); stale = !!sd.stale; }
+  else if (ref) {
+    const lift = liftE1rm(ref.lift, { history, seeds, now });
+    if (lift) { e1rm = lift.e1rm * ref.rel; stale = lift.stale; }
+  }
+  if (e1rm == null) { const g = e1rmGuess(ex.id, { bw: eq.bw, gender, level }); if (g) e1rm = g.e1rm; }
+  if (e1rm == null) return minLoadAdvice(impl, eq);
+  const start = startFromE1rm(e1rm, { top, factor: factor * (stale ? STALE_FACTOR : 1), impl, eq });
+  const kg = start.kg;
+  const why = stale ? { key: 'load.stale.long', vars: { w: kg } }
+    : start.clipped && isBarImpl(impl) ? { key: 'load.bar', vars: { bar: kg } } : { key: 'load.cold', vars: { w: kg } };
+  return { kg, kind: stale ? 'stale' : start.clipped && isBarImpl(impl) ? 'bar' : 'cold', why, low };
+}
+// An exercise with no reference at all (should not happen: the table covers every loaded exercise): the lightest load.
+const minLoadAdvice = (impl, eq) => { const kg = minLoad(impl, eq); return { kg, kind: 'cold', why: { key: 'load.cold', vars: { w: kg } }, low: true }; };
+
+// State-aware wrapper for the views: reads the equipment, remembered weights, profile and pain zones.
+export function adviseFor(state, ex, plannedReps, energy) {
+  const m = state.model || {};
+  return adviseLoad({ ex, history: state.history, plannedReps, energy, equip: m.equip, seeds: m.seed, gender: state.profile?.gender, level: state.profile?.level,
+    zones: zonesOf(m.pain, state.profile?.injuries || [], Date.now()) });
 }
 
 // F2 follow-up after set 1: 'easy' +step, 'ok' 0, 'hard' −step (never below 0). Returns the new weight for the remaining sets.

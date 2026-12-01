@@ -85,8 +85,8 @@ const got = await page.evaluate(async () => { const { load } = await import('./j
 note(got.hist === SEED.history.length && got.wid === SEED.history.map(w => w.wid).join(), `history survives the upgrade (${got.hist} workouts)`);
 note(got.nick === SEED.nick && got.uid === SEED.uid && got.split === SEED.settings.split && got.days === SEED.settings.days && got.rotation === SEED.rotation && got.goal === SEED.profile.goal, 'nick, code, split, days, rotation and goal survive');
 note(got.hasGender && got.gender === null, 'profile.gender added as null');
-note(got.v === 5 && got.lw === Object.keys(SEED.lastWeights).length && got.painful.join() === Object.keys(SEED.painful).join() && got.disliked.join() === Object.keys(SEED.disliked).join(), 'schema v5 (migrated from v4), last weights, removed exercises intact');
-note(got.pc === 3 && JSON.stringify(got.model) === JSON.stringify({ pain: {}, returns: {} }), 'v5 fields: painCap 3, empty pain model (no flagged regions)');
+note(got.v === 6 && got.lw === Object.keys(SEED.lastWeights).length && got.painful.join() === Object.keys(SEED.painful).join() && got.disliked.join() === Object.keys(SEED.disliked).join(), 'schema v6 (migrated from v4), last weights, removed exercises intact');
+note(got.pc === 3 && JSON.stringify(got.model) === JSON.stringify({ pain: {}, returns: {}, equip: { bar: 20, plate: 1.25, dbStep: 2.5, dbMax: 40, stackStep: 5, bw: null }, seed: {} }), 'v5/v6 fields: painCap 3, empty pain model, default equipment, no remembered weights');
 note(got.wd === null && JSON.stringify(got.pe) === '{}' && got.gym === null, 'v4 fields: weekdays null, planEdits {}, gym null');
 note(got.rt === '18:00' && JSON.stringify(got.dis) === '{}', 'Batch 6.3 fields: reminderTime 18:00, dismissed {}');
 // the stored copy keeps the history too after the next save
@@ -95,6 +95,8 @@ note(stored.hist === SEED.history.length, `stored history still ${stored.hist} w
 // the settings screen for the new field renders
 await page.evaluate(() => { location.hash = '#/settings/gender'; }); await sleep(1000);
 note(await page.evaluate(() => /Стать/.test(document.querySelector('.view:not(.leaving)')?.innerText || '')), 'settings/gender renders');
+await page.evaluate(() => { location.hash = '#/settings/weights'; }); await sleep(1000);
+note(await page.evaluate(() => /Гриф/.test(document.querySelector('.view:not(.leaving)')?.innerText || '')), 'settings/weights renders');
 // the settled cache must hold the current app.js, not the old one
 const same = await page.evaluate(async () => { const a = await (await caches.match('js/app.js')).text(); const f = await (await fetch('js/app.js', { cache: 'reload' })).text(); return a === f; });
 note(same, 'cached js/app.js equals the served one');

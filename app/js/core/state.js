@@ -3,6 +3,8 @@ import { defaultEquipment, EQUIPMENT_IDS, REST_OPTIONS, AREAS } from '../data/la
 import { EXMETA } from '../data/exmeta.js';
 import { clampCap, newEntry, CAP_DEFAULT } from '../domain/pain.js';
 import { MACHINE_IDS } from '../data/machines.js';
+import { LOAD_REF } from '../data/exload.js';
+import { normEquip } from '../domain/loads.js';
 
 const KEY = 'spotter.v1';
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -13,7 +15,7 @@ export function randomCode(n) {
 }
 
 export const fresh = () => ({
-  v: 5,
+  v: 6,
   uid: 'SP-' + randomCode(4),
   secret: randomCode(8),
   createdAt: new Date().toISOString(),
@@ -30,7 +32,7 @@ export const fresh = () => ({
   lastWeights: {},      // exId -> { w, r, date }
   planEdits: {},        // dayTypeId -> { add: [exId], remove: [exId], sets: { exId: { sets, reps } } } (manual edits)
   dismissed: {},        // one-off hints the user closed: { gymCard: true }
-  model: { pain: {}, returns: {} }, // engine v2: pain[region] = zone entry (domain/pain.js); returns[exId] = { region, at, used } (return path)
+  model: { pain: {}, returns: {}, equip: normEquip(null), seed: {} }, // engine v2: pain[region] = zone entry (domain/pain.js); returns[exId] = { region, at, used } (return path); equip = bar/plates/dumbbells/stack/body weight (domain/loads.js); seed[exId] = { w, r, stale, t } remembered working weight
   gym: null,            // "my gym" machine ids: null = everything available, else array of ids
   history: [],          // saved workouts, newest last
   active: null,         // workout in progress
@@ -48,9 +50,10 @@ const posInt = n => (Number.isInteger(n) && n > 0 && n < 100 ? n : null);
 // v1 → v2: equipment, rest timer, training location, prefs. v2 → v3: optional profile.gender (null = not given).
 // v3 → v4: settings.weekdays (ISO 1–7 or null), planEdits (per day-type manual edits), gym (null or id list).
 // v4 → v5: model.pain (one entry per flagged region, starts at «caution»), model.returns, settings.painCap (default 3). Old data is untouched.
+// v5 → v6: model.equip (equipment config + optional body weight) and model.seed (remembered working weights from the quiz). e1RM is derived from history, never stored.
 // Also (still v4, fields only added with defaults): settings.reminderTime «HH:MM» (default 18:00), dismissed.gymCard. Idempotent.
 export function migrate(st) {
-  st.v = 5;
+  st.v = 6;
   st.settings = { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00', ...obj(st.settings) };
   if (typeof st.settings.reminderTime !== 'string' || !TIME_RE.test(st.settings.reminderTime)) st.settings.reminderTime = '18:00';
   st.dismissed = Object.fromEntries(Object.entries(obj(st.dismissed)).filter(([k, v]) => k === 'gymCard' && v === true));
@@ -107,7 +110,12 @@ function migrateModel(st) {
     const o = obj(v);
     if (id in EXMETA && regions.includes(o.region)) returns[id] = { region: o.region, at: isoOr(o.at, now), used: o.used === true };
   }
-  st.model = { pain, returns };
+  const seed = {};
+  for (const [id, v] of Object.entries(obj(m.seed))) {
+    const o = obj(v), w = Number(o.w), r = Number(o.r);
+    if (id in LOAD_REF && w > 0 && w <= 500 && Number.isInteger(r) && r >= 1 && r <= 30) seed[id] = { w, r, stale: o.stale === true, t: isoOr(o.t, now) };
+  }
+  st.model = { pain, returns, equip: normEquip(m.equip), seed };
 }
 
 let cache = null;
@@ -146,5 +154,7 @@ export function snapshot() {
   const { queue, secret, ...rest } = cache;
   // Gender is optional, display-only and stays on this device: never part of the backup.
   if (rest.profile) { const { gender, ...profile } = rest.profile; rest.profile = profile; }
+  // Body weight is personal and optional: like gender it never leaves the device.
+  if (rest.model?.equip) rest.model = { ...rest.model, equip: { ...rest.model.equip, bw: null } };
   return rest;
 }

@@ -84,6 +84,8 @@ async function quiz(page, { goal = 'Набрати м’язову масу', le
   else { await hashIs(page, /quiz\/8$/); await footerBtn(page).click(); }
   await hashIs(page, /quiz\/5$/); await page.locator(V).getByRole('radio', { name: days, exact: true }).click(); await footerBtn(page).click();
   await hashIs(page, /quiz\/6$/); await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
+  // Engine phase 2: optional body-weight step (#/quiz/9): nothing required, «Продовжити» skips it.
+  await hashIs(page, /quiz\/9$/); await footerBtn(page).click();
   // Split step (7): the recommendation is preselected; the two alternatives are visible, the rest sits under «Інші варіанти».
   await hashIs(page, /quiz\/7$/); await page.locator(V + '.split').filter({ has: page.getByText(split, { exact: true }) }).click();
   await btn(page, 'Створити план').click();
@@ -267,6 +269,7 @@ const TESTS = [
       await footerBtn(page).click(); await hashIs(page, /quiz\/5$/);
       await page.locator(V).getByRole('radio', { name: '3 дні', exact: true }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/6$/);
       await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
+      await hashIs(page, /quiz\/9$/); await footerBtn(page).click();   // engine phase 2: optional body-weight step
       await hashIs(page, /quiz\/7$/);
       await page.locator(V + '.split').filter({ has: page.getByText('Full Body ×3', { exact: true }) }).click();
       await btn(page, 'Створити план').click();
