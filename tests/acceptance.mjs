@@ -499,9 +499,12 @@ const TESTS = [
     await ask();
     await openSheet(page).getByRole('button', { name: 'Пропустити', exact: true }).click();
     await hashIs(page, /#\/workout$/);
+    const calvesSets = parseInt(rows[i].state, 10);   // Batch A: sets per exercise follow its class (calves 3), so the expected total is derived, not the old fixed 16
+    const totalBeforeN = Number(totalBefore.match(/з (\d+)/)[1]);
     rows = await workoutRows(page);
     assert.equal(rows[i].state, 'Пропущено', 'exercise removed from the workout after "Пропустити"');
-    assert.match(await page.locator(V + '.workout-count').innerText(), /з 16 підходів/, 'its 4 sets no longer count');
+    assert.ok(calvesSets >= 2 && totalBeforeN > calvesSets, `precondition: calves sets ${calvesSets} of ${totalBeforeN}`);
+    assert.match(await page.locator(V + '.workout-count').innerText(), new RegExp(`з ${totalBeforeN - calvesSets} підходів`), 'its sets no longer count');
     note('App asks for a swap reason first (1 extra tap) before showing the message; "removed" = marked "Пропущено" and excluded from the set count.');
   }],
 
