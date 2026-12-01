@@ -62,3 +62,5 @@ Live: https://surovytsky1vadym.github.io/spotter/ · Repo: https://github.com/su
 - [x] Engine phase 2 (Loads, 2026-12-01): equipment config (Settings → Ваги й диски), optional body-weight / remembered-weights quiz step, cold-start prior + calibration ramp + e1RM + rails + per-implement steps, Ukrainian load why-lines; state v6.
   Left over: regress-to-chain button for a lift that starts under the bar, warm-up still assumes a 20 kg bar, e1RM not yet used for progression (phase 3).
 
+- [x] Batch A (coach audit, 2026-12-01, local branch night-integration): exercise classes with per-class sets / reps / RIR / rest (rest timer per exercise, «Авто» + fixed override), «Сила» goal + deadlift + intensity-keyed warm-up ramp to 85–90 %, balanced 7-slot day templates and ordering, loadable suggestions everywhere; free session minutes (20–150) in the quiz and Settings with the E.3 duration model fitting the day. State v7; changes in docs/spec-changes.md (Batch A).
+  Left over: P3 progression with RIR gate, mesocycle wave / deload, rest preference Коротше / Довше, remembered weights for intermediates, deadlift video.

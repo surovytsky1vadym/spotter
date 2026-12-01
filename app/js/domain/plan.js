@@ -155,7 +155,7 @@ export const isLegacyPlan = (dayType, ctx, goal) => dayType === 'full' && goal =
 // Reps a (swapped-in or added) exercise starts with.
 export const repsFor = (e, goal, level = 'beginner', legacy = false) => timedSec(e) || (legacy ? 10 : prescribe(e, { goal, level }).reps);
 const LEGACY_N = 5;                                   // exercises per day when no time budget is set
-const MAX_N = { beginner: 6, returning: 6, intermediate: 6, advanced: 7 };
+const MAX_N = { beginner: 5, returning: 6, intermediate: 6, advanced: 7 };   // beginners keep the A4 five (audit A.10 #10: no more volume than a novice needs)
 
 // Slots of a day for a variant. «Сила»: every second variant opens with the other main lift (shoulders / hinge first), so each lift is anchor once a week.
 const slotsFor = (day, variant, goal) => (goal === 'strength' && variant % 2 === 1 && day.altFirst ? day.altFirst : day.slots);
@@ -203,7 +203,8 @@ function assemble(picks, dayType, ctx, goal) {
   const keptKs = new Set(kept.slice(0, items.length).map(x => x.k));
   const limit = items.length ? kept[items.length - 1].k + 1 : picks.length;
   if (!legacy) {
-    const key = x => (x.rx.anchor ? -1 : roleOrder[x.rx.role] ?? 1) * 10 - (x.rx.role === 'compound' ? (EASE[exById(x.id).equip] ?? 2) === 3 ? 1 : 0 : 0);
+    // anchor first; then by class; within the compounds a barbell lift goes before a machine or dumbbell one
+    const key = x => (x.rx.anchor ? -1 : roleOrder[x.rx.role] ?? 1) * 10 - (x.rx.role === 'compound' && exById(x.id).equip === 'barbell' ? 1 : 0);
     items = items.map((x, i) => ({ x, i })).sort((a, b) => key(a.x) - key(b.x) || a.i - b.i).map(o => o.x);
   }
   return { items, limit, keptKs };

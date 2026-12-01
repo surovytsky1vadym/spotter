@@ -32,7 +32,7 @@ export const LINT_VIEWPORTS = [
   { key: 'se', dev: { ...devices['iPhone 15'], viewport: { width: 375, height: 667 }, screen: { width: 375, height: 667 }, deviceScaleFactor: 2 } },
   { key: 'ip13pro', dev: devices['iPhone 13 Pro'] },
 ];
-const SEEDED = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/profile', '#/checkin', '#/workout', '#/history/w014', '#/exercise/bench_press', '#/exercise/machine_incline_press', '#/settings/split', '#/settings/equipment', '#/settings/gym', '#/settings/weights', '#/settings/theme', '#/settings/weekdays', '#/calendar', '#/plan/edit/push'];
+const SEEDED = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/profile', '#/checkin', '#/workout', '#/history/w014', '#/exercise/bench_press', '#/exercise/machine_incline_press', '#/settings/split', '#/settings/equipment', '#/settings/gym', '#/settings/weights', '#/settings/minutes', '#/settings/rest', '#/settings/theme', '#/settings/weekdays', '#/calendar', '#/plan/edit/push'];
 const FRESH = ['#/welcome', '#/install', '#/quiz/1', '#/quiz/2', '#/quiz/3', '#/quiz/4', '#/quiz/5', '#/quiz/6', '#/quiz/9', '#/quiz/7'];
 // Two quiz drafts: the home draft lints the home equipment step (#/quiz/4) and the rest; the gym draft reaches «Мій зал» (#/quiz/8).
 const HOME_DRAFT = { goal: 'gain', level: 'beginner', location: 'home', equipment: ['dumbbells'], days: 3, injuries: [], nick: '', gender: null, split: null, _noneTapped: true };

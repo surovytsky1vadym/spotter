@@ -92,9 +92,9 @@ export function restLabel(sec) {
 // One Ukrainian line under the sets: why the rest is what it is.
 export function restWhy(rx) {
   if (!rx) return '';
-  if (rx.scheme === 'top' || rx.row === 'main' || rx.rest >= 180) return 'Відпочинок 3–4 хв. Після важкого підходу сила відновлюється довше: так наступний підхід буде таким же сильним.';
-  if (rx.row === 'compound' || rx.row === 'bodyweight') return '1,5–2,5 хв: на базових вправах коротший відпочинок «з’їдає» повтори в наступних підходах.';
-  return '60–90 с вистачить: довший відпочинок тут майже нічого не додає.';
+  if (rx.scheme === 'top' || rx.row === 'main' || rx.rest >= 180) return 'Після важкого підходу сила відновлюється довше, і так наступний підхід буде таким же сильним.';
+  if (rx.row === 'compound' || rx.row === 'bodyweight') return 'На базових вправах коротший відпочинок «з’їдає» повтори в наступних підходах.';
+  return 'Для ізоляції довший відпочинок майже нічого не додає.';
 }
 
 // ---------- rest (C.2 restFor) ----------

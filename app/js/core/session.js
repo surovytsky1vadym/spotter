@@ -168,7 +168,9 @@ export function slotFor(id, muscle, sets, reps, opts = {}) {
   const lighter = back && !back.used && mem && returnLoad(mem.w);
   if (lighter) mem = { ...mem, w: lighter };
   const w = mem ? String(mem.w).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)
-  const rx = opts.rx || (s.profile ? { ...prescribe(e, { goal: s.profile.goal, level: s.profile.level, anchor: !!opts.anchor }), sets, reps } : null);
+  // A swap inside the frozen A4 plan stays 4 x 10 with the legacy flag; everything else is prescribed for the new exercise.
+  const rx = opts.rx || (opts.legacy ? { ...prescribe(e, { goal: 'gain', level: 'beginner', anchor: !!opts.anchor }), sets, reps, legacy: true }
+    : s.profile ? { ...prescribe(e, { goal: s.profile.goal, level: s.profile.level, anchor: !!opts.anchor }), sets, reps } : null);
   const top = rx?.scheme === 'top' && sets >= 2;
   return { id, muscle, sets, reps, note: '', history: [], swappedFrom: null, prefill: mem ? mem.w : null, prefillReps: mem?.r || null, pain: false, skipped: false, ...(lighter ? { returning: true } : {}),
     ...(rx ? { rx } : {}),
@@ -199,7 +201,7 @@ export function startWorkout(ci) {
     if (!ci.pains.includes(slot.id)) return;
     slot.history.push(slot.id);
     const alt = swapCandidate(slot, workout, { ...ctx, exclude: new Set([...ctx.exclude, ...ci.pains]) });
-    if (alt) Object.assign(workout.exercises[i], slotFor(alt.id, slot.muscle, slot.sets, slot.reps, { anchor: slot.rx?.anchor }), { history: slot.history, swappedFrom: slot.history[0], swapReason: 'pain' });
+    if (alt) Object.assign(workout.exercises[i], slotFor(alt.id, slot.muscle, slot.sets, slot.reps, { anchor: slot.rx?.anchor, legacy: slot.rx?.legacy }), { history: slot.history, swappedFrom: slot.history[0], swapReason: 'pain' });
     else { Object.assign(slot, { skipped: true, swappedFrom: null }); (workout.info ||= []).push(`${exName(slot.id)} болить, а заміни немає, тому її пропущено`); }
   });
   s.active = workout;
@@ -223,7 +225,7 @@ export function quickSwap(i, reason) {
   if (reason === 'pain') { s.painful[from] = now; painSwap(from, now); }
   if (reason === 'dislike') s.disliked[from] = now;
   // slotFor starts with note '' on purpose: a note belongs to the exercise it was written for, so a swap clears it.
-  Object.assign(x, slotFor(alt.id, x.muscle, x.sets, x.reps, { anchor: x.rx?.anchor }), { history, swappedFrom: history[0], swapReason: reason });
+  Object.assign(x, slotFor(alt.id, x.muscle, x.sets, x.reps, { anchor: x.rx?.anchor, legacy: x.rx?.legacy }), { history, swappedFrom: history[0], swapReason: reason });
   delete x.warm; // warm-up rows belong to the replaced exercise's ramp; syncWarmups rebuilds them if needed
   save();
   track('swap', { wid: w.wid, slot: i, from, to: alt.id, reason, attempt: history.length });
@@ -313,7 +315,7 @@ export function pickExercise(i, toId, source) {
   const from = x.id;
   const history = [...x.history, from];
   const reason = source === 'easier' ? 'easier' : 'manual';
-  Object.assign(x, slotFor(toId, x.muscle, x.sets, x.reps, { anchor: x.rx?.anchor }), { history, swappedFrom: history[0], swapReason: reason });
+  Object.assign(x, slotFor(toId, x.muscle, x.sets, x.reps, { anchor: x.rx?.anchor, legacy: x.rx?.legacy }), { history, swappedFrom: history[0], swapReason: reason });
   delete x.warm;
   save();
   track('swap', { wid: w.wid, slot: i, from, to: toId, reason, attempt: history.length });

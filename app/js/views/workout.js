@@ -235,7 +235,9 @@ export function exerciseView(i) {
   const inputs = [];
   const kgOk = v => { const t = String(v).trim().replace(',', '.'); return t !== '' && Number.isFinite(Number(t)) ? Number(t) : null; };
   // F1/F2: today's suggested weight (history → progression, none → conservative start).
-  const sug = e.bw || timed ? null : adviseFor(s, e, x.reps, w.checkin?.energy);
+  // The planned reps are the whole range (8–10): «hit» is the top, the safety rail uses the bottom.
+  const planned = x.rx && !x.rx.legacy && !timed && x.rx.range[0] !== x.rx.range[1] ? `${x.rx.range[0]}–${x.rx.range[1]}` : x.reps;
+  const sug = e.bw || timed ? null : adviseFor(s, e, planned, w.checkin?.energy);
   const eq = normEquip(s.model?.equip), impl = implOf(e), wStep = impl ? incFor(impl, eq) : 2.5, kgLabel = String(wStep).replace('.', ',');
   syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null), eq);
   const warmIns = [];
@@ -456,7 +458,7 @@ export function exerciseView(i) {
           h('div', { class: 'sets-head' },
             h('h2', { class: 'sets-title' + (x.rx && !x.rx.legacy ? ' rx' : ''), id: 'sets-title' }, x.rx && !x.rx.legacy ? setsTitle(x, timed) : `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
             x.prefill != null && !e.bw ? h('span', { class: 'memory-chip' }, icon('rotate', 14), `Минулого разу ${fmtKg(x.prefill)} кг`) : count),
-          x.rx && !x.rx.legacy && h('p', { class: 'sets-rx' }, `Відпочинок ${restLabel(restFor(x.rx, { reps: x.reps, index: 1 }, s.settings))} · ${restWhy(x.rx)}`),
+          x.rx && !x.rx.legacy && h('p', { class: 'sets-rx' }, `Відпочинок ${restLabel(restFor(x.rx, { reps: x.reps, index: 1 }, s.settings))}. ${restWhy(x.rx)} Таймер — мінімум: можна почати пізніше.`),
           h('div', { class: 'set-cols' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : term('Повт', 'reps')), h('span', {}, '')),
           h('div', { class: 'sets' }, warmHost, rows),
           painBtn,
