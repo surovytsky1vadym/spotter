@@ -37,7 +37,7 @@ export const ctxFor = where => {
     prefs: s.prefs || {},
     subs: s.subs || {},
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
-    week: waveWeek(waveStart(s)),     // «Сила» wave week 1–4 (prescribe applies it to intermediate and advanced only)
+    week: waveWeek(waveStart(s), Date.now(), (s.history || []).map(r => r.date)),     // «Сила» wave week 1–4 (prescribe applies it to intermediate and advanced only)
     minutes: s.settings.minutes || null,      // session length the day is fitted to (null = not set: 5 exercises)
     rest: { restMode: s.settings.restMode, restSec: s.settings.restSec },
   };
@@ -147,11 +147,11 @@ export function planPreview(where = defaultWhere()) {
 
 // ---------- missed sessions (coach audit Part E) ----------
 // The question to ask on Home (null when nothing was missed or it was already answered). Also drops a carry that can no longer apply.
-export function missedAsk(now = new Date()) {
+export function missedAsk(now = new Date(), opts = {}) {
   const s = S();
   if (!s.profile || !currentSplit()) return null;
   if (expireCarry(s, now)) save();
-  return missedOffer(s, now, (dt, v) => planFor(dt, v));
+  return missedOffer(s, now, (dt, v) => planFor(dt, v), opts);
 }
 // choice: { id, at?, date? } from the options of missedAsk(). The answer is remembered for this occurrence.
 export function chooseMissed(choice, now = new Date()) {

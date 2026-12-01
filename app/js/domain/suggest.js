@@ -163,6 +163,17 @@ export function adviseFor(state, ex, plannedReps, energy, rx = null) {
     zones: zonesOf(m.pain, state.profile?.injuries || [], Date.now()) });
 }
 
+// While progression holds the weight (no load suggestion), the rep goal for the next session; null otherwise.
+// → number | null. Call only when adviseFor() returned null.
+export function repGoal(state, ex, plannedReps, rx = null) {
+  if (!ex || ex.bw || !implOf(ex) || rx?.scheme === 'top') return null;
+  const exps = exposures(state.history || [], ex.id);
+  if (!exps.length) return null;
+  const range = rx?.range && rx.range[0] !== rx.range[1] ? rx.range : [lowest(plannedReps), targetReps(plannedReps) || 10];
+  const st = progressStep({ ex, exps, rx: { range, scheme: rx?.scheme }, level: state.profile?.level, role: rx?.role, eq: normEquip(state.model?.equip) });
+  return st.kind === 'hold' && Number.isFinite(st.reps) && st.reps > 0 ? st.reps : null;
+}
+
 // Bodyweight work (no implement): reps up to the top of the range, then a harder variant or added load.
 // → { kind: 'reps'|'harder'|'load'|'hold', reps, to?, why: { key, vars } } | null
 export function adviseBodyweight({ ex, history = [], rx = null, isBw = () => false }) {

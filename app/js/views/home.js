@@ -14,7 +14,7 @@ import { planDates, effectiveWeekdays } from '../domain/calendar.js';
 import { planEditHref } from './plan-edit.js';
 import { navHeader, wireHeader } from '../ui/components.js';
 import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines, trainingLocation, movedDue } from '../core/session.js';
-import { missedCard } from './missed.js';
+import { missedCard, manualMissedLink } from './missed.js';
 
 const opt = p => import(p).catch(() => null);
 const [charts, bodymap, recovery, progress, historyMod] = await Promise.all([
@@ -249,6 +249,7 @@ export function homeView() {
     h('div', { class: 'page home-page' + (ask ? ' has-missed' : '') },
       ask,
       doneRec ? doneCard(s, doneRec) : heroCard(s),
+      doneRec || s.active || ask ? null : manualMissedLink(),
       doneRec ? weekRecap(s) : null,
       doneRec ? null : restBanner(s),
       doneRec ? null : gymCard(s),

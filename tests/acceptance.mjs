@@ -67,7 +67,7 @@ const texts = loc => loc.allInnerTexts().then(a => a.map(s => s.trim()));
 // Check-in notes on the workout screen ("Підходи зменшено: …"), without the sub-line and info notes.
 const noteTexts = page => texts(page.locator(V + '.note:not(.note-info) p:not(.note-sub)'));
 
-async function quiz(page, { goal = 'Набрати м’язову масу', level = 'Тільки починаю', location = 'У залі', days = '3 дні', split = 'Full Body ×3' } = {}) {
+async function quiz(page, { goal = 'Набрати м’язову масу', level = 'Тільки починаю', location = 'У залі', days = '3 дні', split = 'Все тіло ×3' } = {}) {
   await page.goto(BASE);
   // Start / consent button on the welcome carousel.
   await page.locator('.onb-start').click();
@@ -271,7 +271,7 @@ const TESTS = [
       await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
       await hashIs(page, /quiz\/9$/); await footerBtn(page).click();   // engine phase 2: optional body-weight step
       await hashIs(page, /quiz\/7$/);
-      await page.locator(V + '.split').filter({ has: page.getByText('Full Body ×3', { exact: true }) }).click();
+      await page.locator(V + '.split').filter({ has: page.getByText('Все тіло ×3', { exact: true }) }).click();
       await btn(page, 'Створити план').click();
       await page.waitForTimeout(300);
       st = await readState(page);
@@ -473,7 +473,7 @@ const TESTS = [
 
   ['S4-NEG', 'Home, no other home exercise for the muscle → "Quick Swap" → "Немає альтернативи… вдома. Пропустити?"; removed only on "Skip"', async ({ page, note }) => {
     // Push/pull split, day 1 (push + legs) at home contains calves, which has exactly 1 home exercise.
-    await quiz(page, { location: 'Вдома', days: '2 дні', split: 'Push / Pull' });
+    await quiz(page, { location: 'Вдома', days: '2 дні', split: 'Жими / Тяги' });
     await checkin(page, { sleep: 8, energy: 4 });
     let rows = await workoutRows(page);
     const i = rows.findIndex(r => exNamed(r.name).muscle === 'calves');

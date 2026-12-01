@@ -49,7 +49,7 @@ test('«Сила» intermediate: week 1 without a start; the first finished sess
   session.commitWorkout();
   const start = load().model.meso.start;
   assert.ok(start, 'started at the first session');
-  const s = load(); s.model.meso.start = iso(21); s.history = []; replace(s);   // three weeks ago: this week is week 4
+  const s = load(); s.model.meso.start = iso(21); s.history = [21, 14, 7].map(d => past(d, 'bench_press', 60, [5])); replace(s);   // three weeks ago, trained every week since: this week is week 4 (an untrained week would pause the wave, spec-changes #36)
   assert.equal(session.startWorkout({ sleep: 8, energy: 4, pains: [], where: 'gym' }).exercises[0].rx.week, 4);
 });
 test('the mesocycle restarts after a break of more than 8 weeks', () => {

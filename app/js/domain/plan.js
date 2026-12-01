@@ -372,7 +372,7 @@ export function pickOptions(slot, workout, ctx) {
 
 export const dayType = id => DAY_TYPES[id] || null;
 export const dayLabel = id => DAY_TYPES[id]?.name || '';
-export const dayTitle = (id, variant) => (DAY_TYPES[id]?.title || DAY_TYPES[id]?.name || 'Workout') + (variant && DAY_TYPES[id] ? ' ' + variant : '');
+export const dayTitle = (id, variant) => (DAY_TYPES[id]?.title || DAY_TYPES[id]?.name || 'Тренування') + (variant && DAY_TYPES[id] ? ' ' + variant : '');
 export const dayColor = id => DAY_TYPES[id]?.color || 'full';
 // Session length in minutes (coach audit E.3): general warm-up + sets × (work + rest) + warm-up sets + setup, rounded to 5.
 // settings: state.settings ({ restMode, restSec }).

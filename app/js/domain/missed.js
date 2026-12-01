@@ -32,9 +32,14 @@ const lastRecord = state => (state.history || []).reduce((a, r) => (!a || new Da
 
 // Planned weekdays that passed (before today, after the last workout) with no workout.
 // → [{ date, key, weekday, dayType, variant }] in order, [] when nothing is to ask.
-export function detectMissed(state, now = new Date()) {
+// opts.manual: the user says «я пропустив тренування» — today's planned day counts as missed, whatever the weekday or history.
+export function detectMissed(state, now = new Date(), opts = {}) {
   const sp = splitById(state?.settings?.split);
   if (!sp || state.active) return [];
+  if (opts.manual) {
+    const date = startOfDay(now), rot = Number.isInteger(state.rotation) && state.rotation >= 0 ? state.rotation : 0, i = rot % sp.days.length;
+    return [{ date, key: dateKey(date), weekday: isoWeekday(date), dayType: sp.days[i], variant: variantAt(sp.days, i) }];
+  }
   const last = lastRecord(state);
   if (!last) return [];                                        // first week: nothing was ever started
   if (last.split && last.split !== sp.id) return [];           // another split: the rotation started over
@@ -81,10 +86,10 @@ const trainedMuch = (items, load) => items.some(x => (load[x.muscle]?.sets || 0)
 
 // ---------- the upcoming training slots ----------
 // Planned dates from today on (today counts when it is a training weekday): the first `k`.
-function slotDates(state, now, k) {
+function slotDates(state, now, k, skipToday = false) {
   const wd = new Set(effectiveWeekdays(state.settings));
   const out = [], today = startOfDay(now);
-  for (let i = 0; out.length < k && i < 21; i++) { const d = addDays(today, i); if (wd.has(isoWeekday(d))) out.push(d); }
+  for (let i = skipToday ? 1 : 0; out.length < k && i < 21; i++) { const d = addDays(today, i); if (wd.has(isoWeekday(d))) out.push(d); }
   return out;
 }
 // Clock time a session on `date` happens: now for today, else the reminder time.
@@ -133,15 +138,15 @@ const overlap = (a, b) => { const A = new Set(a.map(x => x.muscle)), B = new Set
 
 // ---------- the options ----------
 // → null | { n, key, missed: [{ dayType, variant, key, date, minutes }], budget, options: [...] } (options in display order)
-export function missedOffer(state, now, plan) {
-  const miss = detectMissed(state, now);
+export function missedOffer(state, now, plan, opts = {}) {
+  const miss = detectMissed(state, now, opts);
   if (!miss.length) return null;
   const sp = splitById(state.settings.split), days = sp.days, n = days.length;
   const settings = state.settings, budget = budgetOf(settings);
   const rot = state.rotation || 0;
   const N = miss.length;
   const planned = miss.map(m => ({ ...m, items: plan(m.dayType, m.variant) }));
-  const slots = slotDates(state, now, 4);
+  const slots = slotDates(state, now, 4, !!opts.manual);
   const options = [];
   const first = planned[0], lastM = planned[N - 1];
 
@@ -193,13 +198,13 @@ export function missedOffer(state, now, plan) {
   // The option that fits the time and has no recovery conflict first; the rest keep their order; «skip» is last.
   const r = o => (o.id === 'D' ? 3 : o.blocked ? 2 : o.fits ? 0 : 1);
   options.sort((a, b) => r(a) - r(b));
-  return { n: N, key: first.key, missed: planned.map(({ items, ...m }) => ({ ...m, minutes: minutesOf(items, settings) })), budget, options };
+  return { n: N, key: first.key, manual: !!opts.manual, missed: planned.map(({ items, ...m }) => ({ ...m, minutes: minutesOf(items, settings) })), budget, options };
 }
 
 // ---------- applying a choice ----------
 // choice: { id: 'A'|'B'|'C'|'D'|'F', at?: rotation index for B, date?: 'YYYY-MM-DD' for C }.
 // Mutates state.rotation, state.missed. Returns the log entry, or null when nothing is to be answered.
-export function applyChoice(state, choice, now = new Date(), miss = detectMissed(state, now)) {
+export function applyChoice(state, choice, now = new Date(), miss = detectMissed(state, now, choice?.manual ? { manual: true } : {})) {
   if (!miss.length) return null;
   const sp = splitById(state.settings.split), n = sp.days.length;
   const N = miss.length, first = miss[0], last = miss[N - 1];
@@ -240,3 +245,9 @@ export function expireCarry(state, now = new Date()) {
   return gone;
 }
 export function clearCarry(state) { if (state.missed) state.missed.carry = null; }
+
+// «+20 хв · разом ~80 хв» for the merge row: the real cost of the best target (the one that fits, else the shortest).
+export const mergeNote = targets => {
+  const t = targets.find(x => x.fits) || [...targets].sort((a, b) => a.minutes - b.minutes)[0];
+  return `+${t.delta} хв · разом ~${t.minutes} хв`;
+};

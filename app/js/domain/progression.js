@@ -129,12 +129,19 @@ export function bodyweightStep({ ex, exps, rx, isBw = () => false }) {
 // ---------- «Сила» 4-week wave ----------
 export const WAVE_WEEKS = 4;
 // Week (1..4) of the mesocycle from its start date; 1 without a start. A mesocycle restarts after a long break (the caller moves `start`).
-export function waveWeek(start, now = Date.now()) {
+// `trained` (optional, workout dates): a calendar week without any training does not advance the wave (the deload week is not reached by sitting out).
+export function waveWeek(start, now = Date.now(), trained = null) {
   const t = Date.parse(start);
   if (!Number.isFinite(t)) return 1;
   const mon = d => { const x = new Date(d); const day = (x.getDay() + 6) % 7; x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - day); return x.getTime(); };
-  const k = Math.round((mon(now) - mon(t)) / WEEK);
-  return ((Math.max(0, k) % WAVE_WEEKS) + WAVE_WEEKS) % WAVE_WEEKS + 1;
+  const k0 = Math.max(0, Math.round((mon(now) - mon(t)) / WEEK));
+  let k = k0;
+  if (Array.isArray(trained)) {
+    const weeks = new Set(trained.map(d => Date.parse(d)).filter(Number.isFinite).map(d => Math.round((mon(d) - mon(t)) / WEEK)));
+    k = 0;
+    for (let i = 0; i < k0; i++) if (i === 0 || weeks.has(i)) k++;     // the start week counts: the wave starts with a workout
+  }
+  return ((k % WAVE_WEEKS) + WAVE_WEEKS) % WAVE_WEEKS + 1;
 }
 // Audit C.3 table. top: reps and RIR of the single top set; back: back-off sets and their drop; vol: the volume day of the same lift; acc: accessory RIR.
 export const WAVE = [

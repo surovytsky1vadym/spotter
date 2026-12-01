@@ -13,7 +13,7 @@ import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT, AREAS } f
 import { followUpLevel } from '../domain/pain.js';
 import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
 import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
-import { adviseFor, adviseBodyweight, targetReps, stepFor } from '../domain/suggest.js';
+import { adviseFor, adviseBodyweight, repGoal, targetReps, stepFor } from '../domain/suggest.js';
 import { probeResult, progWhyText } from '../domain/progression.js';
 import { calibrate, implOf, normEquip, whyText, incFor } from '../domain/loads.js';
 import { usesPlates, platesPerSide, syncWarmups, PLATES } from '../domain/barbell.js';
@@ -239,6 +239,7 @@ export function exerciseView(i) {
   // The planned reps are the whole range (8–10): «hit» is the top, the safety rail uses the bottom.
   const planned = x.rx && !x.rx.legacy && !timed && x.rx.range[0] !== x.rx.range[1] ? `${x.rx.range[0]}–${x.rx.range[1]}` : x.reps;
   const sug = e.bw || timed ? null : adviseFor(s, e, planned, w.checkin?.energy, x.rx);
+  const goalReps = !sug && !e.bw && !timed ? repGoal(s, e, planned, x.rx) : null;
   const bwAdv = e.bw && !timed ? adviseBodyweight({ ex: e, history: s.history, rx: x.rx, isBw: id => !!exById(id)?.bw }) : null;
   const whyOf = why => whyText(why) || progWhyText(why.key, why.vars);
   const eq = normEquip(s.model?.equip), impl = implOf(e), wStep = impl ? incFor(impl, eq) : 2.5, kgLabel = String(wStep).replace('.', ',');
@@ -339,7 +340,8 @@ export function exerciseView(i) {
       setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
     } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
     const bwText = bwAdv && bwAdv.kind !== 'hold' ? `${whyOf(bwAdv.why)}${bwAdv.to ? ` ${exName(exById(bwAdv.to))}.` : ''}` : '';
-    const hintLine = j === 0 && (sug?.why || bwText) ? h('p', { class: 'sug-why' }, sug?.why ? whyOf(sug.why) : bwText) : null;
+    const goalText = goalReps ? `Ціль: ${goalReps} ${plural(goalReps, ['повтор', 'повтори', 'повторів'])}` : '';
+    const hintLine = j === 0 && (sug?.why || bwText || goalText) ? h('p', { class: `sug-why${goalText && !sug?.why && !bwText ? ' goal-reps' : ''}` }, sug?.why ? whyOf(sug.why) : bwText || goalText) : null;
     return h('div', { class: 'set-wrap' }, row, chipSlot, hintLine, steps, err);
   });
   const wraps = rows;

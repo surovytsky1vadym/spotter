@@ -6,6 +6,7 @@ import { refresh } from '../core/router.js';
 import { plural } from '../core/format.js';
 import { MUSCLE } from '../data/labels.js';
 import { dayTitle } from '../domain/plan.js';
+import { mergeNote } from '../domain/missed.js';
 import { currentSplit, variantLetter, missedAsk, chooseMissed } from '../core/session.js';
 
 const WD_ACC = ['понеділок', 'вівторок', 'середу', 'четвер', 'п’ятницю', 'суботу', 'неділю'];
@@ -34,7 +35,14 @@ export function missedCard(onAnswered) {
     icon('chevron', 18));
 }
 
-const fitsChip = (fits, over) => h('span', { class: `chip mo-chip ${fits ? 'mo-fits' : 'mo-over'}` }, fits ? 'вміщається у твій час' : over);
+// Small secondary entry on Home: the same sheet, for a day the app could not detect («Я пропустив тренування»).
+export function manualMissedLink() {
+  const offer = missedAsk(new Date(), { manual: true });
+  if (!offer) return null;
+  return h('div', { class: 'missed-manual' }, h('button', { type: 'button', class: 'link-btn missed-manual-btn', onclick: () => openMissed(offer) }, 'Я пропустив тренування'));
+}
+
+const fitsChip = (fits, over, always = null) => h('span', { class: `chip mo-chip ${fits ? 'mo-fits' : 'mo-over'}` }, always || (fits ? 'вміщається у твій час' : over));
 const row = (title, sub, { chip, onClick, disabled, sub2 } = {}) => h('button', { type: 'button', class: 'missed-opt' + (disabled ? ' is-off' : ''), disabled: !!disabled, onclick: onClick },
   h('span', { class: 'min0 grow mo-main' }, h('span', { class: 'mo-title' }, title), sub && h('span', { class: 'mo-sub num' }, sub), sub2 && h('span', { class: 'mo-sub' }, sub2), chip || null),
   disabled ? null : icon('chevron', 16));
@@ -44,7 +52,7 @@ const muscles = ms => ms.map(m => (MUSCLE[m] || m).toLowerCase()).join(', ');
 export function openMissed(offer, onAnswered) {
   let close;
   const body = h('div', { class: 'sheet-body missed-sheet' });
-  const done = id => (choice) => { close(); chooseMissed({ id, ...choice }); onAnswered?.(); refresh(); };
+  const done = id => (choice) => { close(); chooseMissed({ id, ...(offer.manual ? { manual: true } : {}), ...choice }); onAnswered?.(); refresh(); };
   const head = () => sheetHead(`${missedTitle(offer)}. Що зробимо?`, { sub: `Твій час: ~${offer.budget} хв`, close: () => close() });
   const list = () => {
     body.replaceChildren(head(), h('div', { class: 'missed-list' }, offer.options.map(o => optionRow(o))));
@@ -58,7 +66,7 @@ export function openMissed(offer, onAnswered) {
       if (o.blocked) return row(title, null, { disabled: true, sub2: `${muscles(o.blocked.muscles)} тренувались ${o.blocked.hours} год тому. Краще інший варіант.` });
       return row(title, `~${o.minutes} хв`, { chip: fitsChip(o.fits, 'більше за твій час'), onClick: () => done(o.id)({}) });
     }
-    if (o.id === 'B') return row('Додати до іншого дня', 'Головне з цього дня разом з іншим тренуванням', { chip: fitsChip(o.fits, 'більше за твій час'), onClick: () => stepB(o) });
+    if (o.id === 'B') return row('Додати до іншого дня', 'Головне з цього дня разом з іншим тренуванням', { chip: fitsChip(o.fits, '', mergeNote(o.targets)), onClick: () => stepB(o) });
     if (o.id === 'C') return row('Перенести на інший день', 'Окреме тренування у вільний день тижня', { chip: fitsChip(o.fits, 'більше за твій час'), onClick: () => stepC(o) });
     const when = o.nextDate ? `, ${whenLabel(o.nextDate)}` : '';
     return row('Пропустити й іти далі', `Далі: «${nameOf(o.next, o.nextVariant)}»${when}`, { onClick: () => done('D')({}) });

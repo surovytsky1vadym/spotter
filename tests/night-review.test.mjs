@@ -30,7 +30,7 @@ test('«Сила»: the first session after 8+ weeks off is shown as wave week 1
   replace(st);
   assert.equal(go().exercises[0].rx.week, 1);
   const s2 = base('strength', 'intermediate');
-  s2.model.meso = { start: iso(77) }; s2.history = [past(10, 'bench_press', 60, [5])];   // no long break: the old wave goes on
+  s2.model.meso = { start: iso(77) }; s2.history = [77, 70, 63, 56, 49, 42, 35, 28, 21, 14, 7].map(d => past(d, 'bench_press', 60, [5]));   // trained every calendar week, no long break: the wave goes on (a week with no training would pause it, spec-changes #36)
   replace(s2);
   assert.equal(go().exercises[0].rx.week, 4);
 });
