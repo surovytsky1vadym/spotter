@@ -249,11 +249,11 @@ export function homeView() {
     h('div', { class: 'page home-page' + (ask ? ' has-missed' : '') },
       ask,
       doneRec ? doneCard(s, doneRec) : heroCard(s),
-      doneRec || s.active || ask ? null : manualMissedLink(),
       doneRec ? weekRecap(s) : null,
       doneRec ? null : restBanner(s),
       doneRec ? null : gymCard(s),
       weekCard(s),
+      doneRec || s.active || ask ? null : manualMissedLink(),
       recoveryCard(s),
       planList(s, !!doneRec),
       activity(s)));

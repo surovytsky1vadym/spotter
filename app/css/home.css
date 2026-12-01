@@ -121,5 +121,5 @@ a.plan-row:active { background: var(--surface-2); }
 .mo-back svg { transform: rotate(180deg); }
 .has-missed .hero:not(.hero-done) { min-height: 392px; }   /* the card above takes its room: the start button stays in view */
 
-.missed-manual { display: flex; justify-content: center; margin-top: calc(-1 * var(--s2)); }
+.missed-manual { display: flex; justify-content: center; }
 .missed-manual-btn { font-size: var(--fs-13); font-weight: 500; color: var(--text-2); text-decoration-color: var(--text-3); }

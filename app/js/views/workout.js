@@ -340,7 +340,7 @@ export function exerciseView(i) {
       setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
     } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
     const bwText = bwAdv && bwAdv.kind !== 'hold' ? `${whyOf(bwAdv.why)}${bwAdv.to ? ` ${exName(exById(bwAdv.to))}.` : ''}` : '';
-    const goalText = goalReps ? `Ціль: ${goalReps} ${plural(goalReps, ['повтор', 'повтори', 'повторів'])}` : '';
+    const goalText = goalReps ? `Ціль: щонайменше ${goalReps} ${plural(goalReps, ['повтор', 'повтори', 'повторів'])} у кожному підході` : '';
     const hintLine = j === 0 && (sug?.why || bwText || goalText) ? h('p', { class: `sug-why${goalText && !sug?.why && !bwText ? ' goal-reps' : ''}` }, sug?.why ? whyOf(sug.why) : bwText || goalText) : null;
     return h('div', { class: 'set-wrap' }, row, chipSlot, hintLine, steps, err);
   });
