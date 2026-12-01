@@ -17,7 +17,7 @@
 // 16 toast: a shown toast must be a compact pill (height <= 64, inside the gutters) on every screen that can raise one
 // 17 uncaught page errors / console errors while a screen renders or is interacted with (a view that throws can leave the previous one on screen)
 // 18 a lone numeric text node next to element siblings (a stray «0» from `count && h(...)`), see Batch 9 I-31
-// Quiz steps 2-7 and the install card are linted with a seeded quiz draft; SE also runs in light mode (Batch 9 I-32)
+// Quiz steps 1-7 (home draft), #/quiz/8 (gym draft) and the install card are linted with a seeded quiz draft; SE also runs in light mode (Batch 9 I-32)
 // Usage: node tests/layout-lint.mjs   (needs the app at http://127.0.0.1:8765/; BASE env overrides)
 // Also exported: runLayoutLint(browser, base) -> { fails, lines } for tests/acceptance.mjs.
 import { webkit, devices } from 'playwright';
@@ -33,8 +33,11 @@ export const LINT_VIEWPORTS = [
   { key: 'ip13pro', dev: devices['iPhone 13 Pro'] },
 ];
 const SEEDED = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/profile', '#/checkin', '#/workout', '#/history/w014', '#/exercise/bench_press', '#/exercise/machine_incline_press', '#/settings/split', '#/settings/equipment', '#/settings/gym', '#/settings/theme', '#/settings/weekdays', '#/calendar', '#/plan/edit/push'];
-const FRESH = ['#/welcome', '#/install', '#/quiz/1', '#/quiz/2', '#/quiz/3', '#/quiz/4', '#/quiz/5', '#/quiz/6', '#/quiz/7', '#/quiz/8'];
-const QUIZ_DRAFT = { goal: 'gain', level: 'beginner', location: 'gym', gym: [], equipment: ['barbell', 'dumbbells', 'bench', 'pullup_bar', 'machines', 'cables'], days: 3, injuries: [], nick: '', gender: null, split: null, _noneTapped: true };
+const FRESH = ['#/welcome', '#/install', '#/quiz/1', '#/quiz/2', '#/quiz/3', '#/quiz/4', '#/quiz/5', '#/quiz/6', '#/quiz/7'];
+// Two quiz drafts: the home draft lints the home equipment step (#/quiz/4) and the rest; the gym draft reaches «Мій зал» (#/quiz/8).
+const HOME_DRAFT = { goal: 'gain', level: 'beginner', location: 'home', equipment: ['dumbbells'], days: 3, injuries: [], nick: '', gender: null, split: null, _noneTapped: true };
+const GYM_DRAFT = { goal: 'gain', level: 'beginner', location: 'gym', gym: [], equipment: ['barbell', 'dumbbells', 'bench', 'pullup_bar', 'machines', 'cables'], days: 3, injuries: [], nick: '', gender: null, split: null, _noneTapped: true };
+const MODES = [{ key: 'seeded', routes: SEEDED }, { key: 'home', draft: HOME_DRAFT, routes: FRESH }, { key: 'gym', draft: GYM_DRAFT, routes: ['#/quiz/8'] }];
 const TABS = ['#/home', '#/library', '#/progress', '#/profile'];
 
 // Card-like classes whose padding must be equal on all four sides.
@@ -229,9 +232,10 @@ export async function runLayoutLint(browser, base, { log = () => {} } = {}) {
   const passes = LINT_VIEWPORTS.flatMap(vp => [{ vp, scheme: 'dark' }, ...(vp.key === 'se' ? [{ vp, scheme: 'light' }] : [])]);
   for (const { vp: vp0, scheme } of passes) {
     const vp = scheme === 'light' ? { ...vp0, key: vp0.key + '-light' } : vp0;
-    for (const seeded of [true, false]) {
+    for (const mode of MODES) {
+      const seeded = mode.key === 'seeded';
       const ctx = await browser.newContext({ ...vp0.dev, colorScheme: scheme, serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' });
-      if (!seeded) await ctx.addInitScript(d => { try { if (!sessionStorage.getItem('spotter.quiz')) sessionStorage.setItem('spotter.quiz', JSON.stringify(d)); } catch {} }, QUIZ_DRAFT);
+      if (!seeded) await ctx.addInitScript(d => { try { if (!sessionStorage.getItem('spotter.quiz')) sessionStorage.setItem('spotter.quiz', JSON.stringify(d)); } catch {} }, mode.draft);
       if (seeded) await ctx.addInitScript(x => { try { if (!localStorage.getItem('spotter.v1')) localStorage.setItem('spotter.v1', JSON.stringify(x)); } catch {} }, buildSeed(new Date()));
       const page = await ctx.newPage(); const hdr = {}; const errs = [];
       page.on('pageerror', e => errs.push(`page error: ${String(e.message || e).slice(0, 90)}`));
@@ -253,7 +257,7 @@ export async function runLayoutLint(browser, base, { log = () => {} } = {}) {
         if (TABS.includes(route)) for (const m of await tabbarProblems(page)) fails.push(`${vp.key} ${label}: tab bar: ${m}`);
         log(`${res.out.length ? 'FAIL' : 'ok  '} ${vp.key} ${label} (${res.stats.checked} text nodes, ${res.stats.imageBg} on images skipped for contrast)`);
       };
-      for (const route of seeded ? SEEDED : FRESH) {
+      for (const route of mode.routes) {
         await page.goto(base + route); await page.waitForTimeout(1300);
         const hash = await page.evaluate(() => location.hash);
         if (hash !== route) { skipped++; log(`skip ${vp.key} ${route} (redirected to ${hash})`); continue; }
