@@ -890,24 +890,24 @@
   },
   "P3-nazar": {
    "ul2/upper/0": [
-    "push_up:4x10",
+    "neutral_grip_db_press:4x10",
     "barbell_row:4x10",
     "db_lateral_raise:4x10",
     "db_lat_row:4x10",
     "barbell_curl:4x10"
    ],
    "ul2/upper/1": [
-    "db_floor_press:4x10",
+    "cable_chest_press:4x10",
     "seated_cable_row:4x10",
     "db_lateral_raise:4x10",
-    "straight_arm_pulldown:4x10",
+    "close_grip_pulldown:4x10",
     "cable_curl:4x10"
    ],
    "ul2/upper/2": [
-    "incline_db_press:4x10",
+    "db_floor_press:4x10",
     "chest_supported_row:4x10",
     "db_lateral_raise:4x10",
-    "close_grip_pulldown:4x10",
+    "single_arm_pulldown:4x10",
     "db_curl:4x10"
    ],
    "ul2/lower/0": [
@@ -932,25 +932,25 @@
     "dead_bug:4x10"
    ],
    "ppl/push/0": [
-    "push_up:4x10",
+    "neutral_grip_db_press:4x10",
     "db_lateral_raise:4x10",
-    "db_floor_press:4x10",
+    "cable_chest_press:4x10",
     "cable_lateral_raise:4x10",
     "cable_pushdown:4x10"
    ],
    "ppl/push/1": [
-    "incline_db_press:4x10",
+    "db_floor_press:4x10",
     "db_lateral_raise:4x10",
-    "decline_push_up:4x10",
+    "push_up:4x10",
     "cable_y_raise:4x10",
     "skull_crusher:4x10"
    ],
    "ppl/push/2": [
-    "push_up:4x10",
+    "incline_push_up:4x10",
     "db_lateral_raise:4x10",
-    "db_floor_press:4x10",
+    "incline_db_press:4x10",
     "cable_lateral_raise:4x10",
-    "diamond_push_up:4x10"
+    "close_grip_bench_press:4x10"
    ],
    "ppl/pull/0": [
     "db_lat_row:4x10",
@@ -960,14 +960,14 @@
     "seated_cable_row:4x10"
    ],
    "ppl/pull/1": [
-    "straight_arm_pulldown:4x10",
+    "close_grip_pulldown:4x10",
     "chest_supported_row:4x10",
     "db_rear_delt_fly:4x10",
     "cable_curl:4x10",
     "one_arm_db_row:4x10"
    ],
    "ppl/pull/2": [
-    "close_grip_pulldown:4x10",
+    "single_arm_pulldown:4x10",
     "db_bent_over_row:4x10",
     "db_rear_delt_row:4x10",
     "db_curl:4x10",
@@ -1022,21 +1022,21 @@
    "ppl/push/0": [
     "chest_press_machine:4x10",
     "db_lateral_raise:4x10",
-    "push_up:4x10",
+    "neutral_grip_db_press:4x10",
     "cable_lateral_raise:4x10",
     "cable_pushdown:4x10"
    ],
    "ppl/push/1": [
-    "db_floor_press:4x10",
+    "cable_chest_press:4x10",
     "db_lateral_raise:4x10",
-    "incline_db_press:4x10",
+    "db_floor_press:4x10",
     "machine_lateral_raise:4x10",
     "skull_crusher:4x10"
    ],
    "ppl/push/2": [
-    "decline_push_up:4x10",
+    "push_up:4x10",
     "db_lateral_raise:4x10",
-    "chest_press_machine:4x10",
+    "incline_push_up:4x10",
     "cable_y_raise:4x10",
     "diamond_push_up:4x10"
    ],
@@ -1055,7 +1055,7 @@
     "one_arm_db_row:4x10"
    ],
    "ppl/pull/2": [
-    "lat_pulldown:4x10",
+    "pull_up:4x10",
     "db_bent_over_row:4x10",
     "db_rear_delt_fly:4x10",
     "db_curl:4x10",
@@ -1090,17 +1090,17 @@
     "barbell_curl:4x10"
    ],
    "ul2/upper/1": [
-    "push_up:4x10",
+    "neutral_grip_db_press:4x10",
     "seated_cable_row:4x10",
     "db_lateral_raise:4x10",
     "straight_arm_pulldown:4x10",
     "cable_curl:4x10"
    ],
    "ul2/upper/2": [
-    "db_floor_press:4x10",
+    "cable_chest_press:4x10",
     "chest_supported_row:4x10",
     "db_lateral_raise:4x10",
-    "lat_pulldown:4x10",
+    "pull_up:4x10",
     "db_curl:4x10"
    ],
    "ul2/lower/0": [

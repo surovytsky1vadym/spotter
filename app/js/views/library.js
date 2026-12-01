@@ -211,6 +211,7 @@ export function whyEmpty(q, ctx, muscle) {
   if (why.has('gym')) parts.push('їх немає в «Мій зал»');
   if (why.has('home')) parts.push('ти тренуєшся вдома');
   if (why.has('removed')) parts.push('ти їх прибрав(ла) з плану');
+  if (why.has('gentle')) parts.push('щадні варіанти з’являються, коли болить плече, лікоть чи зап’ястя');
   if (why.has('level')) parts.push('вони для іншого рівня');
   return { n: hits.length, text: parts.join(', ') };
 }

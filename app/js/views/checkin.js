@@ -9,7 +9,9 @@ import { fmtKg } from '../core/format.js';
 import { haptic, animate, EASE } from '../core/motion.js';
 import { ENERGY } from '../data/labels.js';
 import { exById, exName, dayTitle, dayColor, checkinRules } from '../domain/plan.js';
-import { planPreview, defaultWhere, trainingLocation, startWorkout } from '../core/session.js';
+import { planPreview, defaultWhere, trainingLocation, startWorkout, recordPain, returnOffer, takeBack, snoozeReturn } from '../core/session.js';
+import { ZONE_NOTE, RETURN_FACTOR, currentZone } from '../domain/pain.js';
+import { AREAS } from '../data/labels.js';
 
 const ci = { sleep: null, energy: null, pains: [], where: null, error: null };
 const SLEEP_MIN = 4, SLEEP_MAX = 10;
@@ -19,7 +21,7 @@ export function checkinView() {
   const s = load();
   if (s.active) { go('#/workout', { replace: true }); return null; }
   if (!ci.where) ci.where = defaultWhere();
-  const { dayType, exercises, variant } = planPreview(ci.where);
+  const { dayType, exercises, variant, gaps } = planPreview(ci.where);
   ci.pains = ci.pains.filter(id => exercises.some(x => x.id === id));
   const fam = dayColor(dayType);
 
@@ -75,6 +77,36 @@ export function checkinView() {
     segmented({ options: [{ id: 'gym', label: 'У залі' }, { id: 'home', label: 'Вдома' }], value: ci.where, size: 'lg', label: 'Де тренуєшся сьогодні?',
       onChange: v => { ci.where = v; setTimeout(refresh, 220); } }));
 
+  // --- pain per flagged region (engine phase 1): the level sets the zone, the zone sets what the plan may contain ---
+  const LEVELS = [{ id: '0', label: '0', lv: 0 }, { id: '2', label: '1–3', lv: 2 }, { id: '4', label: '4–5', lv: 4 }, { id: '7', label: '6+', lv: 7 }];
+  const levelId = lv => (lv == null ? null : lv <= 0 ? '0' : lv <= 3 ? '2' : lv <= 5 ? '4' : '7');
+  const regionCards = (s.profile?.injuries || []).map(r => {
+    const label = AREAS.find(a => a.id === r)?.label || r;
+    const entry = s.model?.pain?.[r];
+    const zoneNow = currentZone(entry, Date.now());
+    const note = h('p', { class: 'ci-note' + (zoneNow === 'red' ? ' warn' : '') }, ZONE_NOTE[zoneNow]);
+    const seg = segmented({ options: LEVELS.map(o => ({ id: o.id, label: o.label })), value: levelId(entry?.level), size: 'lg', label: `Біль: ${label}`,
+      onChange: id => {
+        const next = recordPain(r, LEVELS.find(o => o.id === id).lv, 'checkin');
+        note.textContent = ZONE_NOTE[next.zone]; note.classList.toggle('warn', next.zone === 'red');
+        setTimeout(refresh, 260);
+      } });
+    return h('section', { class: 'ci-card card', 'aria-label': `Біль: ${label}` },
+      h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic' }, icon('pain', 18)), h('h2', { class: 'ci-q' }, `${label}: біль зараз, з 10`)),
+      seg, note);
+  });
+  const back = returnOffer(ci.where);
+  const backCard = back && h('section', { class: 'ci-card card', 'aria-label': 'Повернути вправу' },
+    h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic' }, icon('rotate', 18)), h('h2', { class: 'ci-q' }, 'Повернути вправу?')),
+    h('p', { class: 'help' }, `Три тренування без болю (${AREAS.find(a => a.id === back.region)?.label.toLowerCase()}). Повернути «${back.name}»? Перший раз з вагою ${Math.round(RETURN_FACTOR * 100)}% від минулої.`),
+    h('div', { class: 'sheet-actions' },
+      button('Повернути', { size: 'lg', onClick: () => { takeBack(back.region, back.id); haptic(10); refresh(); } }),
+      button('Пізніше', { variant: 'quiet', size: 'lg', onClick: () => { snoozeReturn(back.region); refresh(); } })));
+  // What the plan could not keep (said once here and again in the workout notes).
+  const gapCard = gaps?.length ? h('section', { class: 'ci-card card', 'aria-label': 'Що не вдалося зберегти' },
+    h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic' }, icon('info', 18)), h('h2', { class: 'ci-q' }, 'Що ми змінили')),
+    gaps.map(g => h('p', { class: 'help' }, g.why))) : null;
+
   // --- pain ---
   const pains = h('section', { class: 'ci-card card', 'aria-labelledby': 'pain-label' },
     h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic c-pain' }, icon('pain', 18)), h('h2', { class: 'ci-q', id: 'pain-label' }, 'Щось болить?')),
@@ -125,10 +157,11 @@ export function checkinView() {
         h('div', { class: 'ci-readout' }, big, unit),
         range, ticks, sleepNote),
       energyField,
+      ...regionCards, backCard, gapCard,
       pains));
   return {
     title: 'Як ти сьогодні?', chrome: 'none', className: 'full-bleed view-checkin', node,
-    footer: button('Почати тренування', { size: 'lg', onClick: start }),
+    footer: exercises.length ? button('Почати тренування', { size: 'lg', onClick: start }) : button('Змінити обмеження', { size: 'lg', onClick: () => go('#/profile') }),
   };
 }
 

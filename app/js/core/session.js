@@ -3,7 +3,10 @@ import { load, save } from './state.js';
 import { track, flush } from './events.js';
 import { splitById } from '../data/splits.js';
 import { AREAS } from '../data/labels.js';
-import { buildDay, buildDayEdited, BASE_SETS, repsFor, sanitizeEdits, checkinRules, swapCandidate, exById, exName } from '../domain/plan.js';
+import { buildDay, buildDayEdited, buildDayReport, BASE_SETS, repsFor, sanitizeEdits, checkinRules, swapCandidate, easierVariant, exById, exName } from '../domain/plan.js';
+import { regionsOf } from '../data/exmeta.js';
+import { blockedFor } from '../domain/stress.js';
+import { applyReading, applyPainSwap, closeSession, offerDue, zonesOf, currentZone, returnLoad, clampCap, newEntry } from '../domain/pain.js';
 import { plural } from './format.js';
 import { recordSwap } from '../domain/swapmemory.js';
 import { cleanNote, EX_NOTE_MAX } from '../domain/history.js';
@@ -19,6 +22,8 @@ export const ctxFor = where => {
     injuries: s.profile.injuries,
     equipment: new Set(s.profile.equipment || []),
     gym: s.gym ?? null,
+    zones: zonesOf(s.model?.pain, s.profile.injuries, Date.now()),      // pain zone per flagged region (domain/pain.js; stale amber/red fall back to caution)
+    allow: new Map(Object.entries(s.model?.returns || {}).map(([id, v]) => [id, v.region])),   // exercises taken back after a pain-free spell, for their own region only
     prefs: s.prefs || {},
     subs: s.subs || {},
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
@@ -102,9 +107,10 @@ export const defaultWhere = () => (trainingLocation() === 'both' ? S().lastWhere
 export function planPreview(where = defaultWhere()) {
   const dt = nextDayType();
   const ctx = ctxFor(where), goal = S().profile.goal;
-  const base = dt ? buildDay(dt, ctx, goal, nextVariant()) : [];
+  const rep = dt ? buildDayReport(dt, ctx, goal, nextVariant()) : { exercises: [], gaps: [] };
+  const base = rep.exercises;
   const edited = dt ? buildDayEdited(dt, ctx, goal, nextVariant(), S().planEdits) : [];
-  return { dayType: dt, exercises: edited.length ? edited : base, baseCount: base.length, variant: variantLetter() };
+  return { dayType: dt, exercises: edited.length ? edited : base, baseCount: base.length, variant: variantLetter(), gaps: rep.gaps };
 }
 
 // Honest note when injuries, location or equipment leave fewer than 5 exercises.
@@ -140,9 +146,13 @@ export function adaptationLines(where = defaultWhere(), dayType = nextDayType(),
 export function slotFor(id, muscle, sets, reps) {
   const s = S();
   const e = exById(id);
-  const mem = s.lastWeights[id];
+  let mem = s.lastWeights[id];
+  // Return path: the first session back on an exercise that pain had removed starts 30% lighter.
+  const back = s.model?.returns?.[id];
+  const lighter = back && !back.used && mem && returnLoad(mem.w);
+  if (lighter) mem = { ...mem, w: lighter };
   const w = mem ? String(mem.w).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)
-  return { id, muscle, sets, reps, note: '', history: [], swappedFrom: null, prefill: mem ? mem.w : null, prefillReps: mem?.r || null, pain: false, skipped: false,
+  return { id, muscle, sets, reps, note: '', history: [], swappedFrom: null, prefill: mem ? mem.w : null, prefillReps: mem?.r || null, pain: false, skipped: false, ...(lighter ? { returning: true } : {}),
     log: Array.from({ length: sets }, () => ({ w, r: String(reps), done: false })) };
 }
 
@@ -153,7 +163,7 @@ export function startWorkout(ci) {
   const where = ci.where;
   const ctx = ctxFor(where);
   const variantIdx = nextVariant();
-  const base = buildDay(dayType, ctx, s.profile.goal, variantIdx);
+  const { exercises: base, gaps } = buildDayReport(dayType, ctx, s.profile.goal, variantIdx);
   const plan = buildDayEdited(dayType, ctx, s.profile.goal, variantIdx, s.planEdits);
   const { sets, notes } = checkinRules(ci);
   const setsFor = x => (sets < BASE_SETS ? Math.min(x.sets, sets) : x.sets);   // check-in cuts apply on top of manual sets
@@ -164,6 +174,7 @@ export function startWorkout(ci) {
   // An editor that removed everything must not give an empty workout: fall back to the generated plan.
   workout.exercises = (plan.length ? plan : base).map(x => slotFor(x.id, x.muscle, setsFor(x), x.reps));
   if (base.length < 5) (workout.info ||= []).push(shortNote(base.length));
+  gaps.forEach(g => (workout.info ||= []).push(g.why));   // each gap is said once, here and on the check-in
   // Replace exercises flagged painful at check-in with another one for the same muscle.
   workout.exercises.forEach((slot, i) => {
     if (!ci.pains.includes(slot.id)) return;
@@ -190,7 +201,7 @@ export function quickSwap(i, reason) {
   const from = x.id;
   const history = [...x.history, from];
   const now = new Date().toISOString();
-  if (reason === 'pain') s.painful[from] = now;
+  if (reason === 'pain') { s.painful[from] = now; painSwap(from, now); }
   if (reason === 'dislike') s.disliked[from] = now;
   // slotFor starts with note '' on purpose: a note belongs to the exercise it was written for, so a swap clears it.
   Object.assign(x, slotFor(alt.id, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: reason });
@@ -200,23 +211,100 @@ export function quickSwap(i, reason) {
   return { ok: true, to: alt.id, offer: swapOffer(w, x, reason) };
 }
 
+// ---------- pain (engine phase 1) ----------
+export const painCap = () => clampCap(S().settings.painCap);
+export const flaggedRegions = () => S().profile?.injuries || [];
+// Flagged regions an exercise loads (the follow-up after a set asks about these).
+export const regionsFor = id => regionsOf(id).filter(r => flaggedRegions().includes(r));
+const painEntry = r => {
+  const e = S().model.pain[r];
+  return e ? { ...e, zone: currentZone(e, Date.now()) } : newEntry(new Date().toISOString());   // a stale amber/red is caution again before anything is added to it
+};
+
+// A self-reported level for a region: from the check-in (source 'checkin') or the tap after a set ('set').
+export function recordPain(region, level, source = 'checkin') {
+  const s = S(); if (!flaggedRegions().includes(region)) return null;
+  const now = new Date().toISOString();
+  const before = painEntry(region);
+  const next = applyReading(before, level, { cap: painCap(), source, now });
+  s.model.pain[region] = next;
+  if (s.active) { const m = (s.active.painMax ||= {}); m[region] = Math.max(m[region] ?? 0, next.level); }
+  save();
+  track('pain_reading', { region, level: next.level, zone: next.zone, source, was: before.zone });
+  return next;
+}
+function painSwap(exId, now) {
+  const s = S();
+  for (const r of regionsFor(exId)) s.model.pain[r] = applyPainSwap(painEntry(r), now);
+}
+// End of a workout: sessions that loaded a flagged region count towards the return path; used returns lose their -30% flag.
+function closePainSession(w, record) {
+  const s = S(); const now = record.date;
+  const done = record.exercises.filter(x => !x.skipped && x.sets.length);
+  for (const r of flaggedRegions()) {
+    const touching = done.filter(x => regionsOf(x.id).includes(r));
+    if (!touching.length) continue;
+    // The worst thing said about the region today: taps after sets, the last reading (check-in or tap), a «Болить» mark.
+    const said = [w.painMax?.[r], s.model.pain[r]?.level].filter(v => v != null);
+    if (touching.some(x => x.pain)) said.push(painCap() + 1);
+    const max = said.length ? Math.max(...said) : null;
+    s.model.pain[r] = closeSession(painEntry(r), max, now);
+  }
+  for (const x of done) if (s.model.returns[x.id]) s.model.returns[x.id].used = true;
+}
+
+// Return path: after 3 pain-free sessions, offer to take back the exercise that pain removed from today's plan.
+// → { region, id, name } or null. Only from the «caution» zone; never from amber or red.
+export function returnOffer(where = defaultWhere()) {
+  const s = S(); const dt = nextDayType();
+  if (!s.profile || !dt) return null;
+  const ctx = ctxFor(where), goal = s.profile.goal, v = variantFor(dt);
+  const act = new Set(buildDay(dt, ctx, goal, v).map(x => x.id));
+  for (const region of ctx.injuries) {
+    if (!offerDue(s.model.pain[region], s.history.length)) continue;
+    const open = ctx.injuries.filter(r => r !== region);
+    const base = buildDay(dt, { ...ctx, injuries: open, zones: zonesOf(s.model.pain, open, Date.now()) }, goal, v);
+    const back = base.find(x => !act.has(x.id) && !s.model.returns[x.id] && blockedFor(exById(x.id), region, 'caution'));
+    if (back) return { region, id: back.id, name: exName(back.id) };
+  }
+  return null;
+}
+export function takeBack(region, id) {
+  const s = S();
+  s.model.returns[id] = { region, at: new Date().toISOString(), used: false };
+  s.model.pain[region] = { ...painEntry(region), clearStreak: 0, snoozeAt: null };
+  save(); track('return_accepted', { region, ex: id });
+}
+export function snoozeReturn(region) {
+  const s = S();
+  s.model.pain[region] = { ...painEntry(region), snoozeAt: s.history.length };
+  save(); track('return_snoozed', { region });
+}
+
+// Quick Swap: an easier variant from the exercise's fallback chain, or null.
+export function easierFor(i) {
+  const w = S().active; if (!w) return null;
+  return easierVariant(w.exercises[i], w, ctxFor(w.where));
+}
+
 // Manual pick from the exercise picker (logged as swap reason 'manual' + exercise_picked).
 export function pickExercise(i, toId, source) {
   const s = S(); const w = s.active; const x = w.exercises[i];
   if (!toId || toId === x.id) return;
   const from = x.id;
   const history = [...x.history, from];
-  Object.assign(x, slotFor(toId, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: 'manual' });
+  const reason = source === 'easier' ? 'easier' : 'manual';
+  Object.assign(x, slotFor(toId, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: reason });
   delete x.warm;
   save();
-  track('swap', { wid: w.wid, slot: i, from, to: toId, reason: 'manual', attempt: history.length });
+  track('swap', { wid: w.wid, slot: i, from, to: toId, reason, attempt: history.length });
   track('exercise_picked', { wid: w.wid, slot: i, from, to: toId, source });
-  return { to: toId, offer: swapOffer(w, x, 'manual') };
+  return { to: toId, offer: swapOffer(w, x, reason) };
 }
 
 // After a non-pain swap, count original -> final; returns {from,to} once it happened in 2 workouts.
 function swapOffer(w, x, reason) {
-  if (reason === 'pain' || reason === 'dislike') return null;
+  if (reason === 'pain' || reason === 'dislike' || reason === 'easier') return null;
   const from = x.swappedFrom;
   const hit = recordSwap(S(), from, x.id, w.wid);
   save();
@@ -275,6 +363,7 @@ export function commitWorkout() {
     if (x.pain) s.painful[x.id] = record.date;
     if (x.sets.length) { const lastSet = x.sets[x.sets.length - 1]; s.lastWeights[x.id] = { w: lastSet.w, r: lastSet.r, date: record.date }; }
   }
+  closePainSession(w, record);
   s.history.push(record);
   s.rotation += 1;
   s.active = null;

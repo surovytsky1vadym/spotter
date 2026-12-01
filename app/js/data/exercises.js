@@ -5,6 +5,7 @@
 // Every `video` id was verified via YouTube oEmbed (2026-11-29) and is a vertical
 // Short of ≤60 s; the comment shows the oEmbed title | channel (author_name). Human review list: docs/videos-review.md
 // v6b: `machine` = id from data/machines.js (my-gym picker); `catalog: true` = hidden from plans until the user picks their gym (state.gym array).
+// `gentle: true` = pain-friendly variant (engine phase 1): offered only while a region is flagged, so plans of users without pain stay as they were.
 // Rules: home:true only if needs ⊆ [dumbbells]; calves keep EXACTLY ONE home:true option (spec S4 negative case).
 
 export const EXERCISES = [
@@ -1064,5 +1065,34 @@ export const EXERCISES = [
     machine: 'cable_tower', catalog: true,
     video: null,
     bw: false,
+  },
+  // ───────────── engine phase 1: gentler presses (no media yet: the card uses the muscle-map fallback) ─────────────
+  {
+    id: 'neutral_grip_db_press', name: 'Жим гантелей нейтральним хватом', muscle: 'chest', equip: 'dumbbell', home: false, level: 1,
+    nameEn: 'Neutral-Grip Dumbbell Press', secondary: ['triceps', 'shoulders'], needs: ['dumbbells', 'bench'],
+    loads: ['shoulder', 'elbow'],
+    cues: ['Долоні дивляться одна на одну', 'Лікті під кутом 45° до тулуба', 'Опускай до рівня грудей, не глибше'],
+    gentle: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'cable_chest_press', name: 'Жим від грудей на блоках', muscle: 'chest', equip: 'cable', home: false, level: 2,
+    nameEn: 'Cable Chest Press', secondary: ['triceps', 'shoulders'], needs: ['cables'],
+    loads: ['shoulder', 'elbow'],
+    cues: ['Рукоятки на рівні середини грудей', 'Одна нога попереду, корпус стабільний', 'Не випрямляй лікті до кінця'],
+    machine: 'cable_crossover',
+    gentle: true,
+    video: null,
+    bw: false,
+  },
+  {
+    id: 'incline_push_up', name: 'Віджимання від підвищення', muscle: 'chest', equip: 'bodyweight', home: true, level: 1,
+    nameEn: 'Incline Push-up', secondary: ['triceps', 'shoulders', 'core'], needs: [],
+    loads: ['shoulder', 'elbow', 'wrist'],
+    cues: ['Руки на лаві, столі чи стійкій опорі', 'Тіло пряме від голови до п’ят', 'Чим вища опора, тим легше'],
+    gentle: true,
+    video: null,
+    bw: true,
   },
 ];

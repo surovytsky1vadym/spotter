@@ -12,6 +12,7 @@ import { MACHINES } from '../data/machines.js';
 import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
+import { clampCap, recap } from '../domain/pain.js';
 import { effectiveWeekdays } from '../domain/calendar.js';
 import { planPool, enableGymGroups, rebuildActive } from '../core/session.js';
 import { clearSub } from '../domain/swapmemory.js';
@@ -25,7 +26,7 @@ const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export const SECTION_TITLES = {
-  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', gender: 'Стать',
+  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', pain: 'Поріг болю', gender: 'Стать',
   removed: 'Прибрані вправи', subs: 'Постійні заміни', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
 };
 
@@ -238,6 +239,19 @@ function restSection(s) {
   ], { sub: 'Таймер після кожного підходу' });
 }
 
+// ---------- pain threshold ----------
+function painSection(s) {
+  const cur = clampCap(s.settings.painCap);
+  const pick = v => { if (v === cur) return; s.settings.painCap = v; const now = new Date().toISOString(); for (const r of Object.keys(s.model?.pain || {})) s.model.pain[r] = recap(s.model.pain[r], v, now); save(); changed('painCap', cur, v); refresh(); };
+  const hint = { 2: 'Найобережніше', 3: 'Рекомендовано', 4: 'Сміливіше', 5: 'Межа безпеки' };
+  return screen('pain', [
+    h('div', { class: 'b-bigpick cols2', role: 'radiogroup', 'aria-label': 'Поріг болю' }, [2, 3, 4, 5].map(v =>
+      h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === cur), class: 'b-bigpick-btn wide' + (v === cur ? ' on' : ''), onclick: () => pick(v) },
+        h('span', { class: 'b-bigpick-n num' }, `${v}/10`), h('span', { class: 'b-bigpick-l' }, hint[v])))),
+    h('p', { class: 'b-help pad' }, `Біль до ${cur} з 10 вважаємо терпимим: вправи, що провокують біль, прибираємо, решту лишаємо. Вище за поріг лишаємо тільки щадні варіанти, а вище 5 з 10 прибираємо все на цю зону. Біль має минати до наступного ранку й не зростати з тижня в тиждень.`),
+  ], { sub: 'До скількох з 10 біль терпимий' });
+}
+
 // ---------- removed ----------
 function removedSection(s) {
   const items = [
@@ -390,7 +404,7 @@ function dataSection(s) {
   ]);
 }
 
-const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, gym: gymSection, location: locationSection, rest: restSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
+const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, gym: gymSection, location: locationSection, rest: restSection, pain: painSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
 
 export function settingsView(section) {
   const s = load();

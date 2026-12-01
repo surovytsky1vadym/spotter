@@ -1,5 +1,7 @@
 // Single JSON object in localStorage 'spotter.v1' (key kept so v1 installs migrate in place).
-import { defaultEquipment, EQUIPMENT_IDS, REST_OPTIONS } from '../data/labels.js';
+import { defaultEquipment, EQUIPMENT_IDS, REST_OPTIONS, AREAS } from '../data/labels.js';
+import { EXMETA } from '../data/exmeta.js';
+import { clampCap, newEntry, CAP_DEFAULT } from '../domain/pain.js';
 import { MACHINE_IDS } from '../data/machines.js';
 
 const KEY = 'spotter.v1';
@@ -11,14 +13,14 @@ export function randomCode(n) {
 }
 
 export const fresh = () => ({
-  v: 4,
+  v: 5,
   uid: 'SP-' + randomCode(4),
   secret: randomCode(8),
   createdAt: new Date().toISOString(),
   nick: '',
   ref: null,
   profile: null,        // quiz answers: { goal, level, location, days, injuries, equipment, gender }
-  settings: { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00' }, // weekdays: ISO 1–7 (Mon=1) or null = not chosen; reminderTime: «HH:MM» for the .ics
+  settings: { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00', painCap: CAP_DEFAULT }, // painCap: pain level (1–5) up to which a flagged region stays «обережно»; weekdays: ISO 1–7 (Mon=1) or null = not chosen; reminderTime: «HH:MM» for the .ics
   rotation: 0,          // index into the split's day list
   painful: {},          // exId -> ISO date it was tagged painful (skipped in future plans)
   disliked: {},         // exId -> ISO date the user removed it ("don't want")
@@ -28,6 +30,7 @@ export const fresh = () => ({
   lastWeights: {},      // exId -> { w, r, date }
   planEdits: {},        // dayTypeId -> { add: [exId], remove: [exId], sets: { exId: { sets, reps } } } (manual edits)
   dismissed: {},        // one-off hints the user closed: { gymCard: true }
+  model: { pain: {}, returns: {} }, // engine v2: pain[region] = zone entry (domain/pain.js); returns[exId] = { region, at, used } (return path)
   gym: null,            // "my gym" machine ids: null = everything available, else array of ids
   history: [],          // saved workouts, newest last
   active: null,         // workout in progress
@@ -44,9 +47,10 @@ const posInt = n => (Number.isInteger(n) && n > 0 && n < 100 ? n : null);
 
 // v1 → v2: equipment, rest timer, training location, prefs. v2 → v3: optional profile.gender (null = not given).
 // v3 → v4: settings.weekdays (ISO 1–7 or null), planEdits (per day-type manual edits), gym (null or id list).
+// v4 → v5: model.pain (one entry per flagged region, starts at «caution»), model.returns, settings.painCap (default 3). Old data is untouched.
 // Also (still v4, fields only added with defaults): settings.reminderTime «HH:MM» (default 18:00), dismissed.gymCard. Idempotent.
 export function migrate(st) {
-  st.v = 4;
+  st.v = 5;
   st.settings = { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00', ...obj(st.settings) };
   if (typeof st.settings.reminderTime !== 'string' || !TIME_RE.test(st.settings.reminderTime)) st.settings.reminderTime = '18:00';
   st.dismissed = Object.fromEntries(Object.entries(obj(st.dismissed)).filter(([k, v]) => k === 'gymCard' && v === true));
@@ -62,11 +66,13 @@ export function migrate(st) {
   st.gym = Array.isArray(st.gym) ? strs(st.gym).filter(id => MACHINE_IDS.includes(id)) : null;
   if (st.gym && !st.gym.length) st.gym = null; // empty = never set; an all-ticked array is a real choice and is kept
   if (!REST_OPTIONS.includes(st.settings.restSec)) st.settings.restSec = 90;
+  st.settings.painCap = clampCap(st.settings.painCap);
   st.painful = obj(st.painful); st.disliked = obj(st.disliked); st.prefs = obj(st.prefs);
   st.subs = obj(st.subs); st.swapCounts = obj(st.swapCounts);
   st.lastWeights = obj(st.lastWeights);
   if (!Array.isArray(st.history)) st.history = [];
   if (!Array.isArray(st.queue)) st.queue = [];
+  migrateModel(st);
   if (st.profile) {
     const p = st.profile;
     if (!Array.isArray(p.injuries)) p.injuries = [];
@@ -77,6 +83,31 @@ export function migrate(st) {
     if (!st.settings.days) st.settings.days = p.days;
   }
   return st;
+}
+
+// Pain model: one entry per flagged region (profile.injuries is the source of truth; entries of regions no longer flagged are dropped).
+const ZONE_SET = ['caution', 'amber', 'red'];
+const isoOr = (v, d) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : d);
+const cnt = v => (Number.isInteger(v) && v >= 0 && v < 1000 ? v : 0);
+function migrateModel(st) {
+  const m = obj(st.model);
+  const regions = AREAS.map(a => a.id);
+  const flagged = Array.isArray(st.profile?.injuries) ? [...new Set(st.profile.injuries.filter(r => regions.includes(r)))] : [];
+  const now = new Date().toISOString();
+  const pain = {};
+  for (const r of flagged) {
+    const e = obj(obj(m.pain)[r]);
+    const base = newEntry(isoOr(e.since, now));
+    pain[r] = { zone: ZONE_SET.includes(e.zone) ? e.zone : 'caution', level: Number.isInteger(e.level) && e.level >= 0 && e.level <= 10 ? e.level : null,
+      since: base.since, lastChange: isoOr(e.lastChange, base.since), clearStreak: cnt(e.clearStreak), worseStreak: cnt(e.worseStreak),
+      snoozeAt: Number.isInteger(e.snoozeAt) && e.snoozeAt >= 0 ? e.snoozeAt : null, ...(typeof e.readAt === 'string' && !Number.isNaN(Date.parse(e.readAt)) ? { readAt: e.readAt } : {}) };
+  }
+  const returns = {};
+  for (const [id, v] of Object.entries(obj(m.returns))) {
+    const o = obj(v);
+    if (id in EXMETA && regions.includes(o.region)) returns[id] = { region: o.region, at: isoOr(o.at, now), used: o.used === true };
+  }
+  st.model = { pain, returns };
 }
 
 let cache = null;

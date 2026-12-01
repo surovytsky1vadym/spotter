@@ -1019,7 +1019,7 @@
    "ppl/push/2": [
     "chest_press_machine:4x10",
     "machine_shoulder_press:4x10",
-    "pec_deck:4x10",
+    "neutral_grip_db_press:4x10",
     "cable_lateral_raise:4x10",
     "cable_pushdown:4x10"
    ],
@@ -1070,7 +1070,10 @@
    "chest": [
     "pec_deck",
     "cable_fly",
-    "chest_press_machine"
+    "chest_press_machine",
+    "neutral_grip_db_press",
+    "incline_push_up",
+    "cable_chest_press"
    ],
    "back": [
     "seated_cable_row"
