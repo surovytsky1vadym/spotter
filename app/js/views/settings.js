@@ -217,6 +217,7 @@ function gymSection(s) {
   const commit = () => {
     const next = MACHINE_IDS.filter(id => set.has(id));
     pendingGym = null;
+    let msg = null;   // shown after the route change: the router hides toasts when the next view mounts
     const val = next.length ? next : null;   // empty = unset; all ticked is a real choice, saved as the array
     if (JSON.stringify(val) !== JSON.stringify(s.gym ?? null)) {
       const before = planPool();
@@ -228,12 +229,13 @@ function gymSection(s) {
       if (added.length) track('settings_changed', { field: 'equipment', from: null, to: added.join(',') });
       const after = planPool();
       const n = [...after].filter(id => !before.has(id)).length;
-      toast(!val ? 'Вибір залу скинуто: стандартні вправи'
+      msg = (!val ? 'Вибір залу скинуто: стандартні вправи'
         : n > 0 ? `План оновлено: +${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} із твого залу`
-          : 'План не змінився: у твоєму залі немає нових вправ для цього спліту', { tone: 'success', ms: 3400 });
+          : 'План не змінився: у твоєму залі немає нових вправ для цього спліту');
     }
     // back to where the user came from (Home card, Profile, or the exercise search)
     if ((history.state?.i || 0) > 0) history.back(); else go('#/profile', { dir: 'pop' });
+    if (msg) setTimeout(() => toast(msg, { tone: 'success', ms: 3400 }), 450);
   };
   saveBtn = button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' });
   const body = h('div', { class: 'gym-wrap' },

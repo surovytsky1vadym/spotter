@@ -85,7 +85,7 @@ assert.ok(await page.locator(V + '.b-exinfo-en').count() === 1, 'English name as
 // «Мій зал» drives the plan
 await page.goto(BASE + '#/settings/gym'); await wait(700);
 await page.locator(V + '.gym-card').first().click();
-await page.getByRole('button', { name: 'Зберегти' }).click(); await wait(500);
+await page.getByRole('button', { name: 'Зберегти' }).click(); await wait(1000);
 const toast = await page.locator('#toast').innerText();
 console.log('gym toast:', toast);
 assert.match(toast, /План (оновлено: \+\d+|не змінився)/);
