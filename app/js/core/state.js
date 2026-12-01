@@ -100,7 +100,7 @@ function migrateModel(st) {
     const base = newEntry(isoOr(e.since, now));
     pain[r] = { zone: ZONE_SET.includes(e.zone) ? e.zone : 'caution', level: Number.isInteger(e.level) && e.level >= 0 && e.level <= 10 ? e.level : null,
       since: base.since, lastChange: isoOr(e.lastChange, base.since), clearStreak: cnt(e.clearStreak), worseStreak: cnt(e.worseStreak),
-      snoozeAt: Number.isInteger(e.snoozeAt) && e.snoozeAt >= 0 ? e.snoozeAt : null };
+      snoozeAt: Number.isInteger(e.snoozeAt) && e.snoozeAt >= 0 ? e.snoozeAt : null, ...(typeof e.readAt === 'string' && !Number.isNaN(Date.parse(e.readAt)) ? { readAt: e.readAt } : {}) };
   }
   const returns = {};
   for (const [id, v] of Object.entries(obj(m.returns))) {

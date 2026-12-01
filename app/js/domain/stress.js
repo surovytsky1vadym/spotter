@@ -45,10 +45,12 @@ export function blockedFor(e, region, zone = 'caution') {
 }
 // protect: Set of flagged regions; zones: { region: zone } (missing = caution); allow: Set of exercise ids the user took back (return path,
 // honoured only while the blocking zone is caution). true when the exercise must stay out of the plan.
+// allow may be a Map id -> region (taken back for that region only) or a plain Set of ids (any region).
+const allowedFor = (allow, id, r) => !!allow && (allow instanceof Map ? allow.get(id) === r : allow.has(id));
 export const stressBlocked = (e, protect, zones = null, allow = null) => {
   for (const r of protect) {
     const z = zoneOf(zones, r);
-    if (blockedFor(e, r, z) && !(allow && allow.has(e.id) && z === 'caution')) return true;
+    if (blockedFor(e, r, z) && !(allowedFor(allow, e.id, r) && z === 'caution')) return true;
   }
   return false;
 };

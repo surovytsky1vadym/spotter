@@ -164,12 +164,27 @@ export const PATTERN_NAME = { hpush: 'жим від грудей', vpush: 'жи�
 const up = t => t.charAt(0).toUpperCase() + t.slice(1);
 const areaLabels = regions => regions.map(r => AREAS.find(a => a.id === r)?.label.toLowerCase()).filter(Boolean).join(', ');
 
+// A day that came out with nothing at all (every slot's muscle is blocked, e.g. a legs day on a bodyweight home setup with a hip flag):
+// the safest exercises of any muscle that pass every filter (stress gate with the zones, equipment, level, exclusions). Gentlest first, then bodyweight,
+// one per muscle, at most FALLBACK_N. Empty only when nothing at all passes (e.g. the user removed every safe exercise).
+const FALLBACK_N = 3;
+function fallbackDay(dayType, ctx, goal) {
+  if (!DAY_TYPES[dayType]) return [];
+  const protect = new Set(ctx.injuries || []);
+  const muscles = [...new Set(EXERCISES.map(e => e.muscle))];
+  const best = muscles.map(m => candidates(m, ctx)[0]).filter(Boolean);
+  const key = e => [stressRisk(e, protect), e.bw || !needsOf(e).length ? 0 : 1, e.level];
+  best.sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || EXERCISES.indexOf(a) - EXERCISES.indexOf(b); });
+  return best.slice(0, FALLBACK_N).map(e => ({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) }));
+}
+
 // buildDay + what could not be kept. A gap is a slot whose movement pattern (the one it would have without the pain flags) is gone:
 // either replaced by another pattern (lateral raise for an overhead press) or left empty. One gap per pattern, with a Ukrainian why-line.
 // → { exercises, gaps: [{ slot, muscle, pattern, regions, why }] }
 export function buildDayReport(dayType, ctx, goal, variant = 0) {
   const picks = runDay(dayType, ctx, goal, variant);
   const exercises = picks.filter(x => x.e).map(({ e }) => ({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) }));
+  const fallback = !exercises.length && fallbackDay(dayType, ctx, goal);
   const flagged = ctx.injuries || [];
   const free = flagged.length ? runDay(dayType, { ...ctx, injuries: [], zones: null, allow: null }, goal, variant) : picks;
   const gaps = [], seen = new Set();
@@ -186,6 +201,10 @@ export function buildDayReport(dayType, ctx, goal, variant = 0) {
       : `${what}: немає підходящої вправи за твоїм обладнанням.`;
     add(k, { muscle: p.muscle, pattern: COMPOUND.has(wp) ? wp : null, regions, why });
   });
+  if (fallback?.length) {
+    exercises.push(...fallback);
+    gaps.push({ slot: 0, muscle: 'fallback', pattern: null, regions: flagged, why: 'Для цього дня не лишилося вправ, безпечних для твоїх зон, тому поставили щадні вправи на інші м’язи (не болить, не навантажує зони з болем). Якщо біль минає, познач це на чек-ині.' });
+  }
   return { exercises, gaps };
 }
 

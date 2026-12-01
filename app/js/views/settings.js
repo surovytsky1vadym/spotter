@@ -12,7 +12,7 @@ import { MACHINES } from '../data/machines.js';
 import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
-import { clampCap } from '../domain/pain.js';
+import { clampCap, recap } from '../domain/pain.js';
 import { effectiveWeekdays } from '../domain/calendar.js';
 import { planPool, enableGymGroups, rebuildActive } from '../core/session.js';
 import { clearSub } from '../domain/swapmemory.js';
@@ -242,7 +242,7 @@ function restSection(s) {
 // ---------- pain threshold ----------
 function painSection(s) {
   const cur = clampCap(s.settings.painCap);
-  const pick = v => { if (v === cur) return; s.settings.painCap = v; save(); changed('painCap', cur, v); refresh(); };
+  const pick = v => { if (v === cur) return; s.settings.painCap = v; const now = new Date().toISOString(); for (const r of Object.keys(s.model?.pain || {})) s.model.pain[r] = recap(s.model.pain[r], v, now); save(); changed('painCap', cur, v); refresh(); };
   const hint = { 2: 'Найобережніше', 3: 'Рекомендовано', 4: 'Сміливіше', 5: 'Межа безпеки' };
   return screen('pain', [
     h('div', { class: 'b-bigpick cols2', role: 'radiogroup', 'aria-label': 'Поріг болю' }, [2, 3, 4, 5].map(v =>

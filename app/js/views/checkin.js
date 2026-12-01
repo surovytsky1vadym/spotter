@@ -10,7 +10,7 @@ import { haptic, animate, EASE } from '../core/motion.js';
 import { ENERGY } from '../data/labels.js';
 import { exById, exName, dayTitle, dayColor, checkinRules } from '../domain/plan.js';
 import { planPreview, defaultWhere, trainingLocation, startWorkout, recordPain, returnOffer, takeBack, snoozeReturn } from '../core/session.js';
-import { ZONE_NOTE, RETURN_FACTOR } from '../domain/pain.js';
+import { ZONE_NOTE, RETURN_FACTOR, currentZone } from '../domain/pain.js';
 import { AREAS } from '../data/labels.js';
 
 const ci = { sleep: null, energy: null, pains: [], where: null, error: null };
@@ -83,7 +83,8 @@ export function checkinView() {
   const regionCards = (s.profile?.injuries || []).map(r => {
     const label = AREAS.find(a => a.id === r)?.label || r;
     const entry = s.model?.pain?.[r];
-    const note = h('p', { class: 'ci-note' + (entry?.zone === 'red' ? ' warn' : '') }, ZONE_NOTE[entry?.zone || 'caution']);
+    const zoneNow = currentZone(entry, Date.now());
+    const note = h('p', { class: 'ci-note' + (zoneNow === 'red' ? ' warn' : '') }, ZONE_NOTE[zoneNow]);
     const seg = segmented({ options: LEVELS.map(o => ({ id: o.id, label: o.label })), value: levelId(entry?.level), size: 'lg', label: `Біль: ${label}`,
       onChange: id => {
         const next = recordPain(r, LEVELS.find(o => o.id === id).lv, 'checkin');

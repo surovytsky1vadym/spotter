@@ -161,10 +161,11 @@ test('blocked tags never present: every region x zone x setup, all day types and
   }
 });
 
+const FALLBACK_DAYS = 1998, WITH_GAPS = 58854;
 const regionSets = [[], ...REGIONS.map(r => [r]), ['shoulder', 'lower_back'], ['knee', 'hip'], ['shoulder', 'elbow', 'wrist'], REGIONS];
 test('sweep: injury x zone x location x level x equipment x day type x variant has no silently empty day', () => {
   const eq = { dumbbells: ['dumbbells'], 'dumbbells + bench': ['dumbbells', 'bench'], full: FULL, 'no equipment': [], 'barbell + bench': ['barbell', 'bench'] };
-  let days = 0, withGaps = 0, empty = 0;
+  let days = 0, withGaps = 0, empty = 0, fallbackDays = 0;
   for (const loc of ['home', 'gym']) for (const level of ['beginner', 'returning', 'intermediate', 'advanced'])
     for (const [en, equipment] of Object.entries(eq)) for (const gym of [null, SMALL_GYM]) for (const injuries of regionSets) for (const zone of injuries.length ? ['caution', 'amber', 'red'] : ['caution'])
       for (const dt of Object.keys(DAY_TYPES)) for (const v of [0, 1, 2]) {
@@ -173,13 +174,20 @@ test('sweep: injury x zone x location x level x equipment x day type x variant h
         days++;
         const tag = `${loc}/${level}/${en}/${gym ? 'small' : 'all'}/${injuries.join('+') || 'none'}/${zone}/${dt}${v}`;
         if (!exercises.length) { empty++; assert.ok(gaps.length > 0, `empty day without a reported gap: ${tag}`); }
+        if (gaps.some(g => g.muscle === 'fallback')) {   // the safe fallback day: nothing in it may load a flagged region beyond its zone
+          fallbackDays++;
+          for (const x of exercises) for (const r of injuries) assert.equal(blockedFor(exById(x.id), r, zone), null, `fallback ${x.id} loads ${r}/${zone}: ${tag}`);
+        }
         if (exercises.length < DAY_TYPES[dt].slots.length) assert.ok(gaps.length > 0, `short day without a reported gap: ${tag}`);
         if (gaps.length) withGaps++;
         for (const g of gaps) assert.ok(/[а-яіїє]/i.test(g.why) && g.why.length > 20, `gap text: ${tag}: ${g.why}`);
         assert.equal(new Set(gaps.map(g => g.pattern || g.muscle)).size, gaps.length, `a gap is reported once: ${tag}`);
       }
-  assert.ok(days > 40000);
-  console.log(`# sweep: ${days} days, ${empty} empty (all with a gap line), ${withGaps} with at least one gap`);
+  assert.equal(days, 114240);
+  assert.equal(empty, 0, 'a realistic combination must never give an empty day (safe fallback); only a user who removed every safe exercise can');
+  assert.equal(fallbackDays, FALLBACK_DAYS, 'days that needed the fallback');
+  assert.equal(withGaps, WITH_GAPS, 'days with at least one reported gap');
+  console.log(`# sweep: ${days} days, ${empty} empty, ${fallbackDays} on the fallback, ${withGaps} with at least one gap`);
 });
 
 test('P3: shoulder caution, small gym, UL: neutral grip press, no overhead stress, vertical push gap reported once', () => {
@@ -307,4 +315,90 @@ test('session: a workout with a pain reading above 1 does not count as pain-free
   w.exercises.forEach(x => x.log.forEach(l => { l.w = '20'; l.done = true; }));
   session.commitWorkout();
   assert.equal(load().model.pain.shoulder.clearStreak, 0);
+});
+
+// ---------- review fixes ----------
+test('fallback day: a bodyweight home legs day with a hip flag is not empty; only a user who removed every safe exercise gets a bare gap', () => {
+  const ctx = { location: 'home', level: 'beginner', injuries: ['hip'], equipment: new Set(), gym: null, exclude: new Set(), zones: { hip: 'caution' } };
+  const { exercises, gaps } = buildDayReport('legs', ctx, 'gain', 0);
+  assert.ok(exercises.length >= 1 && exercises.length <= 3, exercises.map(x => x.id).join());
+  for (const x of exercises) assert.equal(blockedFor(exById(x.id), 'hip', 'caution'), null, x.id);
+  assert.ok(gaps.some(g => g.muscle === 'fallback' && /щадні/.test(g.why)));
+  assert.ok(gaps.some(g => g.muscle !== 'fallback'), 'the empty slots are still reported');
+  // a non-empty day is untouched
+  assert.ok(!buildDayReport('legs', { ...ctx, injuries: [], zones: {} }, 'gain', 0).gaps.some(g => g.muscle === 'fallback'));
+  // everything flagged and red: the one exercise that loads nothing
+  const all = buildDayReport('legs', { ...ctx, injuries: REGIONS, zones: Object.fromEntries(REGIONS.map(r => [r, 'red'])) }, 'gain', 0);
+  assert.deepEqual(all.exercises.map(x => x.id), ['dead_bug']);
+  // genuinely impossible: the user removed every exercise that is left -> empty plus a reported gap
+  const left = new Set(EXERCISES.filter(e => e.home).map(e => e.id));
+  const none = buildDayReport('legs', { ...ctx, exclude: left }, 'gain', 0);
+  assert.equal(none.exercises.length, 0); assert.ok(none.gaps.length > 0);
+});
+
+test('returned exercise bypasses the gate only for the region it was taken back for', () => {
+  const bench = exById('bench_press');                                        // blocked at caution by the shoulder (sh_endrange:2)
+  const withBack = new Map([['bench_press', 'shoulder']]);
+  assert.equal(stressBlocked(bench, new Set(['shoulder']), { shoulder: 'caution' }, withBack), false);
+  const both = { ...bench, loads: [...bench.loads, 'knee'] };               // also blocked by an untagged knee load
+  assert.equal(stressBlocked(both, new Set(['shoulder', 'knee']), { shoulder: 'caution', knee: 'caution' }, withBack), true);
+  assert.equal(stressBlocked(both, new Set(['shoulder', 'knee']), { shoulder: 'caution', knee: 'caution' }, new Set(['bench_press'])), false);   // the plain Set keeps its any-region meaning
+  assert.equal(stressBlocked(bench, new Set(['shoulder']), { shoulder: 'amber' }, withBack), true);
+});
+
+test('worsening streak from pain swaps cannot keep the zone red after a pain-free reading', () => {
+  const now = '2026-12-01T10:00:00.000Z';
+  let e = pain.applyReading(null, 0, { source: 'checkin', now });
+  for (let i = 0; i < 3; i++) e = pain.applyPainSwap(e, now);
+  assert.equal(e.zone, 'red');
+  const back = pain.applyReading(e, 1, { source: 'checkin', now });          // rose by 1, but it is pain-free
+  assert.equal(back.worseStreak, 0); assert.equal(back.zone, 'caution');
+  assert.equal(pain.applyReading(e, 0, { source: 'checkin', now }).zone, 'caution');
+});
+
+test('stale amber/red expire to caution; a fresh confirmation keeps them; caution never expires', () => {
+  const t0 = Date.parse('2026-12-01T10:00:00.000Z'), day = 864e5;
+  const red = pain.applyReading(null, 7, { source: 'checkin', now: new Date(t0).toISOString() });
+  assert.equal(red.zone, 'red');
+  assert.equal(pain.currentZone(red, t0 + 13 * day), 'red');
+  assert.equal(pain.currentZone(red, t0 + 15 * day), 'caution');
+  assert.equal(pain.currentZone(red, null), 'red');                          // no clock: unchanged
+  const again = pain.applyReading(red, 7, { source: 'checkin', now: new Date(t0 + 14 * day).toISOString() });
+  assert.equal(pain.currentZone(again, t0 + 20 * day), 'red');
+  assert.deepEqual(pain.zonesOf({ shoulder: red }, ['shoulder', 'knee'], t0 + 30 * day), { shoulder: 'caution', knee: 'caution' });
+  // an entry without readAt (migrated) falls back to lastChange
+  assert.equal(pain.currentZone({ zone: 'amber', lastChange: new Date(t0).toISOString() }, t0 + 30 * day), 'caution');
+  assert.equal(pain.currentZone({ zone: 'amber', lastChange: 'junk', since: 'junk' }, t0), 'amber');
+  // migration keeps readAt
+  const st = { ...fresh(), profile: { goal: 'gain', level: 'beginner', location: 'gym', days: 3, injuries: ['shoulder'], equipment: FULL }, model: { pain: { shoulder: { zone: 'red', level: 7, readAt: new Date(t0).toISOString() } }, returns: {} } };
+  assert.equal(migrate(JSON.parse(JSON.stringify(migrate(st)))).model.pain.shoulder.readAt, new Date(t0).toISOString());
+});
+
+test('threshold change re-derives the zone from the last level (not a red from a worsening streak)', () => {
+  const now = '2026-12-01T10:00:00.000Z';
+  const e = pain.applyReading(null, 4, { cap: 3, source: 'checkin', now });
+  assert.equal(e.zone, 'amber');
+  assert.equal(pain.recap(e, 5, now).zone, 'caution'); assert.equal(pain.recap(e, 2, now).zone, 'amber');
+  assert.equal(pain.recap({ ...e, zone: 'red', worseStreak: 3 }, 5, now).zone, 'red');
+  assert.equal(pain.recap({ ...pain.newEntry(now) }, 5, now).zone, 'caution');   // never reported: unchanged
+});
+
+test('session: a stale red does not come back through a harmless tap; a session with the region only in skipped exercises does not count', () => {
+  const st = fresh();
+  st.profile = { goal: 'gain', level: 'intermediate', location: 'gym', injuries: ['shoulder'], equipment: FULL };
+  st.settings.split = 'fb3'; st.settings.location = 'gym'; st.settings.days = 3;
+  replace(st);
+  session.recordPain('shoulder', 7, 'checkin');
+  load().model.pain.shoulder.readAt = new Date(Date.now() - 20 * 864e5).toISOString(); save();
+  assert.equal(session.ctxFor('gym').zones.shoulder, 'caution');
+  assert.equal(session.recordPain('shoulder', 0, 'set').zone, 'caution');
+  session.recordPain('shoulder', 0, 'checkin');
+  const w = session.startWorkout({ sleep: 8, energy: 4, pains: [], where: 'gym' });
+  w.exercises.forEach(x => { if (!session.regionsFor(x.id).includes('shoulder')) x.log.forEach(l => { l.w = '20'; l.done = true; }); });   // the shoulder exercises are left untouched = skipped
+  session.commitWorkout();
+  assert.equal(load().model.pain.shoulder.clearStreak, 0);
+  const w2 = session.startWorkout({ sleep: 8, energy: 4, pains: [], where: 'gym' });
+  w2.exercises.forEach(x => x.log.forEach(l => { l.w = '20'; l.done = true; }));
+  session.commitWorkout();
+  assert.equal(load().model.pain.shoulder.clearStreak, 1);
 });

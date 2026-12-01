@@ -6,7 +6,7 @@ import { AREAS } from '../data/labels.js';
 import { buildDay, buildDayEdited, buildDayReport, BASE_SETS, repsFor, sanitizeEdits, checkinRules, swapCandidate, easierVariant, exById, exName } from '../domain/plan.js';
 import { regionsOf } from '../data/exmeta.js';
 import { blockedFor } from '../domain/stress.js';
-import { applyReading, applyPainSwap, closeSession, offerDue, zonesOf, returnLoad, clampCap, newEntry } from '../domain/pain.js';
+import { applyReading, applyPainSwap, closeSession, offerDue, zonesOf, currentZone, returnLoad, clampCap, newEntry } from '../domain/pain.js';
 import { plural } from './format.js';
 import { recordSwap } from '../domain/swapmemory.js';
 import { cleanNote, EX_NOTE_MAX } from '../domain/history.js';
@@ -22,8 +22,8 @@ export const ctxFor = where => {
     injuries: s.profile.injuries,
     equipment: new Set(s.profile.equipment || []),
     gym: s.gym ?? null,
-    zones: zonesOf(s.model?.pain, s.profile.injuries),                  // pain zone per flagged region (domain/pain.js)
-    allow: new Set(Object.keys(s.model?.returns || {})),                // exercises taken back after a pain-free spell
+    zones: zonesOf(s.model?.pain, s.profile.injuries, Date.now()),      // pain zone per flagged region (domain/pain.js; stale amber/red fall back to caution)
+    allow: new Map(Object.entries(s.model?.returns || {}).map(([id, v]) => [id, v.region])),   // exercises taken back after a pain-free spell, for their own region only
     prefs: s.prefs || {},
     subs: s.subs || {},
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
@@ -216,7 +216,10 @@ export const painCap = () => clampCap(S().settings.painCap);
 export const flaggedRegions = () => S().profile?.injuries || [];
 // Flagged regions an exercise loads (the follow-up after a set asks about these).
 export const regionsFor = id => regionsOf(id).filter(r => flaggedRegions().includes(r));
-const painEntry = r => S().model.pain[r] || newEntry(new Date().toISOString());
+const painEntry = r => {
+  const e = S().model.pain[r];
+  return e ? { ...e, zone: currentZone(e, Date.now()) } : newEntry(new Date().toISOString());   // a stale amber/red is caution again before anything is added to it
+};
 
 // A self-reported level for a region: from the check-in (source 'checkin') or the tap after a set ('set').
 export function recordPain(region, level, source = 'checkin') {
@@ -260,7 +263,7 @@ export function returnOffer(where = defaultWhere()) {
   for (const region of ctx.injuries) {
     if (!offerDue(s.model.pain[region], s.history.length)) continue;
     const open = ctx.injuries.filter(r => r !== region);
-    const base = buildDay(dt, { ...ctx, injuries: open, zones: zonesOf(s.model.pain, open) }, goal, v);
+    const base = buildDay(dt, { ...ctx, injuries: open, zones: zonesOf(s.model.pain, open, Date.now()) }, goal, v);
     const back = base.find(x => !act.has(x.id) && !s.model.returns[x.id] && blockedFor(exById(x.id), region, 'caution'));
     if (back) return { region, id: back.id, name: exName(back.id) };
   }

@@ -32,18 +32,19 @@ export function applyReading(entry, level, { cap = CAP_DEFAULT, source = 'checki
   const target = zoneForLevel(lv, cap);
   let zone = source === 'set' ? worseZone(e.zone, target) : target;
   if (source === 'checkin') {
-    e.worseStreak = prev != null && lv >= prev + 2 ? e.worseStreak + 1 : lv <= (prev ?? lv) ? 0 : e.worseStreak;
+    // a rise of 2+ extends the streak; no rise, or a pain-free reading (<= 1), ends it (a rise of 1 alone keeps it, but never at 0-1: red must not outlive a clean day)
+    e.worseStreak = prev != null && lv >= prev + 2 ? e.worseStreak + 1 : lv <= (prev ?? lv) || lv <= 1 ? 0 : e.worseStreak;
     if (e.worseStreak >= 3) zone = 'red';
   }
   if (lv > 1) e.clearStreak = 0;
   if (zone !== e.zone) e.lastChange = now;
-  e.zone = zone; e.level = lv;
+  e.zone = zone; e.level = lv; e.readAt = now;
   return e;
 }
 // «Болить» as a swap reason: the exercise is blocked elsewhere; here it only counts towards the worsening streak.
 export function applyPainSwap(entry, now = '') {
   const e = { ...(entry || newEntry(now)) };
-  e.worseStreak += 1; e.clearStreak = 0;
+  e.worseStreak += 1; e.clearStreak = 0; e.readAt = now;
   if (e.worseStreak >= 3 && e.zone !== 'red') { e.zone = 'red'; e.lastChange = now; }
   return e;
 }
@@ -61,11 +62,26 @@ export function offerDue(entry, historyLen = 0) {
   return entry.snoozeAt == null || historyLen - entry.snoozeAt >= RETURN_AFTER;
 }
 
-// { region: zone } for the flagged regions (missing entry = caution).
-export function zonesOf(pain, injuries) {
+// Amber and red are a report, not a verdict: a zone nobody has confirmed for STALE_DAYS (no check-in level, no tap after a set, no pain swap)
+// falls back to caution, so a forgotten «6+» cannot block a region for ever. Caution itself never expires (the region stays flagged).
+export const STALE_DAYS = 14;
+export function currentZone(entry, nowMs = null) {
+  const z = ZONES.includes(entry?.zone) && entry.zone !== 'none' ? entry.zone : 'caution';
+  if (z === 'caution' || nowMs == null) return z;
+  const seen = Date.parse(entry.readAt || entry.lastChange || entry.since || '');
+  return Number.isFinite(seen) && nowMs - seen > STALE_DAYS * 864e5 ? 'caution' : z;
+}
+// { region: zone } for the flagged regions (missing entry = caution). nowMs enables the staleness fallback.
+export function zonesOf(pain, injuries, nowMs = null) {
   const out = {};
-  for (const r of injuries || []) out[r] = ZONES.includes(pain?.[r]?.zone) && pain[r].zone !== 'none' ? pain[r].zone : 'caution';
+  for (const r of injuries || []) out[r] = currentZone(pain?.[r], nowMs);
   return out;
+}
+// The threshold changed: a zone that followed a reported level follows the new threshold (red from a worsening streak stays until a clean reading).
+export function recap(entry, cap, now = '') {
+  if (!entry || entry.level == null || entry.worseStreak >= 3) return entry;
+  const zone = zoneForLevel(entry.level, cap);
+  return zone === entry.zone ? entry : { ...entry, zone, lastChange: now };
 }
 
 // Ukrainian copy per zone (check-in note and plan card).
