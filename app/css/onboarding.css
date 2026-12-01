@@ -261,3 +261,8 @@
 .reveal-ex-row .min0 { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
 .reveal-thumb { margin-top: 8px; }
 .view-install .install-body { padding-bottom: 188px; }
+
+/* «Мій зал» in the quiz: skip link under the primary button, and the warning when the picked set leaves no press / row / squat / hinge. */
+.q-skip { align-self: center; min-height: 44px; padding: 0 var(--s4); color: var(--text-2); text-decoration-color: var(--text-3); font-size: var(--fs-15); }
+.gym-warn { padding: var(--s3) var(--s4); border-radius: var(--r-row); background: color-mix(in srgb, var(--warning) 12%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--warning) 45%, transparent); color: var(--text); font-size: var(--fs-13); line-height: 1.45; }
+.gym-warn[hidden] { display: none; }

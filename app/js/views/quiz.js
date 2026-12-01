@@ -9,25 +9,29 @@ import { plural, pl } from '../core/format.js';
 import { haptic, stagger, animate, EASE, reduced } from '../core/motion.js';
 import { plateLoader } from '../ui/components.js';
 import { GOALS, LEVELS, LOCATIONS, AREAS, EQUIPMENT, defaultEquipment } from '../data/labels.js';
+import { MACHINES, MACHINE_IDS } from '../data/machines.js';
+import { gymPicker } from '../ui/gym-picker.js';
+import { gymWarning } from '../domain/gym-audit.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel, splitChoices } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
-import { ctxFor, adaptationLines } from '../core/session.js';
+import { ctxFor, adaptationLines, enableGymGroups } from '../core/session.js';
 import { DEFAULT_WEEKDAYS } from '../domain/calendar.js';
 import { muscleTile } from '../ui/components.js';
 import { injuryMap } from '../ui/bodymap.js';
 
 // Quiz answers survive a reload (sessionStorage), so a refresh mid-quiz never yields a plan without a goal.
 const QUIZ_KEY = 'spotter.quiz';
-const blank = () => ({ goal: null, level: null, location: null, equipment: null, days: null, injuries: [], nick: '', gender: null, split: null, _noneTapped: false });
+const blank = () => ({ goal: null, level: null, location: null, equipment: null, gym: [], days: null, injuries: [], nick: '', gender: null, split: null, _noneTapped: false });
 const quiz = blank();
 try { Object.assign(quiz, JSON.parse(sessionStorage.getItem(QUIZ_KEY) || '{}')); } catch {}
 const keep = () => { try { sessionStorage.setItem(QUIZ_KEY, JSON.stringify(quiz)); } catch {} };
 export const resetQuiz = () => { Object.assign(quiz, blank()); try { sessionStorage.removeItem(QUIZ_KEY); } catch {} };
 
 // Steps: 1 goal, 2 level, 3 location, 4 equipment (skipped for «У залі»: everything is ticked, a chip on step 3 edits it),
-// 5 days, 6 injuries, 7 split. Name and gender come after the plan reveal.
+// 8 «Мій зал» (only for «У залі», skippable; comes after the location), 5 days, 6 injuries, 7 split.
+// Name and gender come after the plan reveal.
 const gymSkips = () => quiz.location === 'gym';
-const stepList = () => (gymSkips() ? [1, 2, 3, 5, 6, 7] : [1, 2, 3, 4, 5, 6, 7]);
+const stepList = () => (gymSkips() ? [1, 2, 3, 8, 5, 6, 7] : [1, 2, 3, 4, 5, 6, 7]);
 const STEPS = 7;
 // Required answers and the step that asks for them.
 const NEEDS = [['goal', 1, 'Спершу обери мету'], ['level', 2, 'Обери свій досвід'], ['location', 3, 'Обери, де тренуєшся'], ['days', 5, 'Обери кількість днів']];
@@ -37,7 +41,7 @@ let quizError = null;
 // Where N training days fall in a week (rest days between when possible).
 export { WEEK_PATTERN };
 
-// Progress segments follow the active step list (6 steps for the gym, 7 otherwise) and repaint when the location changes.
+// Progress segments follow the active step list (7 steps for the gym with «Мій зал», 7 otherwise) and repaint when the location changes.
 function paintSegs(segs, n) {
   const list = stepList(), at = list.indexOf(n) < 0 ? list.indexOf(3) : list.indexOf(n), pos = at + 1, total = list.length;
   segs.setAttribute('aria-valuemax', total); segs.setAttribute('aria-valuenow', pos); segs.setAttribute('aria-label', `Крок ${pos} з ${total}`);
@@ -108,7 +112,8 @@ export function quizView(n) {
   const s = load();
   if (s.profile) { go('#/home', { replace: true }); return null; }
   const miss = firstMissing();
-  if (miss && n > miss[1]) { quizError = miss[2]; go(`#/quiz/${miss[1]}`, { replace: true, dir: 'pop' }); return null; }
+  const at = k => { const L = stepList(), i = L.indexOf(k); return i < 0 ? L.indexOf(3) : i; };   // step order (8 sits between 3 and 5 for the gym)
+  if (miss && at(n) > at(miss[1])) { quizError = miss[2]; go(`#/quiz/${miss[1]}`, { replace: true, dir: 'pop' }); return null; }
   const err = quizError; quizError = null;
 
   if (n === 1) return shell(1, { title: 'Яка твоя мета?', sub: 'Від неї залежить кількість повторень.', err,
@@ -118,6 +123,7 @@ export function quizView(n) {
   if (n === 3) return shell(3, { title: 'Де тренуєшся?', sub: 'Вдома план буде без тренажерів і штанги.', err,
     content: locationContent(), footer: nextBtn(3, () => quiz.location, 'Обери, де тренуєшся') });
   if (n === 4) return equipmentStep(err);
+  if (n === 8) return gymStep(err);
   if (n === 5) return daysStep(err);
   if (n === 6) return injuriesStep(err);
   return splitStep(err);
@@ -170,6 +176,17 @@ function equipmentStep(err) {
   const hint = h('p', { class: 'q-hint', 'aria-live': 'polite' }, eqHint());
   return shell(4, { title: 'Що є під рукою?', sub: quiz.location === 'home' ? 'Познач, що є вдома. Вправи без цього не потраплять у план.' : 'Познач обладнання, яке є у твоєму залі.',
     err, content: [grid, hint], footer: nextBtn(4, () => true, '') });
+}
+
+// «Мій зал» for gym users: the same picker as Settings → Мій зал. Nothing ticked = skip (every machine of the catalogue stays available).
+function gymStep(err) {
+  if (!gymSkips()) { go('#/quiz/3', { replace: true, dir: 'pop' }); return null; }   // deep link for a home user
+  const equipment = () => (Array.isArray(quiz.equipment) ? quiz.equipment : defaultEquipment('gym'));
+  const picker = gymPicker({ initial: Array.isArray(quiz.gym) ? quiz.gym : [], onChange: ids => { quiz.gym = ids; keep(); },
+    warn: ids => gymWarning({ equipment: equipment(), injuries: quiz.injuries, level: quiz.level }, ids) });
+  const skip = h('button', { type: 'button', class: 'link-btn q-skip', onclick: () => { quiz.gym = []; keep(); next(8); } }, 'Пропустити');
+  return shell(8, { title: 'Що є у твоєму залі?', sub: 'Познач тренажери, які там є, і план братиме лише їх. Можна пропустити й змінити пізніше в профілі.', err,
+    content: picker.node, footer: [nextBtn(8, () => true, ''), skip] });
 }
 
 function daysStep(err) {
@@ -268,12 +285,16 @@ function splitStep(err) {
     const sp = splitById(quiz.split);
     const equipment = Array.isArray(quiz.equipment) ? quiz.equipment : defaultEquipment(quiz.location);
     s.profile = { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], equipment, gender: null };
+    // «Мій зал»: gym users only; empty = skipped = every machine available (null). A ticked machine switches its equipment group on.
+    s.gym = quiz.location === 'gym' && Array.isArray(quiz.gym) && quiz.gym.length ? MACHINE_IDS.filter(id => quiz.gym.includes(id)) : null;
+    if (s.gym) enableGymGroups(s.gym, MACHINES);
     s.nick = '';   // name and gender are asked after the plan reveal (optional)
     s.settings = { ...s.settings, days: quiz.days, split: sp.id, location: quiz.location, weekdays: [...(DEFAULT_WEEKDAYS[quiz.days] || [])] };   // the split preview's weekdays are the starting choice
     s.rotation = 0;
     save();
     track('quiz_completed', { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], nick: '' });
-    track('equipment_set', { items: equipment });
+    track('equipment_set', { items: s.profile.equipment });
+    if (s.gym) track('settings_changed', { field: 'gym', from: null, to: s.gym.length });
     track('split_chosen', { split: sp.id, splitDays: sp.days.length, userDays: quiz.days, fits: splitFits(sp, quiz.days), first: true, recommended: sp.id === rec.id });
     flush({ backup: true });
     resetQuiz();

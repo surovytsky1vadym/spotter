@@ -2,6 +2,7 @@
 import { DAY_TYPES } from '../data/splits.js';
 
 import { EXERCISES } from '../data/exercises.js';
+import { stressBlocked, stressRisk, NEIGHBOURS } from './stress.js';
 export { EXERCISES };
 
 export const BASE_SETS = 4;
@@ -17,7 +18,6 @@ const REGION = {
   core: ['core'],
 };
 const regionOf = m => Object.keys(REGION).find(r => REGION[r].includes(m));
-const GUIDED = new Set(['machine', 'cable']);
 // Elbow or wrist flagged: these stay out even though a machine or bodyweight version looks gentle.
 // Preacher curls fix the elbow at end range, skull crushers and dips load it under body weight or a bar over the face.
 const HARD_ELBOW_WRIST = /^(preacher_curl|skull_crusher)$|(^|_)dips?($|_)/;
@@ -75,13 +75,13 @@ export function candidates(muscle, ctx) {
     .filter(e => ctx.location !== 'home' || e.home)
     .filter(e => hasEquipment(e, ctx.equipment, ctx.location, ctx.gym))
     .filter(e => e.level <= max)
-    // Injured areas: free weights that load the area are out; guided machines and cables stay (adjustable range).
-    .filter(e => GUIDED.has(e.equip) || !e.loads.some(a => protect.has(a)))
+    // Injured areas: the joint-stress gate (domain/stress.js). Machines and cables are gated like everything else.
+    .filter(e => !stressBlocked(e, protect))
     .filter(e => !blockedByInjury(e, protect))
     .filter(e => !(ctx.exclude && ctx.exclude.has(e.id)))
     .sort((a, b) => {
-      const pa = protect.size && a.loads.some(x => protect.has(x)) ? 1 : 0;
-      const pb = protect.size && b.loads.some(x => protect.has(x)) ? 1 : 0;
+      const pa = protect.size ? stressRisk(a, protect) : 0;
+      const pb = protect.size ? stressRisk(b, protect) : 0;
       return pa - pb || rank(a, simple, ctx.prefs) - rank(b, simple, ctx.prefs);
     });
 }
@@ -105,6 +105,8 @@ function pick(muscle, ctx, used, dayMuscles, avoid, first = false) {
   // Anchor lifts (bench press, squat) stay in every variant, so their memory and progression carry across A/B.
   if (avoid && avoid.size && list[0] && (PRIORITY[muscle] || []).includes(list[0].id)) return list[0];
   if (avoid && avoid.size) { const alt = list.filter(e => !avoid.has(e.id)); if (alt.length) return alt[0]; }
+  // Tier T1: a neighbouring muscle of the same movement family (shoulders with no allowed press → lateral raise).
+  if (!list.length) for (const m of NEIGHBOURS[muscle] || []) { list = free(m); if (list.length) break; }
   if (!list.length) {
     const region = REGION[regionOf(muscle)] || [];
     // Only muscles the day doesn't already train; otherwise the slot is dropped.
@@ -168,7 +170,7 @@ export function whyUnavailable(ex, ctx) {
   if (!hasEquipment(ex, ctx.equipment, ctx.location, ctx.gym)) return 'немає потрібного обладнання';
   if (ex.level > (LEVEL_MAX[ctx.level] || 3)) return 'надто складна для твого рівня';
   const protect = new Set(ctx.injuries || []);
-  if (!GUIDED.has(ex.equip) && ex.loads.some(a => protect.has(a)) || blockedByInjury(ex, protect)) return 'навантажує місце, яке болить';
+  if (stressBlocked(ex, protect) || blockedByInjury(ex, protect)) return 'навантажує місце, яке болить';
   if (ctx.exclude && ctx.exclude.has(ex.id)) return 'ти позначив її як болючу або небажану';
   return null;
 }
