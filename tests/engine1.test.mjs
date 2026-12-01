@@ -226,7 +226,7 @@ test('state v4 -> v5: pain model per flagged region, painCap default, old data u
   const v4 = { ...fresh(), v: 4, profile: { goal: 'gain', level: 'beginner', location: 'gym', days: 3, injuries: ['shoulder', 'knee'], equipment: FULL }, history: [{ wid: 'a' }], painful: { x: '2026' } };
   delete v4.model; delete v4.settings.painCap;
   const s = migrate(v4);
-  assert.equal(s.v, 5); assert.equal(s.settings.painCap, 3);
+  assert.equal(s.v, 6); assert.equal(s.settings.painCap, 3);
   assert.deepEqual(Object.keys(s.model.pain).sort(), ['knee', 'shoulder']);
   for (const e of Object.values(s.model.pain)) assert.deepEqual({ ...e, since: 0, lastChange: 0 }, { zone: 'caution', level: null, since: 0, lastChange: 0, clearStreak: 0, worseStreak: 0, snoozeAt: null });
   assert.deepEqual(s.model.returns, {});

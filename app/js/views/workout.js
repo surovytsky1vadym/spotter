@@ -13,7 +13,8 @@ import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT, AREAS } f
 import { followUpLevel } from '../domain/pain.js';
 import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
 import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
-import { suggestWeight, startWeight, adjustAfterFeedback, lastSession, stepFor } from '../domain/suggest.js';
+import { adviseFor, targetReps, stepFor } from '../domain/suggest.js';
+import { calibrate, implOf, normEquip, whyText, incFor } from '../domain/loads.js';
 import { usesPlates, platesPerSide, syncWarmups, BAR_KG } from '../domain/barbell.js';
 import { ctxFor, quickSwap, pickExercise, easierFor, recordPain, regionsFor, painCap, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
 
@@ -225,15 +226,13 @@ export function exerciseView(i) {
   const inputs = [];
   const kgOk = v => { const t = String(v).trim().replace(',', '.'); return t !== '' && Number.isFinite(Number(t)) ? Number(t) : null; };
   // F1/F2: today's suggested weight (history → progression, none → conservative start).
-  const sug = e.bw || timed ? null : (() => {
-    const r = suggestWeight({ ex: e, last: lastSession(s.history, x.id), plannedReps: x.reps, energy: w.checkin?.energy });
-    return r && r.kind !== 'hold' ? r : (r ? null : startWeight(e));
-  })();
-  syncWarmups(w.exercises, y => (y === x && sug && sug.kind !== 'hint' ? sug.kg : null));
+  const sug = e.bw || timed ? null : adviseFor(s, e, x.reps, w.checkin?.energy);
+  const eq = normEquip(s.model?.equip), impl = implOf(e), wStep = impl ? incFor(impl, eq) : 2.5, kgLabel = String(wStep).replace('.', ',');
+  syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null));
   const warmIns = [];
   // The ramp can appear, grow or shrink while set 1 is typed (first run has no prefill): rebuild the rows then.
   const paintWarm = () => {
-    syncWarmups(w.exercises, y => (y === x && sug && sug.kind !== 'hint' ? sug.kg : null));
+    syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null));
     if ((x.warm || []).length !== warmIns.length) return fillWarm();
     (x.warm || []).forEach((l, m) => { const v = String(l.w).replace('.', ','); if (warmIns[m] && warmIns[m].value !== v) warmIns[m].value = v; });
   };
@@ -318,12 +317,12 @@ export function exerciseView(i) {
     const bumpW = d => { const cur = kgOk(l.w) ?? kgOk(x.prefill) ?? (j > 0 ? kgOk(x.log[j - 1].w) : null) ?? sug?.kg ?? 0; const nv = Math.max(0, Math.round((cur + d) * 10) / 10); setW(j, String(nv).replace('.', ',')); };
     const bumpR = d => { const cur = kgOk(l.r) ?? 0; l.r = String(Math.max(0, cur + d)); rIn.value = l.r; save(); };
     const steps = h('div', { class: 'set-steps' }, h('span', {}),
-      e.bw ? h('span', {}) : h('div', { class: 'step-pair' }, stepper('−2,5', 'Мінус 2,5 кг', () => bumpW(-2.5)), stepper('+2,5', 'Плюс 2,5 кг', () => bumpW(2.5))),
+      e.bw ? h('span', {}) : h('div', { class: 'step-pair' }, stepper(`−${kgLabel}`, `Мінус ${kgLabel} кг`, () => bumpW(-wStep)), stepper(`+${kgLabel}`, `Плюс ${kgLabel} кг`, () => bumpW(wStep))),
       h('div', { class: 'step-pair' }, stepper(`−${rdelta}`, `Мінус ${rdelta}`, () => bumpR(-rdelta)), stepper(`+${rdelta}`, `Плюс ${rdelta}`, () => bumpR(rdelta))), h('span', {}));
     const chipSlot = j === 0 && sug ? h('button', { type: 'button', class: 'sug-chip', onclick: () => {
-      setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); hintLine?.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
-    } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), sug.kind === 'hint' ? 'Почни легко: 2–3 плитки стека (~15–20 кг)' : `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
-    const hintLine = j === 0 && sug?.kind === 'hint' ? h('p', { class: 'sug-why' }, 'Перший раз — легко, щоб відчути рух') : null;
+      setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
+    } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
+    const hintLine = j === 0 && sug?.why ? h('p', { class: 'sug-why' }, whyText(sug.why)) : null;
     return h('div', { class: 'set-wrap' }, row, chipSlot, hintLine, steps, err);
   });
   const wraps = rows;
@@ -340,7 +339,8 @@ export function exerciseView(i) {
   };
   [['easy', 'Легко'], ['ok', 'Якраз'], ['hard', 'Важко']].forEach(([id, label]) => fb.append(h('button', { type: 'button', class: 'fb-btn', onclick: () => {
     x.fb = id;
-    const nw = adjustAfterFeedback(x.log[0].w, id, e);
+    const w0 = kgOk(x.log[0].w), reps0 = parseInt(x.log[0].r, 10);
+    const nw = impl && w0 != null ? calibrate({ w: w0, reps: reps0, tap: id, top: targetReps(x.reps) || 10, impl, eq }) : null;
     if (nw != null) x.log.forEach((l, m) => { if (m > 0 && !l.done) setW(m, String(nw).replace('.', ',')); });
     save(); paintFb(); haptic(8); track('set_feedback', { ex: x.id, fb: id });
   } }, label)));

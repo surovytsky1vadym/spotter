@@ -21,12 +21,14 @@ import { exTile } from './library.js';
 import { gymPicker } from '../ui/gym-picker.js';
 import { gymWarning } from '../domain/gym-audit.js';
 import { splitCard } from './quiz.js';
+import { EQUIP_OPTIONS, EQUIP_DEFAULT, normEquip } from '../domain/loads.js';
+import { bodyWeightField, seedRows } from '../ui/loads-form.js';
 
 const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export const SECTION_TITLES = {
-  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', pain: 'Поріг болю', gender: 'Стать',
+  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', weights: 'Ваги й диски', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', pain: 'Поріг болю', gender: 'Стать',
   removed: 'Прибрані вправи', subs: 'Постійні заміни', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
 };
 
@@ -164,6 +166,41 @@ function equipmentSection(s) {
     h('div', { class: 'equip-grid', role: 'group', 'aria-label': 'Обладнання' }, tiles),
     h('p', { class: 'b-help pad' }, set.size ? 'План братиме лише вправи, для яких усе це є. Вправи з власною вагою доступні завжди.' : 'Без обладнання план складатиметься з вправ із власною вагою.'),
   ], { sub: 'Що є там, де ти тренуєшся', footer: button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' }) });
+}
+
+// ---------- weights: bar, plates, dumbbells, stack, body weight (engine phase 2) ----------
+const kg = n => String(n).replace('.', ',');
+function weightsSection(s) {
+  const eq = normEquip(s.model?.equip);
+  const put = patch => { const from = JSON.stringify(normEquip(s.model.equip)); s.model.equip = normEquip({ ...s.model.equip, ...patch }); save(); if (JSON.stringify(s.model.equip) !== from) changed('equip', null, Object.keys(patch).join()); };
+  const group = (label, key, fmt, extra = '') => h('div', { class: 'wt-group' },
+    h('p', { class: 'label' }, label),
+    h('div', { class: 'wt-opts', role: 'radiogroup', 'aria-label': label }, EQUIP_OPTIONS[key].map(v =>
+      h('button', { type: 'button', role: 'radio', class: 'gender-opt', 'aria-checked': String(eq[key] === v), onclick: () => { put({ [key]: v }); refresh(); } }, fmt(v)))),
+    extra && h('p', { class: 'help' }, extra));
+  const seeds = s.model.seed || {};
+  const asSeeds = Object.fromEntries(Object.entries(seeds).map(([id, v]) => [id, { w: v.w, r: v.r }]));
+  return screen('weights', [
+    h('div', { class: 'b-card b-pad wt-card' },
+      bodyWeightField({ value: eq.bw, onChange: v => { put({ bw: v }); } }),
+      h('p', { class: 'help' }, 'Необов’язково. Лишається на цьому телефоні й не потрапляє в резервну копію. З нею стартові ваги точніші.')),
+    h('div', { class: 'b-card b-pad wt-card' },
+      group('Гриф', 'bar', v => `${v} кг`, 'Жіночий гриф 15 кг, чоловічий 20 кг.'),
+      group('Найменший диск', 'plate', v => `${kg(v)} кг`, 'Крок штанги — два найменші диски, тобто вдвічі більше.')),
+    h('div', { class: 'b-card b-pad wt-card' },
+      group('Гантелі: крок', 'dbStep', v => kg(v)),
+      group('Гантелі: найважча, кг', 'dbMax', v => String(v))),
+    h('div', { class: 'b-card b-pad wt-card' },
+      group('Тренажери: крок стека, кг', 'stackStep', v => kg(v))),
+    h('div', { class: 'b-card b-pad wt-card' },
+      h('p', { class: 'b-row-title' }, 'Пам’ятаєш робочі ваги?'),
+      seedRows({ seeds: asSeeds, onChange: v => {
+        const t = new Date().toISOString(), stale = s.profile?.level === 'returning';
+        s.model.seed = Object.fromEntries(Object.entries(v).map(([id, x]) => [id, { w: x.w, r: x.r, stale: seeds[id]?.stale ?? stale, t: seeds[id]?.t || t }])); save();
+      } }),
+      h('p', { class: 'help' }, 'Вага × повторень. Допомагає з першими вагами у вправах, яких ти ще не робив(ла) тут.')),
+    button('Стандартні значення', { variant: 'quiet', size: 'md', onClick: () => { put({ bar: EQUIP_DEFAULT.bar, plate: EQUIP_DEFAULT.plate, dbStep: EQUIP_DEFAULT.dbStep, dbMax: EQUIP_DEFAULT.dbMax, stackStep: EQUIP_DEFAULT.stackStep }); refresh(); toast('Повернули стандартні', { tone: 'success' }); } }),
+  ], { sub: 'Щоб стартові ваги збігалися з твоїм залом' });
 }
 
 // ---------- my gym (machine catalogue) ----------
@@ -404,7 +441,7 @@ function dataSection(s) {
   ]);
 }
 
-const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, gym: gymSection, location: locationSection, rest: restSection, pain: painSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
+const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, weights: weightsSection, gym: gymSection, location: locationSection, rest: restSection, pain: painSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
 
 export function settingsView(section) {
   const s = load();

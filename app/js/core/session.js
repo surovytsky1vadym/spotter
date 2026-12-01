@@ -10,6 +10,7 @@ import { applyReading, applyPainSwap, closeSession, offerDue, zonesOf, currentZo
 import { plural } from './format.js';
 import { recordSwap } from '../domain/swapmemory.js';
 import { cleanNote, EX_NOTE_MAX } from '../domain/history.js';
+import { TAP_RIR } from '../domain/loads.js';
 
 const S = () => load();
 
@@ -354,7 +355,8 @@ export function commitWorkout() {
     exercises: w.exercises.map(x => ({
       id: x.id, name: exName(x.id), muscle: x.muscle, pain: x.pain, skipped: x.skipped, swappedFrom: x.swappedFrom,
       ...(cleanNote(x.note, EX_NOTE_MAX) ? { note: cleanNote(x.note, EX_NOTE_MAX) } : {}),
-      sets: x.skipped ? [] : x.log.filter(l => l.done).map(l => ({ w: parseWeight(l.w), r: Number.isNaN(parseReps(l.r)) ? x.reps : parseReps(l.r) })),
+      // rir (engine 2.9): only where the user told us, from the «Легко / Якраз / Важко» tap on set 1; the e1RM estimator treats a missing one as 2.
+      sets: x.skipped ? [] : x.log.filter(l => l.done).map((l, i) => ({ w: parseWeight(l.w), r: Number.isNaN(parseReps(l.r)) ? x.reps : parseReps(l.r), ...(i === 0 && x.fb in TAP_RIR ? { rir: TAP_RIR[x.fb] } : {}) })),
       // Warm-up ramp is kept apart from `sets`: never counted in volume, PRs or suggestions.
       ...(!x.skipped && (x.warm || []).some(l => l.done) ? { warmups: x.warm.filter(l => l.done).map(l => ({ w: parseWeight(l.w) || 0, r: parseReps(l.r) || 0 })) } : {}),
     })),
