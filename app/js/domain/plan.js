@@ -187,7 +187,7 @@ function runDay(dayType, ctx0, goal, variant = 0) {
 
 const roleOrder = { main: 0, compound: 1, bodyweight: 1, iso: 2, core: 3 };
 const itemFor = (e, ctx, goal, anchor, legacy) => {
-  const rx = prescribe(e, { goal: legacy ? 'gain' : goal, level: legacy ? 'beginner' : ctx.level, anchor });
+  const rx = prescribe(e, { goal: legacy ? 'gain' : goal, level: legacy ? 'beginner' : ctx.level, anchor, week: legacy ? null : ctx.week });
   if (legacy) return { id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: timedSec(e) || 10, rx: { ...rx, sets: BASE_SETS, legacy: true } };
   return { id: e.id, muscle: e.muscle, sets: rx.sets, reps: rx.reps, rx };
 };

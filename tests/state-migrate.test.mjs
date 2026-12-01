@@ -6,7 +6,7 @@ test('v3 → v7 (migrate always lands on the current version): new fields defaul
   const v3 = { ...fresh(), v: 3, settings: { days: 3, split: 'ppl', restSec: 90, location: 'gym' }, history: [{ wid: 'a' }], painful: { x: '2026' }, disliked: { y: 'd' }, lastWeights: { z: { w: 1 } } };
   delete v3.planEdits; delete v3.gym;
   const s = migrate(v3);
-  assert.equal(s.v, 7); assert.equal(s.settings.weekdays, null); assert.deepEqual(s.planEdits, {}); assert.equal(s.gym, null);
+  assert.equal(s.v, 8); assert.equal(s.settings.weekdays, null); assert.deepEqual(s.planEdits, {}); assert.equal(s.gym, null);
   assert.equal(s.history.length, 1); assert.deepEqual(s.painful, { x: '2026' }); assert.equal(s.settings.split, 'ppl');
   assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))), s); // idempotent
 });

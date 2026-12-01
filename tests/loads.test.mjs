@@ -212,7 +212,9 @@ test('progression keeps the old rule, now stepped by implement and railed', () =
 test('after a long break (> 56 days) the load restarts below the last one with a why-line', () => {
   const r = advise('bench_press', { history: [hist('bench_press', 90, 80, [8, 8, 8])], now: NOW });
   assert.equal(r.kind, 'stale'); assert.ok(r.kg < 80 && r.kg >= 20, String(r.kg)); assert.match(whyText(r.why), /Перерва 90 днів/);
-  assert.equal(advise('bench_press', { history: [hist('bench_press', 40, 80)], now: NOW }).kind, 'up', '40 days is not a long break');
+  assert.equal(advise('bench_press', { history: [hist('bench_press', 10, 80)], now: NOW }).kind, 'up', '10 days off keeps the load and still progresses');
+  const mid = advise('bench_press', { history: [hist('bench_press', 40, 80)], now: NOW });   // Part D: 36-56 days = a lighter return session (probe), not a plain step up
+  assert.equal(mid.kind, 'return'); assert.ok(mid.kg < 80);
 });
 test('a related lift lends strength: same reference lift, doubled uncertainty is not needed for a start', () => {
   const h = [hist('bench_press', 5, 60, [8, 8, 8]), hist('bench_press', 9, 60, [8, 8, 8])];
@@ -266,7 +268,7 @@ test('state v5 -> v6: equip + seed added, junk dropped, old data untouched, idem
     profile: { goal: 'gain', level: 'beginner', location: 'gym', days: 3, injuries: [], equipment: ['barbell'] } };
   delete v5.model.equip; delete v5.model.seed;
   const s = migrate(v5);
-  assert.equal(s.v, 7);
+  assert.equal(s.v, 8);
   assert.deepEqual(s.model.equip, { ...EQUIP_DEFAULT }); assert.deepEqual(s.model.seed, {});
   assert.equal(s.history.length, 1); assert.deepEqual(s.lastWeights, { bench_press: { w: 50 } }); assert.deepEqual(s.painful, { x: '2026' });
   assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))), s);

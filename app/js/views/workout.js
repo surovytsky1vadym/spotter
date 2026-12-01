@@ -13,7 +13,8 @@ import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT, AREAS } f
 import { followUpLevel } from '../domain/pain.js';
 import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
 import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
-import { adviseFor, targetReps, stepFor } from '../domain/suggest.js';
+import { adviseFor, adviseBodyweight, targetReps, stepFor } from '../domain/suggest.js';
+import { probeResult, progWhyText } from '../domain/progression.js';
 import { calibrate, implOf, normEquip, whyText, incFor } from '../domain/loads.js';
 import { usesPlates, platesPerSide, syncWarmups, PLATES } from '../domain/barbell.js';
 import { restFor, prescriptionLine, restLabel, restWhy } from '../domain/prescribe.js';
@@ -237,7 +238,9 @@ export function exerciseView(i) {
   // F1/F2: today's suggested weight (history → progression, none → conservative start).
   // The planned reps are the whole range (8–10): «hit» is the top, the safety rail uses the bottom.
   const planned = x.rx && !x.rx.legacy && !timed && x.rx.range[0] !== x.rx.range[1] ? `${x.rx.range[0]}–${x.rx.range[1]}` : x.reps;
-  const sug = e.bw || timed ? null : adviseFor(s, e, planned, w.checkin?.energy);
+  const sug = e.bw || timed ? null : adviseFor(s, e, planned, w.checkin?.energy, x.rx);
+  const bwAdv = e.bw && !timed ? adviseBodyweight({ ex: e, history: s.history, rx: x.rx, isBw: id => !!exById(id)?.bw }) : null;
+  const whyOf = why => whyText(why) || progWhyText(why.key, why.vars);
   const eq = normEquip(s.model?.equip), impl = implOf(e), wStep = impl ? incFor(impl, eq) : 2.5, kgLabel = String(wStep).replace('.', ',');
   syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null), eq);
   const warmIns = [];
@@ -335,7 +338,8 @@ export function exerciseView(i) {
     const chipSlot = j === 0 && sug ? h('button', { type: 'button', class: 'sug-chip', onclick: () => {
       setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
     } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
-    const hintLine = j === 0 && sug?.why ? h('p', { class: 'sug-why' }, whyText(sug.why)) : null;
+    const bwText = bwAdv && bwAdv.kind !== 'hold' ? `${whyOf(bwAdv.why)}${bwAdv.to ? ` ${exName(exById(bwAdv.to))}.` : ''}` : '';
+    const hintLine = j === 0 && (sug?.why || bwText) ? h('p', { class: 'sug-why' }, sug?.why ? whyOf(sug.why) : bwText) : null;
     return h('div', { class: 'set-wrap' }, row, chipSlot, hintLine, steps, err);
   });
   const wraps = rows;
@@ -347,15 +351,25 @@ export function exerciseView(i) {
   // F2: after set 1 with no history: «Легко / Якраз / Важко» adjusts the remaining sets.
   const fb = h('div', { class: 'fb', role: 'group', 'aria-label': 'Як був перший підхід?', hidden: true });
   const paintFb = () => {
-    const show = x.prefill == null && !e.bw && !timed && !x.fb && x.log[0].done && x.log.some(l => !l.done) && kgOk(x.log[0].w) != null;
+    const show = !e.bw && !timed && !x.fb && x.log[0].done && x.log.some(l => !l.done) && kgOk(x.log[0].w) != null;
     fb.hidden = !show;
   };
   [['easy', 'Легко'], ['ok', 'Якраз'], ['hard', 'Важко']].forEach(([id, label]) => fb.append(h('button', { type: 'button', class: 'fb-btn', onclick: () => {
     x.fb = id;
     const w0 = kgOk(x.log[0].w) > 0 ? kgOk(x.log[0].w) : null, reps0 = parseInt(x.log[0].r, 10);
-    const nw = impl && w0 != null ? calibrate({ w: w0, reps: reps0, tap: id, top: targetReps(x.reps) || 10, impl, eq }) : null;
+    // First time on the lift: calibrate. First session after a break: the probe decides (coach audit D.3). Otherwise the tap only records the RIR for progression.
+    let nw = null, probeMsg = '', dropped = false;
+    if (x.prefill == null) nw = impl && w0 != null ? calibrate({ w: w0, reps: reps0, tap: id, top: targetReps(x.reps) || 10, impl, eq }) : null;
+    else if (x.probe && impl && w0 != null) {
+      const pr = probeResult({ tap: id, reps: reps0, range: x.rx?.range, w: w0, pre: x.probe.pre, gap: x.probe.gap, impl, eq });
+      nw = pr.kg;
+      if (pr.dropSet) { const k = x.log.length - 1; if (k > 0 && !x.log[k].done) { x.log.pop(); x.sets = x.log.length; dropped = true; } }
+      if (pr.kind !== 'keep') probeMsg = progWhyText(pr.kind === 'up' ? 'resume.probe.up' : 'resume.probe.down', { w: pr.kg });
+    }
     if (nw != null) x.log.forEach((l, m) => { if (m > 0 && !l.done) setW(m, x.rx?.scheme === 'top' ? backoffKg(String(nw), x.rx, e, s.model?.equip) : String(nw).replace('.', ',')); });
     save(); paintFb(); haptic(8); track('set_feedback', { ex: x.id, fb: id });
+    if (probeMsg) toast(probeMsg, { ms: 4500 });
+    if (dropped) refresh();   // the dropped set's row goes
   } }, label)));
   fb.prepend(h('span', { class: 'fb-q' }, 'Як був перший підхід?'));
   // Pain follow-up (engine phase 1): after a set on an exercise that loads a flagged region, one tap says how it felt.

@@ -1,6 +1,7 @@
 // Exercise classes, per-class prescription (sets, reps, RIR, rest) and the session-duration model (coach audit C.1, C.2, C.3, E.3).
 // Pure: no DOM, no state access.
 import { EXMETA } from '../data/exmeta.js';
+import { applyWave } from './progression.js';
 
 // ---------- C.1 classes ----------
 // main = the big barbell lifts; compound = machine / dumbbell / cable presses and rows, pulldowns, lunges, RDL, bodyweight presses;
@@ -55,7 +56,7 @@ export function rowOf(ex, anchor) {
 }
 
 // → { role, row, anchor, sets, reps (prefilled = top of the range), range, rir, rest, scheme?, back?, pct? }
-export function prescribe(ex, { goal = 'gain', level = 'beginner', anchor = false } = {}) {
+export function prescribe(ex, { goal = 'gain', level = 'beginner', anchor = false, week = null } = {}) {
   const role = roleOf(ex), row = rowOf(ex, anchor);
   const table = PRESCRIBE[goal] || PRESCRIBE.gain;
   let r = row === 'main' && goal === 'strength' ? (STRENGTH_ANCHOR[level] || STRENGTH_ANCHOR.beginner) : table[row];
@@ -70,8 +71,9 @@ export function prescribe(ex, { goal = 'gain', level = 'beginner', anchor = fals
   const hi = timed ? (typeof ex.timed === 'number' ? ex.timed : 30) : r.range[1];
   const lo = timed ? hi : r.range[0];
   const sets = (r.scheme === 'top' ? 1 + r.back : r.sets);
-  return { role, row, anchor: !!anchor, sets, reps: timed ? hi : (r.pre ?? hi), range: timed ? [hi, Math.max(hi, r.range[1])] : [lo, hi], rir: r.rir, rest: r.rest,
+  const out = { role, row, anchor: !!anchor, sets, reps: timed ? hi : (r.pre ?? hi), range: timed ? [hi, Math.max(hi, r.range[1])] : [lo, hi], rir: r.rir, rest: r.rest,
     ...(r.scheme ? { scheme: r.scheme } : {}), ...(r.scheme === 'top' ? { back: r.back, pct: r.pct } : {}) };
+  return week && !timed ? applyWave(out, { goal, level, week }) : out;   // «Сила» 4-week wave (intermediate, advanced)
 }
 
 // ---------- display ----------
@@ -82,7 +84,7 @@ export const rirText = rx => dash(rx.rir);
 export function prescriptionLine(x) {
   const rx = x.rx;
   if (!rx) return `${x.sets} × ${x.reps}`;
-  if (rx.scheme === 'top') return `1 × ${rx.range[0]} + ${x.sets - 1} × ${rx.range[0]} полегшених · запас ${rirText(rx)}`;
+  if (rx.scheme === 'top') return `1 × ${rx.range[0]} + ${x.sets - 1} × ${rx.range[0]} полегшених · запас ${rirText(rx)}${rx.week ? ` · тиждень ${rx.week} з 4` : ''}`;
   return `${x.sets} × ${repsText(rx)} · запас ${rirText(rx)}`;
 }
 export function restLabel(sec) {

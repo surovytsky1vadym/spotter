@@ -280,7 +280,7 @@ test('state v6 -> v7: minutes and restMode added; an old non-default rest stays 
   const v6 = { ...fresh(), v: 6, settings: { days: 3, split: 'fb3', restSec: 120, location: 'gym' }, history: [{ wid: 'a', exercises: [] }], lastWeights: { squat: { w: 80 } } };
   delete v6.settings.restMode; delete v6.settings.minutes;
   const s = migrate(v6);
-  assert.equal(s.v, 7); assert.equal(s.settings.minutes, null); assert.equal(s.settings.restMode, 'fixed'); assert.equal(s.settings.restSec, 120);
+  assert.equal(s.v, 8); assert.equal(s.settings.minutes, null); assert.equal(s.settings.restMode, 'fixed'); assert.equal(s.settings.restSec, 120);
   assert.equal(s.history.length, 1); assert.deepEqual(s.lastWeights, { squat: { w: 80 } });
   assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))), s);
   const d = migrate({ ...fresh(), v: 6, settings: { restSec: 90 } }); assert.equal(d.settings.restMode, 'auto');
@@ -288,7 +288,7 @@ test('state v6 -> v7: minutes and restMode added; an old non-default rest stays 
   assert.equal(migrate({ ...fresh(), settings: { minutes: 7 } }).settings.minutes, 20);
   assert.equal(migrate({ ...fresh(), settings: { minutes: 'abc', restMode: 'zzz' } }).settings.minutes, null);
   assert.equal(migrate({ ...fresh(), settings: { restMode: 'zzz' } }).settings.restMode, 'auto');
-  assert.equal(fresh().v, 7);
+  assert.equal(fresh().v, 8);
 });
 
 test('A4 contract day honours a short time budget (was ignored) and stays 5 x 4 x 10 at 60 and above', () => {

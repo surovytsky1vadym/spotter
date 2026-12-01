@@ -12,6 +12,8 @@ import { recordSwap } from '../domain/swapmemory.js';
 import { cleanNote, EX_NOTE_MAX } from '../domain/history.js';
 import { TAP_RIR, normEquip, implOf, snap } from '../domain/loads.js';
 import { prescribe, roleOf } from '../domain/prescribe.js';
+import { adviseFor } from '../domain/suggest.js';
+import { waveWeek, returnPlan, returnSets } from '../domain/progression.js';
 
 const S = () => load();
 
@@ -29,6 +31,7 @@ export const ctxFor = where => {
     prefs: s.prefs || {},
     subs: s.subs || {},
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
+    week: waveWeek(s.model?.meso?.start),     // «Сила» wave week 1–4 (prescribe applies it to intermediate and advanced only)
     minutes: s.settings.minutes || null,      // session length the day is fitted to (null = not set: 5 exercises)
     rest: { restMode: s.settings.restMode, restSec: s.settings.restSec },
   };
@@ -167,12 +170,23 @@ export function slotFor(id, muscle, sets, reps, opts = {}) {
   const back = s.model?.returns?.[id];
   const lighter = back && !back.used && mem && returnLoad(mem.w);
   if (lighter) mem = { ...mem, w: lighter };
-  const w = mem ? String(mem.w).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)
   // A swap inside the frozen A4 plan stays 4 x 10 with the legacy flag; everything else is prescribed for the new exercise.
   const rx = opts.rx || (opts.legacy ? { ...prescribe(e, { goal: 'gain', level: 'beginner', anchor: !!opts.anchor }), sets, reps, legacy: true }
     : s.profile ? { ...prescribe(e, { goal: s.profile.goal, level: s.profile.level, anchor: !!opts.anchor }), sets, reps } : null);
+  // Return after a break (coach audit Part D): a lighter first session and fewer sets; the first set is a probe (see workout.js).
+  let probe = null;
+  if (rx && !rx.legacy && !e.bw && !e.timed && mem && s.history?.length) {
+    const adv = adviseFor(s, e, `${rx.range[0]}–${rx.range[1]}`, null, rx);
+    if (adv?.probe && adv.kg > 0) {
+      probe = { pre: adv.pre, gap: adv.gap, w: adv.kg };
+      mem = { ...mem, w: adv.kg };
+      sets = returnSets(sets, returnPlan(adv.gap, s.profile?.level), { main: rx.role === 'main' });
+    }
+  }
+  const w = mem ? String(mem.w).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)
   const top = rx?.scheme === 'top' && sets >= 2;
   return { id, muscle, sets, reps, note: '', history: [], swappedFrom: null, prefill: mem ? mem.w : null, prefillReps: mem?.r || null, pain: false, skipped: false, ...(lighter ? { returning: true } : {}),
+    ...(probe ? { probe } : {}),
     ...(rx ? { rx } : {}),
     log: Array.from({ length: sets }, (_, j) => ({ w: top && j > 0 && w ? backoffKg(w, rx, e, s.model?.equip) : w, r: String(reps), done: false })) };
 }
@@ -387,6 +401,9 @@ export function commitWorkout() {
     if (x.sets.length) { const lastSet = x.sets[w.exercises.find(y => y.id === x.id)?.rx?.scheme === 'top' ? 0 : x.sets.length - 1]; s.lastWeights[x.id] = { w: lastSet.w, r: lastSet.r, date: record.date }; }
   }
   closePainSession(w, record);
+  // «Сила» mesocycle: starts with the first strength session and again after a break of 8+ weeks (week 1 of 4).
+  const prevDate = s.history.length ? s.history[s.history.length - 1].date : null;
+  if (!s.model.meso?.start || (prevDate && Date.parse(record.date) - Date.parse(prevDate) > 56 * 864e5)) s.model.meso = { start: record.date };
   s.history.push(record);
   s.rotation += 1;
   s.active = null;

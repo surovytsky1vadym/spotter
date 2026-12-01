@@ -16,7 +16,7 @@ export function randomCode(n) {
 }
 
 export const fresh = () => ({
-  v: 7,
+  v: 8,
   uid: 'SP-' + randomCode(4),
   secret: randomCode(8),
   createdAt: new Date().toISOString(),
@@ -33,7 +33,7 @@ export const fresh = () => ({
   lastWeights: {},      // exId -> { w, r, date }
   planEdits: {},        // dayTypeId -> { add: [exId], remove: [exId], sets: { exId: { sets, reps } } } (manual edits)
   dismissed: {},        // one-off hints the user closed: { gymCard: true }
-  model: { pain: {}, returns: {}, equip: normEquip(null), seed: {} }, // engine v2: pain[region] = zone entry (domain/pain.js); returns[exId] = { region, at, used } (return path); equip = bar/plates/dumbbells/stack/body weight (domain/loads.js); seed[exId] = { w, r, stale, t } remembered working weight
+  model: { pain: {}, returns: {}, equip: normEquip(null), seed: {}, meso: { start: null } }, // engine v2: pain[region] = zone entry (domain/pain.js); returns[exId] = { region, at, used } (return path); equip = bar/plates/dumbbells/stack/body weight (domain/loads.js); seed[exId] = { w, r, stale, t } remembered working weight
   gym: null,            // "my gym" machine ids: null = everything available, else array of ids
   history: [],          // saved workouts, newest last
   active: null,         // workout in progress
@@ -53,10 +53,11 @@ const posInt = n => (Number.isInteger(n) && n > 0 && n < 100 ? n : null);
 // v4 → v5: model.pain (one entry per flagged region, starts at «caution»), model.returns, settings.painCap (default 3). Old data is untouched.
 // v5 → v6: model.equip (equipment config + optional body weight) and model.seed (remembered working weights from the quiz). e1RM is derived from history, never stored.
 // v6 → v7: settings.minutes (free session length, 20–150, null = not set) and settings.restMode ('auto' = rest by exercise class; an old restSec other than 90 was a choice, so it stays 'fixed'). profile.goal may now be 'strength'.
+// v7 → v8: model.meso = { start: ISO date | null }, the start of the «Сила» 4-week wave (week = whole weeks since start, mod 4; restarts after a break of 8+ weeks). Progression itself is derived from history, never stored.
 // Also (still v4, fields only added with defaults): settings.reminderTime «HH:MM» (default 18:00), dismissed.gymCard. Idempotent.
 export function migrate(st) {
   const fromV = Number.isInteger(st.v) ? st.v : 0;
-  st.v = 7;
+  st.v = 8;
   st.settings = { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00', ...obj(st.settings) };
   st.settings.minutes = clampMinutes(st.settings.minutes);
   if (typeof st.settings.reminderTime !== 'string' || !TIME_RE.test(st.settings.reminderTime)) st.settings.reminderTime = '18:00';
@@ -120,7 +121,9 @@ function migrateModel(st) {
     const o = obj(v), w = Number(o.w), r = Number(o.r);
     if (id in LOAD_REF && w > 0 && w <= 500 && Number.isInteger(r) && r >= 1 && r <= 30) seed[id] = { w, r, stale: o.stale === true, t: isoOr(o.t, now) };
   }
-  st.model = { pain, returns, equip: normEquip(m.equip), seed };
+  const ms = obj(m.meso);
+  const meso = { start: typeof ms.start === 'string' && !Number.isNaN(Date.parse(ms.start)) ? ms.start : null };
+  st.model = { pain, returns, equip: normEquip(m.equip), seed, meso };
 }
 
 let cache = null;
