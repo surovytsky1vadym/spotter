@@ -266,7 +266,7 @@ test('state v5 -> v6: equip + seed added, junk dropped, old data untouched, idem
     profile: { goal: 'gain', level: 'beginner', location: 'gym', days: 3, injuries: [], equipment: ['barbell'] } };
   delete v5.model.equip; delete v5.model.seed;
   const s = migrate(v5);
-  assert.equal(s.v, 6);
+  assert.equal(s.v, 7);
   assert.deepEqual(s.model.equip, { ...EQUIP_DEFAULT }); assert.deepEqual(s.model.seed, {});
   assert.equal(s.history.length, 1); assert.deepEqual(s.lastWeights, { bench_press: { w: 50 } }); assert.deepEqual(s.painful, { x: '2026' });
   assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))), s);

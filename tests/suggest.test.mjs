@@ -7,9 +7,12 @@ const curl = { id: 'curl', equip: 'dumbbell', secondary: [] };
 const pushup = { id: 'pushup', equip: 'none', bw: true, secondary: [] };
 const sess = (w, rs) => ({ w, sets: rs.map(r => ({ w, r })) });
 
-test('F1: all reps hit → +2.5 kg compound, +1 kg isolation', () => {
+// Batch A (coach audit C.4 #4): suggestions snap to loadable steps even without a saved equipment config (default dumbbell step 2,5), so the old +1 kg isolation step became the next real dumbbell.
+test('F1: all reps hit → +2.5 kg barbell, next loadable dumbbell for isolation', () => {
   assert.deepEqual(suggestWeight({ ex: bench, last: sess(40, [10, 10, 10, 10]), plannedReps: 10 }), { kg: 42.5, kind: 'up', from: 40 });
-  assert.equal(suggestWeight({ ex: curl, last: sess(10, [12, 12, 12]), plannedReps: 12 }).kg, 11);
+  assert.equal(suggestWeight({ ex: curl, last: sess(10, [12, 12, 12]), plannedReps: 12 }).kg, 12.5);
+  // the real dumbbell rack: 24 per hand with a 2 kg step goes to 26, never 26,5
+  assert.equal(suggestWeight({ ex: { ...curl, id: 'incline_db_press', secondary: ['shoulders', 'triceps'] }, last: sess(24, [10, 10, 10, 10]), plannedReps: 10, eq: { bar: 20, plate: 1.25, dbStep: 2, dbMax: 40, stackStep: 5 } }).kg, 26);
 });
 test('F1: missed reps → hold', () => {
   assert.deepEqual(suggestWeight({ ex: bench, last: sess(40, [10, 10, 8, 7]), plannedReps: 10 }), { kg: 40, kind: 'hold', from: 40 });
@@ -57,7 +60,8 @@ test('floors: never 0 kg for loaded equipment (bar 20, others 2,5)', () => {
   assert.equal(adjustAfterFeedback(2.5, 'hard', machine), 2.5);
   assert.equal(adjustAfterFeedback(1, 'hard', curl), 2.5);
   assert.equal(suggestWeight({ ex: machine, last: sess(5, [10]), plannedReps: 10, energy: 1 }).kg, 5 * 0.9 < 2.5 ? 2.5 : 5);
-  assert.equal(suggestWeight({ ex: machine, last: sess(2.5, [10]), plannedReps: 10, energy: 1 }).kg, 2.5);
+  // A stack starts at its first pin (5 kg by default), not at 2,5 kg: that weight does not exist on a machine.
+  assert.equal(suggestWeight({ ex: machine, last: sess(2.5, [10]), plannedReps: 10, energy: 1 }).kg, 5);
   assert.equal(suggestWeight({ ex: bench, last: sess(20, [10]), plannedReps: 10, energy: 1 }).kg, 20);
 });
 

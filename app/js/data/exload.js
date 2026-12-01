@@ -27,7 +27,7 @@ const R = {
   // legs
   squat: 'squat 1', front_squat: 'squat .8', smith_squat: 'squat .9', hack_squat: 'squat 1.1', leg_press: 'squat 1.25', one_leg_press: 'squat .7', belt_squat: 'squat .9',
   goblet_squat: 'squat .47', lunges_db: 'squat .25', bulgarian_split_squat: 'squat .22', db_step_up: 'squat .22',
-  romanian_deadlift: 'hinge .8', trap_bar_deadlift: 'hinge 1', hip_thrust: 'hinge 1', machine_hip_thrust: 'hinge 1', cable_pull_through: 'hinge .35',
+  deadlift: 'hinge 1.1', romanian_deadlift: 'hinge .8', trap_bar_deadlift: 'hinge 1', hip_thrust: 'hinge 1', machine_hip_thrust: 'hinge 1', cable_pull_through: 'hinge .35',
   kettlebell_swing: 'hinge .3', db_rdl: 'hinge .35', single_leg_rdl: 'hinge .2',
   leg_extension: 'isoL .5', seated_leg_curl: 'isoL .4', lying_leg_curl: 'isoL .35', hip_abduction_machine: 'isoL .5', hip_adduction_machine: 'isoL .5',
   cable_kickback: 'isoL .15', glute_kickback_machine: 'isoL .25', glute_ham_raise: 'isoL .2', reverse_hyper: 'isoL .3',

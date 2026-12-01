@@ -3,14 +3,15 @@ import { load, save } from './state.js';
 import { track, flush } from './events.js';
 import { splitById } from '../data/splits.js';
 import { AREAS } from '../data/labels.js';
-import { buildDay, buildDayEdited, buildDayReport, BASE_SETS, repsFor, sanitizeEdits, checkinRules, swapCandidate, easierVariant, exById, exName } from '../domain/plan.js';
+import { buildDay, buildDayEdited, buildDayReport, BASE_SETS, reducedSets, repsFor, isLegacyPlan, sanitizeEdits, checkinRules, swapCandidate, easierVariant, exById, exName } from '../domain/plan.js';
 import { regionsOf } from '../data/exmeta.js';
 import { blockedFor } from '../domain/stress.js';
 import { applyReading, applyPainSwap, closeSession, offerDue, zonesOf, currentZone, returnLoad, clampCap, newEntry } from '../domain/pain.js';
 import { plural } from './format.js';
 import { recordSwap } from '../domain/swapmemory.js';
 import { cleanNote, EX_NOTE_MAX } from '../domain/history.js';
-import { TAP_RIR } from '../domain/loads.js';
+import { TAP_RIR, normEquip, implOf, snap } from '../domain/loads.js';
+import { prescribe, roleOf } from '../domain/prescribe.js';
 
 const S = () => load();
 
@@ -28,6 +29,8 @@ export const ctxFor = where => {
     prefs: s.prefs || {},
     subs: s.subs || {},
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
+    minutes: s.settings.minutes || null,      // session length the day is fitted to (null = not set: 5 exercises)
+    rest: { restMode: s.settings.restMode, restSec: s.settings.restSec },
   };
 };
 // After editing the plan from the preview, before the first set: rebuild today's list from the edited plan.
@@ -41,17 +44,19 @@ export function rebuildActive() {
   const plan = edited.length ? edited : buildDay(w.dayType, ctx, s.profile.goal, variant);   // never an empty workout
   const userReps = sanitizeEdits(s.planEdits?.[w.dayType]).sets;
   const reduced = w.sets < BASE_SETS;
+  const legacy = isLegacyPlan(w.dayType, ctx, s.profile.goal);
   const old = w.exercises;
   const used = new Set();
   w.exercises = plan.map(x => {
-    const n = reduced ? Math.min(x.sets, w.sets) : x.sets;
+    const n = reduced ? reducedSets(x.sets) : x.sets;
     const hit = old.find(o => !used.has(o) && (o.id === x.id || o.swappedFrom === x.id));
-    if (!hit) return slotFor(x.id, x.muscle, n, x.reps);
+    if (!hit) return slotFor(x.id, x.muscle, n, x.reps, { rx: x.rx });
     used.add(hit);
     if (hit.log.length !== n) hit.log = Array.from({ length: n }, (_, i) => hit.log[i] || { ...hit.log[hit.log.length - 1], done: false });
     hit.sets = n;
     // A swapped slot keeps the replacement's own default reps unless the user edited the reps of the slot it replaced.
-    const reps = hit.id === x.id || userReps[x.id]?.reps ? x.reps : repsFor(exById(hit.id), s.profile.goal);
+    const reps = hit.id === x.id || userReps[x.id]?.reps ? x.reps : repsFor(exById(hit.id), s.profile.goal, s.profile.level, legacy);
+    if (hit.id === x.id && x.rx) hit.rx = x.rx;
     if (hit.reps !== reps) { hit.reps = reps; hit.log.forEach(l => { if (!l.done) l.r = String(reps); }); }   // typed weights stay
     return hit;
   });
@@ -108,10 +113,10 @@ export const defaultWhere = () => (trainingLocation() === 'both' ? S().lastWhere
 export function planPreview(where = defaultWhere()) {
   const dt = nextDayType();
   const ctx = ctxFor(where), goal = S().profile.goal;
-  const rep = dt ? buildDayReport(dt, ctx, goal, nextVariant()) : { exercises: [], gaps: [] };
+  const rep = dt ? buildDayReport(dt, ctx, goal, nextVariant()) : { exercises: [], gaps: [], full: 0 };
   const base = rep.exercises;
   const edited = dt ? buildDayEdited(dt, ctx, goal, nextVariant(), S().planEdits) : [];
-  return { dayType: dt, exercises: edited.length ? edited : base, baseCount: base.length, variant: variantLetter(), gaps: rep.gaps };
+  return { dayType: dt, exercises: edited.length ? edited : base, baseCount: rep.full ?? base.length, variant: variantLetter(), gaps: rep.gaps };
 }
 
 // Honest note when injuries, location or equipment leave fewer than 5 exercises.
@@ -138,13 +143,23 @@ export function adaptationLines(where = defaultWhere(), dayType = nextDayType(),
     });
   }
   if (ci) {
-    if (ci.sleep != null && ci.sleep < 5) lines.push(`Сон < 5 год: ${ci.sets} підходи`);
-    if (ci.energy != null && ci.energy <= 2) lines.push(`Мало енергії: ${ci.sets} підходи`);
+    if (ci.sleep != null && ci.sleep < 5) lines.push('Сон < 5 год: на підхід менше');
+    if (ci.energy != null && ci.energy <= 2) lines.push('Мало енергії: на підхід менше');
   }
   return lines;
 }
 
-export function slotFor(id, muscle, sets, reps) {
+// Weight of set j under a top-set scheme: set 0 is the top set, the rest are back-offs at -pct (snapped down to a loadable).
+export function backoffKg(w, rx, e, eqRaw) {
+  const kg = Number(String(w).replace(',', '.'));
+  if (!(kg > 0) || !rx || rx.scheme !== 'top') return w;
+  const impl = implOf(e);
+  const v = kg * (1 - (rx.pct || 0.1));
+  return String(impl ? snap(v, impl, normEquip(eqRaw), 'down') : Math.round(v * 2) / 2).replace('.', ',');
+}
+
+// opts.rx: the plan item's prescription; without it one is derived from the goal and level (swaps, added exercises).
+export function slotFor(id, muscle, sets, reps, opts = {}) {
   const s = S();
   const e = exById(id);
   let mem = s.lastWeights[id];
@@ -153,8 +168,11 @@ export function slotFor(id, muscle, sets, reps) {
   const lighter = back && !back.used && mem && returnLoad(mem.w);
   if (lighter) mem = { ...mem, w: lighter };
   const w = mem ? String(mem.w).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)
+  const rx = opts.rx || (s.profile ? { ...prescribe(e, { goal: s.profile.goal, level: s.profile.level, anchor: !!opts.anchor }), sets, reps } : null);
+  const top = rx?.scheme === 'top' && sets >= 2;
   return { id, muscle, sets, reps, note: '', history: [], swappedFrom: null, prefill: mem ? mem.w : null, prefillReps: mem?.r || null, pain: false, skipped: false, ...(lighter ? { returning: true } : {}),
-    log: Array.from({ length: sets }, () => ({ w, r: String(reps), done: false })) };
+    ...(rx ? { rx } : {}),
+    log: Array.from({ length: sets }, (_, j) => ({ w: top && j > 0 && w ? backoffKg(w, rx, e, s.model?.equip) : w, r: String(reps), done: false })) };
 }
 
 // ci: { sleep, energy, pains:[id], where }
@@ -164,24 +182,24 @@ export function startWorkout(ci) {
   const where = ci.where;
   const ctx = ctxFor(where);
   const variantIdx = nextVariant();
-  const { exercises: base, gaps } = buildDayReport(dayType, ctx, s.profile.goal, variantIdx);
+  const { exercises: base, gaps, full } = buildDayReport(dayType, ctx, s.profile.goal, variantIdx);
   const plan = buildDayEdited(dayType, ctx, s.profile.goal, variantIdx, s.planEdits);
   const { sets, notes } = checkinRules(ci);
-  const setsFor = x => (sets < BASE_SETS ? Math.min(x.sets, sets) : x.sets);   // check-in cuts apply on top of manual sets
+  const setsFor = x => (sets < BASE_SETS ? reducedSets(x.sets) : x.sets);   // check-in cuts apply on top of manual sets
   const adapt = adaptationLines(where, dayType, { sleep: ci.sleep, energy: ci.energy, sets }, variantIdx);
   const wid = 'W' + Date.now().toString(36);
   const workout = { wid, startedAt: new Date().toISOString(), split: s.settings.split, dayType, variant: variantLetter(), where, sets, notes,
     checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, adapt, exercises: [], began: null };
   // An editor that removed everything must not give an empty workout: fall back to the generated plan.
-  workout.exercises = (plan.length ? plan : base).map(x => slotFor(x.id, x.muscle, setsFor(x), x.reps));
-  if (base.length < 5) (workout.info ||= []).push(shortNote(base.length));
+  workout.exercises = (plan.length ? plan : base).map(x => slotFor(x.id, x.muscle, setsFor(x), x.reps, { rx: x.rx }));
+  if (full < 5) (workout.info ||= []).push(shortNote(full));
   gaps.forEach(g => (workout.info ||= []).push(g.why));   // each gap is said once, here and on the check-in
   // Replace exercises flagged painful at check-in with another one for the same muscle.
   workout.exercises.forEach((slot, i) => {
     if (!ci.pains.includes(slot.id)) return;
     slot.history.push(slot.id);
     const alt = swapCandidate(slot, workout, { ...ctx, exclude: new Set([...ctx.exclude, ...ci.pains]) });
-    if (alt) Object.assign(workout.exercises[i], slotFor(alt.id, slot.muscle, slot.sets, slot.reps), { history: slot.history, swappedFrom: slot.history[0], swapReason: 'pain' });
+    if (alt) Object.assign(workout.exercises[i], slotFor(alt.id, slot.muscle, slot.sets, slot.reps, { anchor: slot.rx?.anchor }), { history: slot.history, swappedFrom: slot.history[0], swapReason: 'pain' });
     else { Object.assign(slot, { skipped: true, swappedFrom: null }); (workout.info ||= []).push(`${exName(slot.id)} болить, а заміни немає, тому її пропущено`); }
   });
   s.active = workout;
@@ -205,7 +223,7 @@ export function quickSwap(i, reason) {
   if (reason === 'pain') { s.painful[from] = now; painSwap(from, now); }
   if (reason === 'dislike') s.disliked[from] = now;
   // slotFor starts with note '' on purpose: a note belongs to the exercise it was written for, so a swap clears it.
-  Object.assign(x, slotFor(alt.id, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: reason });
+  Object.assign(x, slotFor(alt.id, x.muscle, x.sets, x.reps, { anchor: x.rx?.anchor }), { history, swappedFrom: history[0], swapReason: reason });
   delete x.warm; // warm-up rows belong to the replaced exercise's ramp; syncWarmups rebuilds them if needed
   save();
   track('swap', { wid: w.wid, slot: i, from, to: alt.id, reason, attempt: history.length });
@@ -295,7 +313,7 @@ export function pickExercise(i, toId, source) {
   const from = x.id;
   const history = [...x.history, from];
   const reason = source === 'easier' ? 'easier' : 'manual';
-  Object.assign(x, slotFor(toId, x.muscle, x.sets, x.reps), { history, swappedFrom: history[0], swapReason: reason });
+  Object.assign(x, slotFor(toId, x.muscle, x.sets, x.reps, { anchor: x.rx?.anchor }), { history, swappedFrom: history[0], swapReason: reason });
   delete x.warm;
   save();
   track('swap', { wid: w.wid, slot: i, from, to: toId, reason, attempt: history.length });
@@ -363,7 +381,8 @@ export function commitWorkout() {
   };
   for (const x of record.exercises) {
     if (x.pain) s.painful[x.id] = record.date;
-    if (x.sets.length) { const lastSet = x.sets[x.sets.length - 1]; s.lastWeights[x.id] = { w: lastSet.w, r: lastSet.r, date: record.date }; }
+    // a top-set scheme remembers the top set, not the back-off
+    if (x.sets.length) { const lastSet = x.sets[w.exercises.find(y => y.id === x.id)?.rx?.scheme === 'top' ? 0 : x.sets.length - 1]; s.lastWeights[x.id] = { w: lastSet.w, r: lastSet.r, date: record.date }; }
   }
   closePainSession(w, record);
   s.history.push(record);

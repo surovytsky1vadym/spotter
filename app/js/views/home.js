@@ -48,7 +48,7 @@ function heroCard(s) {
       h('h1', { class: 'display hero-title', id: 'hero-title' }, dayTitle(active ? active.dayType : dt, active ? active.variant : variant)),
       h('div', { class: 'hero-meta' },
         h('span', { class: 'hero-stat num' }, icon('list', 16), `${exercises.length} ${plural(exercises.length, ['вправа', 'вправи', 'вправ'])}`),
-        h('span', { class: 'hero-stat num' }, icon('clock', 16), `~${estMinutes(exercises, s.settings.restSec)} хв`),
+        h('span', { class: 'hero-stat num' }, icon('clock', 16), `~${estMinutes(exercises, s.settings)} хв`),
         muscles.map(m => h('span', { class: `chip chip-glass chip-dot chip-${famOf(m)}` }, MUSCLE[m]))),
       active
         ? h('a', { class: 'btn btn-white btn-lg hero-cta resume', href: '#/workout', onclick: e => { e.preventDefault(); startTraining(); } },
@@ -144,7 +144,7 @@ export function nextDayView() {
   const slot = nextSlot(s);
   const when = slot ? slot.label : 'наступного разу';
   const node = h('div', { class: 'b-page next-page' },
-    navHeader({ title: dayTitle(dayType, variant), sub: `${when[0].toUpperCase()}${when.slice(1)} · ${exercises.length} ${plural(exercises.length, ['вправа', 'вправи', 'вправ'])} · ~${estMinutes(exercises, s.settings.restSec)} хв`, back: '#/home' }),
+    navHeader({ title: dayTitle(dayType, variant), sub: `${when[0].toUpperCase()}${when.slice(1)} · ${exercises.length} ${plural(exercises.length, ['вправа', 'вправи', 'вправ'])} · ~${estMinutes(exercises, s.settings)} хв`, back: '#/home' }),
     h('div', { class: 'next-body' },
       h('ol', { class: 'ex-preview card card-list' }, planRows(exercises, s)),
       adaptationLines().map(n => h('p', { class: 'help pad-x adapt-line' }, n)),

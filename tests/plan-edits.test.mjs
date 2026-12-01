@@ -26,7 +26,8 @@ test('add appends an allowed exercise with default sets and reps', () => {
   const extra = EXERCISES.find(e => e.muscle === 'biceps' && !ids(b).includes(e.id) && e.level <= 3 && (e.equip === 'dumbbell'));
   const out = buildDayEdited('push', c, 'gain', 0, { push: { add: [extra.id] } });
   assert.equal(out.length, b.length + 1);
-  assert.deepEqual(out.at(-1), { id: extra.id, muscle: 'biceps', sets: 4, reps: 10 });
+  const last = out.at(-1);   // Batch A: an isolation exercise gets its class defaults (gain: 3 × 10–15, prefilled 15), with its prescription
+  assert.deepEqual({ id: last.id, muscle: last.muscle, sets: last.sets, reps: last.reps }, { id: extra.id, muscle: 'biceps', sets: 3, reps: 15 });
 });
 
 test('sets and reps override, clamped to 1-6 and 1-30', () => {

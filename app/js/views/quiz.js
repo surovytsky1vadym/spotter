@@ -12,7 +12,8 @@ import { GOALS, LEVELS, LOCATIONS, AREAS, EQUIPMENT, defaultEquipment } from '..
 import { MACHINES, MACHINE_IDS } from '../data/machines.js';
 import { gymPicker } from '../ui/gym-picker.js';
 import { gymWarning } from '../domain/gym-audit.js';
-import { bodyWeightField, seedRows } from '../ui/loads-form.js';
+import { bodyWeightField, seedRows, minutesField } from '../ui/loads-form.js';
+import { clampMinutes, DEFAULT_MINUTES } from '../domain/prescribe.js';
 import { normEquip } from '../domain/loads.js';
 import { LOAD_REF } from '../data/exload.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel, splitChoices } from '../data/splits.js';
@@ -24,7 +25,7 @@ import { injuryMap } from '../ui/bodymap.js';
 
 // Quiz answers survive a reload (sessionStorage), so a refresh mid-quiz never yields a plan without a goal.
 const QUIZ_KEY = 'spotter.quiz';
-const blank = () => ({ goal: null, level: null, location: null, equipment: null, gym: [], days: null, injuries: [], nick: '', gender: null, split: null, _noneTapped: false, bw: null, seeds: {} });
+const blank = () => ({ goal: null, level: null, location: null, equipment: null, gym: [], days: null, injuries: [], nick: '', gender: null, split: null, _noneTapped: false, bw: null, seeds: {}, minutes: DEFAULT_MINUTES });
 const quiz = blank();
 try { Object.assign(quiz, JSON.parse(sessionStorage.getItem(QUIZ_KEY) || '{}')); } catch {}
 const keep = () => { try { sessionStorage.setItem(QUIZ_KEY, JSON.stringify(quiz)); } catch {} };
@@ -80,7 +81,7 @@ const nextBtn = (n, ok, msg, label = 'Продовжити') => {
   const b = button(label, { size: 'lg', cls: 'q-next', onClick: () => {
     if (ok()) next(n);
     else {
-      quizError = msg; keep(); refresh(); haptic([20, 40, 20]);
+      quizError = typeof msg === 'function' ? msg() : msg; keep(); refresh(); haptic([20, 40, 20]);
       setTimeout(() => { const o = document.querySelector('.view:not(.leaving) .choices, .view:not(.leaving) .area-grid'); if (o && !reduced()) animate(o, [{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }], { duration: 380, easing: 'ease-out' }); }, 30);
     }
   } });
@@ -212,8 +213,9 @@ function daysStep(err) {
   const strip = h('div', { class: 'week-strip q-week', 'aria-hidden': 'true' });
   const week = d => { strip.hidden = !d; strip.replaceChildren(...(d ? WEEKDAYS.map((w, k) => h('span', { class: 'ws-day' + (d && WEEK_PATTERN[d].includes(k) ? ' on' : '') }, h('span', { class: 'ws-dot' }), w)) : [])); };
   week(quiz.days);
+  const mins = minutesField({ value: clampMinutes(quiz.minutes) ?? '', onChange: v => { quiz.minutes = v; quizError = null; keep(); } });
   return shell(5, { title: 'Скільки днів на тиждень?', sub: 'Реально, а не в ідеальний тиждень. Змінити можна будь-коли в профілі.', err,
-    content: [wrap, strip], footer: nextBtn(5, () => quiz.days, 'Обери кількість днів') });
+    content: [wrap, strip, mins], footer: nextBtn(5, () => quiz.days && clampMinutes(quiz.minutes) && Number.isInteger(quiz.minutes), () => (quiz.days ? 'Вкажи від 20 до 150 хвилин' : 'Обери кількість днів')) });
 }
 
 function injuriesStep(err) {
@@ -314,10 +316,11 @@ function splitStep(err) {
     s.gym = quiz.location === 'gym' && Array.isArray(quiz.gym) && quiz.gym.length ? MACHINE_IDS.filter(id => quiz.gym.includes(id)) : null;
     if (s.gym) enableGymGroups(s.gym, MACHINES);
     s.nick = '';   // name and gender are asked after the plan reveal (optional)
-    s.settings = { ...s.settings, days: quiz.days, split: sp.id, location: quiz.location, weekdays: [...(DEFAULT_WEEKDAYS[quiz.days] || [])] };   // the split preview's weekdays are the starting choice
+    s.settings = { ...s.settings, days: quiz.days, split: sp.id, location: quiz.location, weekdays: [...(DEFAULT_WEEKDAYS[quiz.days] || [])], minutes: clampMinutes(quiz.minutes) };   // the split preview's weekdays are the starting choice
     s.rotation = 0;
     save();
     track('quiz_completed', { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], nick: '' });
+    track('settings_changed', { field: 'minutes', from: null, to: s.settings.minutes });
     track('equipment_set', { items: s.profile.equipment });
     if (s.gym) track('settings_changed', { field: 'gym', from: null, to: s.gym.length });
     track('split_chosen', { split: sp.id, splitDays: sp.days.length, userDays: quiz.days, fits: splitFits(sp, quiz.days), first: true, recommended: sp.id === rec.id });

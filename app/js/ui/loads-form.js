@@ -1,6 +1,7 @@
 // Small form pieces for engine phase 2: optional body weight and the «Пам'ятаєш робочі ваги?» rows. Used by the quiz and by Settings.
 import { h } from './dom.js';
 import { EXERCISES } from '../data/exercises.js';
+import { MIN_MINUTES, MAX_MINUTES } from '../domain/prescribe.js';
 
 const comma = n => (n == null ? '' : String(n).replace('.', ','));
 const toNum = v => { const t = String(v ?? '').trim().replace(',', '.'); return t === '' ? null : Number(t); };
@@ -38,4 +39,24 @@ export function seedRows({ seeds, onChange }) {
     return h('div', { class: 'wt-seed' }, h('span', { class: 'wt-seed-name' }, NAME[id]), h('span', { class: 'wt-seed-pair' }, w, h('span', { class: 'wt-x', 'aria-hidden': 'true' }, '×'), r));
   };
   return h('div', { class: 'wt-seeds' }, SEED_LIFTS.map(row));
+}
+
+// Session length: a free number of minutes (20–150), typed or stepped by 5. onChange(n|null): a valid whole number, or null while the field holds something else (the error says why).
+export function minutesField({ value, onChange, id = 'minutes-input', label = 'Скільки хвилин є на тренування?' }) {
+  const err = h('p', { class: 'field-error', role: 'alert' });
+  const valid = n => Number.isInteger(n) && n >= MIN_MINUTES && n <= MAX_MINUTES;
+  const read = () => { const t = input.value.trim(); return t === '' ? null : /^\d{1,3}$/.test(t) ? Number(t) : NaN; };
+  const check = () => {
+    const n = read();
+    const ok = valid(n);
+    err.textContent = ok ? '' : `Вкажи від ${MIN_MINUTES} до ${MAX_MINUTES} хвилин`;
+    input.classList.toggle('invalid', !ok); input.setAttribute('aria-invalid', String(!ok));
+    onChange(ok ? n : null);
+  };
+  const input = h('input', { class: 'input num min-in', id, name: 'minutes', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', value: value ?? '', 'aria-label': 'Хвилин на тренування', oninput: check });
+  const bump = d => { const n = read(); const cur = valid(n) ? n : value || 60; input.value = String(Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, Math.round((cur + d) / 5) * 5))); check(); };
+  const btn = (text, aria, d) => h('button', { type: 'button', class: 'min-step num', 'aria-label': aria, onclick: () => bump(d) }, text);
+  return h('div', { class: 'wt-field min-field' }, h('label', { class: 'label', for: id }, label),
+    h('div', { class: 'min-row' }, btn('−', 'Менше на 5 хвилин', -5), h('span', { class: 'min-box' }, input, h('span', { class: 'min-unit' }, 'хв')), btn('+', 'Більше на 5 хвилин', 5)),
+    err);
 }

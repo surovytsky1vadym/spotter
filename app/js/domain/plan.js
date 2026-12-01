@@ -5,14 +5,22 @@ import { EXERCISES } from '../data/exercises.js';
 import { stressBlocked, stressRisk, blockedFor, NEIGHBOURS } from './stress.js';
 import { EXMETA, chainOf, regionsOf } from '../data/exmeta.js';
 import { AREAS, MUSCLE_ACC } from '../data/labels.js';
+import { roleOf, prescribe, fitToBudget, dayMinutes, restFor } from './prescribe.js';
 export { EXERCISES };
 
 export const BASE_SETS = 4;
 export const REDUCED_SETS = 3;
-const REPS = { gain: 10, cut: 12, maintain: 10 };
+// A check-in cut (low energy or sleep): 4 sets become 3, shorter exercises lose one set but keep at least 2.
+export const reducedSets = n => (n >= 4 ? REDUCED_SETS : Math.max(2, n - 1));
 const LEVEL_MAX = { beginner: 2, returning: 2, intermediate: 3, advanced: 3 };
 // Canonical first pick per muscle, so classic lifts lead when allowed.
 const PRIORITY = { chest: ['bench_press'], quads: ['squat'] };
+// «Сила»: the lifts that lead each muscle. The deadlift leads only on a day that opens with the hinge (ctx.hingeFirst).
+const prio = (e, ctx) => {
+  if (ctx.goal !== 'strength') return PRIORITY[e.muscle];
+  if (e.muscle === 'hamstrings') return ctx.hingeFirst ? ['deadlift'] : undefined;
+  return { chest: ['bench_press'], quads: ['squat'], shoulders: ['overhead_press'], back: ['barbell_row'] }[e.muscle];
+};
 // Fallbacks stay in the same body region, so an upper-body slot never gets a leg exercise.
 const REGION = {
   upper: ['chest', 'back', 'lats', 'shoulders', 'side_delts', 'rear_delts', 'biceps', 'triceps'],
@@ -26,6 +34,7 @@ const HARD_ELBOW_WRIST = /^(preacher_curl|skull_crusher)$|(^|_)dips?($|_)/;
 export const blockedByInjury = (e, protect) => (protect.has('elbow') || protect.has('wrist')) && HARD_ELBOW_WRIST.test(e.id);
 // Beginners open the day with a guided lift in slot 1 (where equipment allows), not a barbell.
 const BEGINNER_OPENER = { quads: ['leg_press', 'goblet_squat'], chest: ['chest_press_machine'] };
+const BEGINNER_LATE = new Set(['pike_push_up', 'decline_push_up', 'single_leg_rdl']);
 const EASE = { machine: 0, cable: 1, dumbbell: 2, bodyweight: 2, barbell: 3 };
 // Timed holds: reps mean seconds.
 const TIMED_V1 = { plank: 30 };
@@ -59,12 +68,16 @@ export const hasEquipment = (e, equipment, location, gym = null) => {
 
 // Canonical lifts lead; preferred exercise for the muscle leads above all;
 // for beginners and returners, simpler guided options come next.
-const rank = (e, simple, prefs) => {
+const rank = (e, simple, prefs, ctx = {}) => {
   if (prefs && prefs[e.muscle] === e.id) return -1;
-  const p = PRIORITY[e.muscle];
+  const p = prio(e, ctx);
   const i = p ? p.indexOf(e.id) : -1;
   if (i !== -1) return i;
-  return 100 + (simple ? (e.level * 10 + (EASE[e.equip] ?? 2)) * 100 : 0) + EXERCISES.indexOf(e);
+  // The glute slot leads with a hinge or a split squat, not a hip-abduction machine or a kickback.
+  // Beginners meet the harder bodyweight variants last (pike / decline push-up, single-leg RDL), and a back extension never stands in for a row.
+  const late = (ctx.level === 'beginner' && BEGINNER_LATE.has(e.id) ? 1e7 : 0) + (EXMETA[e.id]?.pattern === 'back_ext' ? 1e7 : 0);
+  const isoGlute = e.muscle === 'glutes' && (EXMETA[e.id]?.pattern || '').startsWith('iso') ? 1e6 : 0;
+  return 100 + isoGlute + late + (simple ? (e.level * 10 + (EASE[e.equip] ?? 2)) * 100 : 0) + EXERCISES.indexOf(e);
 };
 
 // Pain-friendly variants (`gentle`) are offered only while a region they would protect is flagged: plans without pain stay as they were.
@@ -78,7 +91,7 @@ const cmpChain = (a, b) => { const x = chainPos(a), y = chainPos(b); return x ==
 export function candidates(muscle, ctx) {
   const max = LEVEL_MAX[ctx.level] || 3;
   const protect = new Set(ctx.injuries || []);
-  const simple = ctx.level === 'beginner' || ctx.level === 'returning';
+  const simple = ctx.level === 'beginner';   // a returning lifter is ranked like an experienced one (Batch A): barbell lifts first, the guided opener only on B/C days
   // An exercise the user took back after a pain-free spell sorts like any other exercise again.
   const risk = e => (protect.size && !(ctx.allow && ctx.allow.has(e.id)) ? stressRisk(e, protect) : 0);
   return EXERCISES
@@ -94,19 +107,21 @@ export function candidates(muscle, ctx) {
     .sort((a, b) => {
       const pa = risk(a), pb = risk(b);
       // With a flagged region: gentler first, then (among exercises that touch it) the chain order, capable first (engine-design 5.3), for experienced lifters.
-      return pa - pb || (pa > 0 && !simple ? cmpChain(a, b) : 0) || rank(a, simple, ctx.prefs) - rank(b, simple, ctx.prefs);
+      return pa - pb || (pa > 0 && !simple ? cmpChain(a, b) : 0) || rank(a, simple, ctx.prefs, ctx) - rank(b, simple, ctx.prefs, ctx);
     });
 }
 
 const family = p => (p === 'lunge' ? 'squat' : p);
 const COMPOUND = new Set(['hpush', 'vpush', 'hpull', 'vpull', 'squat', 'hinge']);
 
-function pick(muscle, ctx, used, dayMuscles, avoid, first = false) {
+function pick(muscle, ctx, used, dayMuscles, avoid, first = false, noBarbell = false) {
   const free = m => candidates(m, ctx).filter(e => !used.has(e.id));
   let list = free(muscle);
+  // A third loaded barbell lower-body lift in a row is a fatigue choice, not a programme: the third one becomes a machine or dumbbell lift when one exists.
+  if (noBarbell) { const lighter = list.filter(e => e.equip !== 'barbell' && !e.bw); const any = lighter.length ? lighter : list.filter(e => e.equip !== 'barbell'); if (any.length) list = any; }
   // B20: slot 1 for returners always; for beginners only on B/C days (variant >= 1, avoid is non-empty),
   // because the A day must stay the A4 plan (S4 starts on Squat for a Gain + Beginner + Gym user).
-  const opener = ctx.level === 'returning' || (ctx.level === 'beginner' && avoid && avoid.size > 0);
+  const opener = (ctx.level === 'returning' || ctx.level === 'beginner') && avoid && avoid.size > 0;   // coach audit C.4 #9: a returning lifter gets the barbell on the A day too
   if (first && opener && BEGINNER_OPENER[muscle] && !(ctx.prefs && ctx.prefs[muscle])) {
     const open = BEGINNER_OPENER[muscle].map(id => list.find(e => e.id === id)).filter(Boolean);
     const lead = open.find(e => !(avoid && avoid.has(e.id))) || open[0];
@@ -118,8 +133,12 @@ function pick(muscle, ctx, used, dayMuscles, avoid, first = false) {
   if (lead) return lead;
   // A/B variants: prefer an exercise not used by earlier variants of this day; fall back to the base pick.
   // Anchor lifts (bench press, squat) stay in every variant, so their memory and progression carry across A/B.
-  if (avoid && avoid.size && list[0] && (PRIORITY[muscle] || []).includes(list[0].id)) return list[0];
-  if (avoid && avoid.size) { const alt = list.filter(e => !avoid.has(e.id)); if (alt.length) return alt[0]; }
+  if (avoid && avoid.size && list[0] && (prio(list[0], ctx) || []).includes(list[0].id)) return list[0];
+  if (avoid && avoid.size) {
+    // A beginner is not sent to a harder bodyweight variant just to avoid a repeat.
+    const alt = list.filter(e => !avoid.has(e.id) && !(ctx.level === 'beginner' && BEGINNER_LATE.has(e.id)));
+    if (alt.length) return alt[0];
+  }
   // Tier T1: a neighbouring muscle of the same movement family (shoulders with no allowed press → lateral raise).
   if (!list.length) for (const m of NEIGHBOURS[muscle] || []) { list = free(m); if (list.length) break; }
   if (!list.length) {
@@ -131,20 +150,33 @@ function pick(muscle, ctx, used, dayMuscles, avoid, first = false) {
   return list[0] || null;
 }
 
-export const repsFor = (e, goal) => timedSec(e) || REPS[goal] || 10;
+// The A4 contract plan: gain + beginner + gym + full-body day. It keeps its golden 4 × 10 (and its slots) exactly; every other profile gets the class-based prescription.
+export const isLegacyPlan = (dayType, ctx, goal) => dayType === 'full' && goal === 'gain' && ctx.level === 'beginner' && ctx.location === 'gym';
+// Reps a (swapped-in or added) exercise starts with.
+export const repsFor = (e, goal, level = 'beginner', legacy = false) => timedSec(e) || (legacy ? 10 : prescribe(e, { goal, level }).reps);
+const LEGACY_N = 5;                                   // exercises per day when no time budget is set
+const MAX_N = { beginner: 6, returning: 6, intermediate: 6, advanced: 7 };
+
+// Slots of a day for a variant. «Сила»: every second variant opens with the other main lift (shoulders / hinge first), so each lift is anchor once a week.
+const slotsFor = (day, variant, goal) => (goal === 'strength' && variant % 2 === 1 && day.altFirst ? day.altFirst : day.slots);
+// Loaded barbell lower-body main lifts (squat, deadlift, hip thrust, front squat): a day holds at most 2; the Romanian deadlift is an accessory and does not count.
+export const isHeavyLower = e => e.equip === 'barbell' && regionOf(e.muscle) === 'lower' && roleOf(e) === 'main';
 
 // Picks for a day type's slots (the slot list of the final variant; an unfilled slot is { e: null }).
-function runDay(dayType, ctx, goal, variant = 0) {
+function runDay(dayType, ctx0, goal, variant = 0) {
   const day = DAY_TYPES[dayType];
   if (!day) return [];
+  const slots = slotsFor(day, variant, goal);
+  const ctx = { ...ctx0, goal, hingeFirst: slots[0] === 'hamstrings' };
   const avoid = new Set();
   let out = [];
   for (let v = 0; v <= variant; v++) {
     const used = new Set();
+    let heavyLower = 0;
     out = [];
-    for (const [k, muscle] of day.slots.entries()) {
-      const e = pick(muscle, ctx, used, day.slots, avoid, k === 0);
-      if (e) used.add(e.id);
+    for (const [k, muscle] of slots.entries()) {
+      const e = pick(muscle, ctx, used, slots, avoid, k === 0, heavyLower >= 2 && regionOf(muscle) === 'lower');
+      if (e) { used.add(e.id); if (isHeavyLower(e)) heavyLower++; }
       out.push({ muscle, e });
     }
     if (v < variant) out.forEach(x => x.e && avoid.add(x.e.id));
@@ -152,10 +184,36 @@ function runDay(dayType, ctx, goal, variant = 0) {
   return out;
 }
 
-// Builds today's exercises for a day type (up to 5). Returns [{ id, muscle, sets, reps }].
+const roleOrder = { main: 0, compound: 1, bodyweight: 1, iso: 2, core: 3 };
+const itemFor = (e, ctx, goal, anchor, legacy) => {
+  const rx = prescribe(e, { goal: legacy ? 'gain' : goal, level: legacy ? 'beginner' : ctx.level, anchor });
+  if (legacy) return { id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: timedSec(e) || 10, rx: { ...rx, sets: BASE_SETS, legacy: true } };
+  return { id: e.id, muscle: e.muscle, sets: rx.sets, reps: rx.reps, rx };
+};
+
+// Turns slot picks into the day's exercises: prescription per class, the time budget (ctx.minutes), then the order (anchor, other main lifts and compounds, isolation, core).
+// → { items, limit, keptKs } (the slots the day uses, for the gap report)
+function assemble(picks, dayType, ctx, goal) {
+  const legacy = isLegacyPlan(dayType, ctx, goal);
+  const cand = []; picks.forEach((p, k) => { if (p.e) cand.push({ k, e: p.e }); });
+  const n = legacy || !ctx.minutes ? LEGACY_N : MAX_N[ctx.level] || 6;
+  const kept = cand.slice(0, n);
+  let items = kept.map(({ e }, i) => itemFor(e, ctx, goal, i === 0 && ['main', 'compound'].includes(roleOf(e)), legacy));
+  if (!legacy && ctx.minutes) items = fitToBudget(items, ctx.minutes, exById, ctx.rest || {});
+  const keptKs = new Set(kept.slice(0, items.length).map(x => x.k));
+  const limit = items.length ? kept[items.length - 1].k + 1 : picks.length;
+  if (!legacy) {
+    const key = x => (x.rx.anchor ? -1 : roleOrder[x.rx.role] ?? 1) * 10 - (x.rx.role === 'compound' ? (EASE[exById(x.id).equip] ?? 2) === 3 ? 1 : 0 : 0);
+    items = items.map((x, i) => ({ x, i })).sort((a, b) => key(a.x) - key(b.x) || a.i - b.i).map(o => o.x);
+  }
+  return { items, limit, keptKs };
+}
+
+// Builds today's exercises for a day type (5 without a time budget, up to 7 with one).
+// Returns [{ id, muscle, sets, reps, rx }]. rx = { role, row, anchor, range, rir, rest, scheme? }.
 // variant 0 = A (base); 1 = B, 2 = C avoid the picks of the earlier variants (deterministic).
 export function buildDay(dayType, ctx, goal, variant = 0) {
-  return runDay(dayType, ctx, goal, variant).filter(x => x.e).map(({ e }) => ({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) }));
+  return assemble(runDay(dayType, ctx, goal, variant), dayType, ctx, goal).items;
 }
 
 // ---------- movement patterns and gaps (engine phase 1) ----------
@@ -175,7 +233,7 @@ function fallbackDay(dayType, ctx, goal) {
   const best = muscles.map(m => candidates(m, ctx)[0]).filter(Boolean);
   const key = e => [stressRisk(e, protect), e.bw || !needsOf(e).length ? 0 : 1, e.level];
   best.sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || EXERCISES.indexOf(a) - EXERCISES.indexOf(b); });
-  return best.slice(0, FALLBACK_N).map(e => ({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) }));
+  return best.slice(0, FALLBACK_N).map(e => itemFor(e, ctx, goal, false, false));
 }
 
 // buildDay + what could not be kept. A gap is a slot whose movement pattern (the one it would have without the pain flags) is gone:
@@ -183,13 +241,15 @@ function fallbackDay(dayType, ctx, goal) {
 // → { exercises, gaps: [{ slot, muscle, pattern, regions, why }] }
 export function buildDayReport(dayType, ctx, goal, variant = 0) {
   const picks = runDay(dayType, ctx, goal, variant);
-  const exercises = picks.filter(x => x.e).map(({ e }) => ({ id: e.id, muscle: e.muscle, sets: BASE_SETS, reps: repsFor(e, goal) }));
+  const { items: exercises, limit, keptKs } = assemble(picks, dayType, ctx, goal);
   const fallback = !exercises.length && fallbackDay(dayType, ctx, goal);
   const flagged = ctx.injuries || [];
   const free = flagged.length ? runDay(dayType, { ...ctx, injuries: [], zones: null, allow: null }, goal, variant) : picks;
   const gaps = [], seen = new Set();
   const add = (k, g) => { const key = g.pattern || g.muscle; if (seen.has(key)) return; seen.add(key); gaps.push({ slot: k, ...g }); };
   picks.forEach((p, k) => {
+    if (p.e && !keptKs.has(k)) return;                          // slots the time budget dropped are not «gaps»
+    if (!p.e && k >= Math.max(limit, LEGACY_N)) return;           // an empty slot far beyond the day is not a gap either
     const want = free[k]?.e;
     if (!want) { if (!p.e) add(k, { muscle: p.muscle, pattern: null, regions: [], why: `Немає вправи на ${MUSCLE_ACC[p.muscle] || p.muscle} з твоїм місцем і обладнанням, тому слот порожній.` }); return; }
     const wp = family(movementOf(want.id)), gp = p.e ? family(movementOf(p.e.id)) : null;
@@ -205,7 +265,7 @@ export function buildDayReport(dayType, ctx, goal, variant = 0) {
     exercises.push(...fallback);
     gaps.push({ slot: 0, muscle: 'fallback', pattern: null, regions: flagged, why: 'Для цього дня не лишилося вправ, безпечних для твоїх зон, тому поставили щадні вправи на інші м’язи (не болить, не навантажує зони з болем). Якщо біль минає, познач це на чек-ині.' });
   }
-  return { exercises, gaps };
+  return { exercises, gaps, full: Math.min(LEGACY_N, picks.filter(x => x.e).length) };
 }
 
 // ---------- manual plan edits (state.planEdits[dayType]) ----------
@@ -251,7 +311,7 @@ export function blockedAdds(plan, raw, ctx) {
 }
 
 // Sets/reps an exercise gets when nothing is edited.
-export const defaultsFor = (ex, goal) => ({ sets: BASE_SETS, reps: repsFor(ex, goal) });
+export const defaultsFor = (ex, goal, level = 'beginner') => { const rx = prescribe(ex, { goal, level }); return { sets: rx.sets, reps: timedSec(ex) || rx.reps, rx }; };
 
 export function applyPlanEdits(plan, raw, ctx, goal) {
   if (!hasEdits(raw)) return plan;
@@ -261,7 +321,7 @@ export function applyPlanEdits(plan, raw, ctx, goal) {
     if (out.some(x => x.id === id) || plan.some(x => x.id === id)) continue;
     const ex = exById(id);
     if (!candidates(ex.muscle, ctx).some(c => c.id === id)) continue;
-    out.push({ id, muscle: ex.muscle, ...defaultsFor(ex, goal) });
+    out.push({ id, muscle: ex.muscle, ...defaultsFor(ex, goal, ctx.level) });
   }
   return out.map(x => (e.sets[x.id] ? { ...x, ...e.sets[x.id] } : x));
 }
@@ -311,9 +371,11 @@ export const dayType = id => DAY_TYPES[id] || null;
 export const dayLabel = id => DAY_TYPES[id]?.name || '';
 export const dayTitle = (id, variant) => (DAY_TYPES[id]?.title || DAY_TYPES[id]?.name || 'Workout') + (variant && DAY_TYPES[id] ? ' ' + variant : '');
 export const dayColor = id => DAY_TYPES[id]?.color || 'full';
-// Rough duration: 4 sets × (40 s work + rest) per exercise + warm-up.
-export const estMinutes = (exercises, restSec = 90) =>
-  Math.round((5 + exercises.reduce((a, x) => a + x.sets * (45 + restSec), 0) / 60) / 5) * 5;
+// Session length in minutes (coach audit E.3): general warm-up + sets × (work + rest) + warm-up sets + setup, rounded to 5.
+// settings: state.settings ({ restMode, restSec }).
+export const estMinutesRaw = (exercises, settings = {}) => dayMinutes(exercises, exById, settings);
+export const estMinutes = (exercises, settings = {}) => Math.max(5, Math.round(estMinutesRaw(exercises, settings) / 5) * 5);
+export { restFor };
 
 // Why a matching exercise is not offered: relax one rule at a time and see which one brings it back.
 // → 'removed' | 'injury' | 'equipment' | 'gym' | 'home' | 'gentle' | 'level'

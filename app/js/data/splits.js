@@ -1,19 +1,19 @@
-// Day types: which muscles fill the 5 slots, plus colour family. Names are English proper names.
+// Day types: which muscles fill the slots (in priority order: the first is the day's main lift, the last goes first when the time budget is short; 5 are used without a budget, up to 7 with one), plus colour family. altFirst: the «Сила» variant B order. Names are English proper names.
 export const DAY_TYPES = {
-  full:      { code: 'FB', name: 'Full Body',        title: 'Full Body',        short: 'Все тіло',    color: 'full', slots: ['quads', 'chest', 'back', 'hamstrings', 'shoulders'] },
-  upper:     { code: 'UP', name: 'Upper',            title: 'Upper Body',       short: 'Верх',    color: 'pull', slots: ['chest', 'back', 'shoulders', 'lats', 'biceps'] },
-  lower:     { code: 'LO', name: 'Lower',            title: 'Lower Body',       short: 'Низ',   color: 'legs', slots: ['quads', 'hamstrings', 'glutes', 'calves', 'core'] },
-  push:      { code: 'PU', name: 'Push',             title: 'Push Day',         short: 'Жим',  color: 'push', slots: ['chest', 'shoulders', 'chest', 'side_delts', 'triceps'] },
-  pull:      { code: 'PL', name: 'Pull',             title: 'Pull Day',         short: 'Тяга',  color: 'pull', slots: ['lats', 'back', 'rear_delts', 'biceps', 'back'] },
-  legs:      { code: 'LG', name: 'Legs',             title: 'Leg Day',          short: 'Ноги',  color: 'legs', slots: ['quads', 'hamstrings', 'glutes', 'quads', 'calves'] },
-  push_full: { code: 'PU', name: 'Push + Legs',      title: 'Push + Legs',      short: 'Жим + ноги',  color: 'push', slots: ['quads', 'chest', 'shoulders', 'triceps', 'calves'] },
-  pull_full: { code: 'PL', name: 'Pull + Legs',      title: 'Pull + Legs',      short: 'Тяга + ноги',  color: 'pull', slots: ['hamstrings', 'lats', 'back', 'biceps', 'core'] },
-  chest_back:{ code: 'CB', name: 'Chest & Back',     title: 'Chest & Back',     short: 'Груди + спина',   color: 'push', slots: ['chest', 'back', 'chest', 'lats', 'core'] },
-  arms_delts:{ code: 'SA', name: 'Shoulders & Arms', title: 'Shoulders & Arms', short: 'Плечі + руки',   color: 'arms', slots: ['shoulders', 'side_delts', 'biceps', 'triceps', 'rear_delts'] },
-  chest:     { code: 'CH', name: 'Chest',            title: 'Chest Day',        short: 'Груди',  color: 'push', slots: ['chest', 'chest', 'triceps', 'side_delts', 'core'] },
-  back:      { code: 'BK', name: 'Back',             title: 'Back Day',         short: 'Спина',  color: 'pull', slots: ['lats', 'back', 'rear_delts', 'biceps', 'core'] },
-  delts:     { code: 'SH', name: 'Shoulders',        title: 'Shoulder Day',     short: 'Плечі',  color: 'arms', slots: ['shoulders', 'side_delts', 'rear_delts', 'triceps', 'core'] },
-  arms:      { code: 'AR', name: 'Arms',             title: 'Arm Day',          short: 'Руки',  color: 'arms', slots: ['biceps', 'triceps', 'biceps', 'triceps', 'core'] },
+  full:      { code: 'FB', name: 'Full Body',        title: 'Full Body',        short: 'Все тіло',    color: 'full', slots: ['quads', 'chest', 'back', 'hamstrings', 'shoulders', 'lats', 'triceps'], altFirst: ['hamstrings', 'chest', 'back', 'quads', 'shoulders', 'lats', 'triceps'] },
+  upper:     { code: 'UP', name: 'Upper',            title: 'Upper Body',       short: 'Верх',    color: 'pull', slots: ['chest', 'back', 'shoulders', 'lats', 'triceps', 'biceps', 'side_delts'], altFirst: ['shoulders', 'chest', 'back', 'lats', 'triceps', 'biceps', 'side_delts'] },
+  lower:     { code: 'LO', name: 'Lower',            title: 'Lower Body',       short: 'Низ',   color: 'legs', slots: ['quads', 'hamstrings', 'glutes', 'calves', 'core', 'quads', 'hamstrings'], altFirst: ['hamstrings', 'quads', 'glutes', 'calves', 'core', 'quads', 'hamstrings'] },
+  push:      { code: 'PU', name: 'Push',             title: 'Push Day',         short: 'Жим',  color: 'push', slots: ['chest', 'shoulders', 'chest', 'side_delts', 'triceps', 'triceps', 'side_delts'] },
+  pull:      { code: 'PL', name: 'Pull',             title: 'Pull Day',         short: 'Тяга',  color: 'pull', slots: ['back', 'lats', 'back', 'rear_delts', 'biceps', 'biceps', 'rear_delts'] },
+  legs:      { code: 'LG', name: 'Legs',             title: 'Leg Day',          short: 'Ноги',  color: 'legs', slots: ['quads', 'hamstrings', 'glutes', 'quads', 'calves', 'quads', 'hamstrings'] },
+  push_full: { code: 'PU', name: 'Push + Legs',      title: 'Push + Legs',      short: 'Жим + ноги',  color: 'push', slots: ['quads', 'chest', 'shoulders', 'triceps', 'calves', 'side_delts', 'chest'] },
+  pull_full: { code: 'PL', name: 'Pull + Legs',      title: 'Pull + Legs',      short: 'Тяга + ноги',  color: 'pull', slots: ['hamstrings', 'lats', 'back', 'biceps', 'core', 'back', 'rear_delts'] },
+  chest_back:{ code: 'CB', name: 'Chest & Back',     title: 'Chest & Back',     short: 'Груди + спина',   color: 'push', slots: ['chest', 'back', 'chest', 'lats', 'back', 'core', 'rear_delts'] },
+  arms_delts:{ code: 'SA', name: 'Shoulders & Arms', title: 'Shoulders & Arms', short: 'Плечі + руки',   color: 'arms', slots: ['shoulders', 'side_delts', 'biceps', 'triceps', 'rear_delts', 'biceps', 'triceps'] },
+  chest:     { code: 'CH', name: 'Chest',            title: 'Chest Day',        short: 'Груди',  color: 'push', slots: ['chest', 'chest', 'chest', 'triceps', 'chest', 'side_delts', 'core'] },
+  back:      { code: 'BK', name: 'Back',             title: 'Back Day',         short: 'Спина',  color: 'pull', slots: ['back', 'lats', 'back', 'lats', 'rear_delts', 'biceps', 'back'] },
+  delts:     { code: 'SH', name: 'Shoulders',        title: 'Shoulder Day',     short: 'Плечі',  color: 'arms', slots: ['shoulders', 'side_delts', 'rear_delts', 'shoulders', 'side_delts', 'rear_delts', 'side_delts'] },
+  arms:      { code: 'AR', name: 'Arms',             title: 'Arm Day',          short: 'Руки',  color: 'arms', slots: ['biceps', 'triceps', 'biceps', 'triceps', 'biceps', 'triceps', 'core'] },
 };
 
 // Splits the user chooses from. No default — the choice itself is research data.
@@ -48,9 +48,9 @@ export const splitFits = (split, userDays) => !!split && split.days.length === u
 const REC = {
   1: { novice: ['fb1'] },
   2: { novice: ['fb2', 'ul', 'pp'], expert: ['ul', 'fb2', 'pp'] },
-  3: { novice: ['fb3', 'ppl', 'fbul'], expert: ['ppl', 'fb3', 'fbul'] },
+  3: { novice: ['fb3', 'ppl', 'fbul'], expert: ['fb3', 'fbul', 'ppl'] },   // coach audit C.4 #14: 3 days → whole body or full-body + upper/lower, not PPL once a week per muscle
   4: { novice: ['ul2', 'pp2'], expert: ['ul2', 'pp2'] },
-  5: { novice: ['ulppl', 'ulull', 'bro'], expert: ['ulppl', 'bro', 'ulull'] },
+  5: { novice: ['ulppl', 'ulull', 'bro'], expert: ['ulppl', 'ulull', 'bro'] },
   6: { novice: ['ppl2', 'arnold2'], expert: ['ppl2', 'arnold2'] },
 };
 // → { rec: split, alt: [split, ...] (up to 2), rest: [split, ...] (all remaining) }

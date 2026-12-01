@@ -1095,4 +1095,12 @@ export const EXERCISES = [
     video: null,
     bw: true,
   },
+  {
+    id: 'deadlift', name: 'Станова тяга', muscle: 'hamstrings', equip: 'barbell', home: false, level: 2,
+    nameEn: 'Conventional Deadlift', secondary: ['glutes', 'back', 'core'], needs: ['barbell'],
+    loads: ['lower_back', 'knee', 'hip'],
+    cues: ['Гриф над серединою стопи, лопатки над грифом', 'Набери повітря в живіт і «зламай» гриф від підлоги, спина рівна', 'Тисни підлогу ногами, вгорі випрямись без прогину в попереку'],
+    video: null,
+    bw: false,
+  },
 ];

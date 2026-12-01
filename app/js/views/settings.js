@@ -22,13 +22,13 @@ import { gymPicker } from '../ui/gym-picker.js';
 import { gymWarning } from '../domain/gym-audit.js';
 import { splitCard } from './quiz.js';
 import { EQUIP_OPTIONS, EQUIP_DEFAULT, normEquip } from '../domain/loads.js';
-import { bodyWeightField, seedRows } from '../ui/loads-form.js';
+import { bodyWeightField, seedRows, minutesField } from '../ui/loads-form.js';
 
 const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export const SECTION_TITLES = {
-  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', weights: 'Ваги й диски', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', pain: 'Поріг болю', gender: 'Стать',
+  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', weights: 'Ваги й диски', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', minutes: 'Тривалість тренування', pain: 'Поріг болю', gender: 'Стать',
   removed: 'Прибрані вправи', subs: 'Постійні заміни', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
 };
 
@@ -264,16 +264,34 @@ function genderSection(s) {
 
 // ---------- rest ----------
 function restSection(s) {
+  const auto = s.settings.restMode !== 'fixed';
   const cur = s.settings.restSec || 90;
-  const pick = v => { if (v === cur) return; s.settings.restSec = v; save(); changed('restSec', cur, v); refresh(); };
+  const pickAuto = () => { if (auto) return; s.settings.restMode = 'auto'; save(); changed('restMode', 'fixed', 'auto'); refresh(); };
+  const pick = v => { if (!auto && v === cur) return; const was = auto ? 'auto' : cur; s.settings.restMode = 'fixed'; s.settings.restSec = v; save(); changed('restSec', was, v); refresh(); };
   const fmt = v => (v % 60 === 0 ? `${v / 60}:00` : `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`);
   const hint = { 60: 'Ізоляція', 90: 'Більшість вправ', 120: 'Базові вправи', 180: 'Важкі підходи' };
   return screen('rest', [
-    h('div', { class: 'b-bigpick cols2', role: 'radiogroup', 'aria-label': 'Відпочинок' }, REST_OPTIONS.map(v =>
-      h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === cur), class: 'b-bigpick-btn wide' + (v === cur ? ' on' : ''), onclick: () => pick(v) },
-        h('span', { class: 'b-bigpick-n num' }, fmt(v)), h('span', { class: 'b-bigpick-l' }, hint[v])))),
-    h('p', { class: 'b-help pad' }, 'Таймер стартує, щойно ти позначаєш підхід. Його можна подовжити на 15 секунд або пропустити.'),
+    h('div', { class: 'b-bigpick cols2', role: 'radiogroup', 'aria-label': 'Відпочинок' },
+      h('button', { type: 'button', role: 'radio', 'aria-checked': String(auto), class: 'b-bigpick-btn wide full' + (auto ? ' on' : ''), onclick: pickAuto },
+        h('span', { class: 'b-bigpick-n' }, 'Авто'), h('span', { class: 'b-bigpick-l' }, 'Базові вправи довше, ізольовані коротше')),
+      REST_OPTIONS.map(v =>
+        h('button', { type: 'button', role: 'radio', 'aria-checked': String(!auto && v === cur), class: 'b-bigpick-btn wide' + (!auto && v === cur ? ' on' : ''), onclick: () => pick(v) },
+          h('span', { class: 'b-bigpick-n num' }, fmt(v)), h('span', { class: 'b-bigpick-l' }, hint[v])))),
+    h('p', { class: 'b-help pad' }, auto ? 'Авто: від 1 до 4 хвилин залежно від вправи, а важкі підходи на 3–5 повторів відпочивають найдовше. Таймер стартує, щойно ти позначаєш підхід; його можна подовжити на 15 секунд або пропустити. Це мінімум: можна почати пізніше, якщо ще важко дихати.' : 'Одна пауза для всіх підходів. Таймер стартує, щойно ти позначаєш підхід. Його можна подовжити на 15 секунд або пропустити.'),
   ], { sub: 'Таймер після кожного підходу' });
+}
+
+// ---------- session length (free minutes, 20–150) ----------
+function minutesSection(s) {
+  const cur = s.settings.minutes;
+  const note = h('p', { class: 'b-help pad' }, cur ? `План підлаштовуємо під ${cur} хв: спершу прибираємо найменш важливі вправи й підходи, головну вправу дня лишаємо завжди. Орієнтовний час показано на картці дня.` : 'Не вказано: у плані по 5 вправ. Вкажи час, і план підлаштується.');
+  return screen('minutes', [
+    h('div', { class: 'b-card b-pad wt-card' }, minutesField({ value: cur ?? '', label: 'Хвилин на тренування', onChange: v => {
+      if (v == null || v === s.settings.minutes) return;
+      const from = s.settings.minutes; s.settings.minutes = v; save(); changed('minutes', from, v);
+    } })),
+    note,
+  ], { sub: 'Від 20 до 150 хвилин' });
 }
 
 // ---------- pain threshold ----------
@@ -441,7 +459,7 @@ function dataSection(s) {
   ]);
 }
 
-const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, weights: weightsSection, gym: gymSection, location: locationSection, rest: restSection, pain: painSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
+const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, weights: weightsSection, gym: gymSection, location: locationSection, rest: restSection, minutes: minutesSection, pain: painSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
 
 export function settingsView(section) {
   const s = load();

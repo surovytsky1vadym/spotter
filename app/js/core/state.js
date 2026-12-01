@@ -5,6 +5,7 @@ import { clampCap, newEntry, CAP_DEFAULT } from '../domain/pain.js';
 import { MACHINE_IDS } from '../data/machines.js';
 import { LOAD_REF } from '../data/exload.js';
 import { normEquip } from '../domain/loads.js';
+import { clampMinutes } from '../domain/prescribe.js';
 
 const KEY = 'spotter.v1';
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -15,14 +16,14 @@ export function randomCode(n) {
 }
 
 export const fresh = () => ({
-  v: 6,
+  v: 7,
   uid: 'SP-' + randomCode(4),
   secret: randomCode(8),
   createdAt: new Date().toISOString(),
   nick: '',
   ref: null,
   profile: null,        // quiz answers: { goal, level, location, days, injuries, equipment, gender }
-  settings: { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00', painCap: CAP_DEFAULT }, // painCap: pain level (1–5) up to which a flagged region stays «обережно»; weekdays: ISO 1–7 (Mon=1) or null = not chosen; reminderTime: «HH:MM» for the .ics
+  settings: { days: null, split: null, restSec: 90, restMode: 'auto', minutes: null, location: null, weekdays: null, reminderTime: '18:00', painCap: CAP_DEFAULT }, // minutes: session length 20–150 (null = not set); restMode: 'auto' = rest by exercise class, 'fixed' = restSec for every set; painCap: pain level (1–5) up to which a flagged region stays «обережно»; weekdays: ISO 1–7 (Mon=1) or null = not chosen; reminderTime: «HH:MM» for the .ics
   rotation: 0,          // index into the split's day list
   painful: {},          // exId -> ISO date it was tagged painful (skipped in future plans)
   disliked: {},         // exId -> ISO date the user removed it ("don't want")
@@ -51,10 +52,13 @@ const posInt = n => (Number.isInteger(n) && n > 0 && n < 100 ? n : null);
 // v3 → v4: settings.weekdays (ISO 1–7 or null), planEdits (per day-type manual edits), gym (null or id list).
 // v4 → v5: model.pain (one entry per flagged region, starts at «caution»), model.returns, settings.painCap (default 3). Old data is untouched.
 // v5 → v6: model.equip (equipment config + optional body weight) and model.seed (remembered working weights from the quiz). e1RM is derived from history, never stored.
+// v6 → v7: settings.minutes (free session length, 20–150, null = not set) and settings.restMode ('auto' = rest by exercise class; an old restSec other than 90 was a choice, so it stays 'fixed'). profile.goal may now be 'strength'.
 // Also (still v4, fields only added with defaults): settings.reminderTime «HH:MM» (default 18:00), dismissed.gymCard. Idempotent.
 export function migrate(st) {
-  st.v = 6;
+  const fromV = Number.isInteger(st.v) ? st.v : 0;
+  st.v = 7;
   st.settings = { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00', ...obj(st.settings) };
+  st.settings.minutes = clampMinutes(st.settings.minutes);
   if (typeof st.settings.reminderTime !== 'string' || !TIME_RE.test(st.settings.reminderTime)) st.settings.reminderTime = '18:00';
   st.dismissed = Object.fromEntries(Object.entries(obj(st.dismissed)).filter(([k, v]) => k === 'gymCard' && v === true));
   const wd = st.settings.weekdays;
@@ -69,6 +73,7 @@ export function migrate(st) {
   st.gym = Array.isArray(st.gym) ? strs(st.gym).filter(id => MACHINE_IDS.includes(id)) : null;
   if (st.gym && !st.gym.length) st.gym = null; // empty = never set; an all-ticked array is a real choice and is kept
   if (!REST_OPTIONS.includes(st.settings.restSec)) st.settings.restSec = 90;
+  if (st.settings.restMode !== 'auto' && st.settings.restMode !== 'fixed') st.settings.restMode = fromV < 7 && st.settings.restSec !== 90 ? 'fixed' : 'auto';
   st.settings.painCap = clampCap(st.settings.painCap);
   st.painful = obj(st.painful); st.disliked = obj(st.disliked); st.prefs = obj(st.prefs);
   st.subs = obj(st.subs); st.swapCounts = obj(st.swapCounts);

@@ -39,7 +39,7 @@ export function platesPerSide(total, { bar = BAR_KG, plates = PLATES } = {}) {
 
 // ---------- warm-up ramp ----------
 // Barbell compounds that earn a ramp; isolation lifts (curls, skull crushers) get one light set.
-export const WARMUP_LIFTS = new Set(['squat', 'bench_press', 'overhead_press', 'barbell_row', 'romanian_deadlift', 'hip_thrust']);
+export const WARMUP_LIFTS = new Set(['squat', 'deadlift', 'bench_press', 'overhead_press', 'barbell_row', 'romanian_deadlift', 'hip_thrust']);
 
 // Lightest loadable weight per implement kind: the empty bar, the smallest dumbbell, the first stack pin.
 export const MIN_LOAD = { bar: BAR_KG, db: 2.5, stack: 5 };
@@ -83,14 +83,57 @@ export function warmup(kind, W, { compound = true, eq = null, bar = null } = {})
   return keep.slice(0, 4);
 }
 
+// ---------- heavy-set ramp (coach audit C.3) ----------
+// A ramp keyed to the intensity of the first working set: bar × 10, then 40–90% of the work load in steps whose reps fall as the weight rises
+// (5, 3, 2, 1), so nothing is spent before the heavy set. Heavy singles and triples reach 85–90%. Strictly increasing, every weight loadable
+// (bar + k × step), >= the bar, at least one step under the work load, at most 6 sets. opts: { bar, inc, reps, rir }.
+const RAMP_REPS = { 0.4: 5, 0.45: 5, 0.55: 3, 0.6: 3, 0.65: 3, 0.7: 2, 0.78: 2, 0.8: 1, 0.85: 1, 0.9: 1 };
+export const RAMP_MAX = 6;
+export function heavyRamp(W, { bar = BAR_KG, inc = STEP.bar, reps = 8, rir = 2 } = {}) {
+  const w = Number(W);
+  if (!Number.isFinite(w) || !(w > bar + 10)) return null;           // too light for a ramp of its own: the caller uses the light rule
+  const intensity = 1 / (1 + (Math.max(1, reps) + Math.max(0, rir)) / 30);
+  const pcts = intensity < 0.75 ? [0.45, 0.65] : intensity < 0.83 ? [0.4, 0.6, 0.78] : intensity < 0.9 ? [0.4, 0.55, 0.7, 0.85] : [0.4, 0.55, 0.7, 0.8, 0.9];
+  const snapW = x => bar + Math.round((x - bar) / inc) * inc;
+  const steps = [{ w: bar, r: w >= 60 ? 10 : 5 }, ...pcts.map(p => ({ w: snapW(p * w), r: RAMP_REPS[p] }))];
+  const out = [];
+  for (const st of steps) {
+    if (st.w < bar - 1e-9 || st.w > w - inc + 1e-9) continue;        // under the bar, or within one step of the work load
+    if (out.length && st.w - out[out.length - 1].w < inc - 1e-9) continue;   // strictly increasing, one step apart at least
+    out.push({ w: Math.round(st.w * 100) / 100, r: st.r });
+  }
+  return out.slice(-RAMP_MAX);
+}
+// Two steps for a machine or a dumbbell lift that is heavy enough to deserve more than one feeler set.
+export function stackRamp(W, { min = 5, inc = 5 } = {}) {
+  const w = Number(W);
+  if (!(w >= 40)) return null;
+  const snapW = x => Math.max(min, Math.round(x / inc) * inc);
+  const out = [];
+  for (const [p, r] of [[0.45, 5], [0.65, 3]]) { const x = snapW(p * w); if (x <= w - inc + 1e-9 && (!out.length || x - out[out.length - 1].w >= inc - 1e-9)) out.push({ w: x, r }); }
+  return out.length ? out : null;
+}
+
 // Thin wrappers kept for the old call sites and tests.
 export const warmupRamp = kg => warmup('bar', kg);
 export const firstCompoundIndex = exercises => exercises.findIndex(x => !x.skipped && WARMUP_LIFTS.has(x.id));
 
 // Light single-set warm-up (opener of a non-compound muscle group). `min` >= the bar means a barbell.
 export const lightWarmup = (kg, min = 2.5) => warmup(min >= BAR_KG ? 'bar' : 'db', kg, { compound: false });
-export const warmupFor = (id, kg, equip, eq = null) => {
+export const warmupFor = (id, kg, equip, eq = null, rx = null) => {
   const ex = EXBY.get(id), impl = ex ? implOf(ex) : null;
+  // Prescribed lifts (not the frozen A4 plan) get the intensity-keyed ramp: main barbell lifts reach 85–90% for heavy sets, heavy machine / dumbbell lifts get two steps.
+  if (rx && !rx.legacy && ex && (rx.row === 'main' || rx.role === 'main' || rx.row === 'compound')) {
+    const e = eq ? normEquip(eq) : normEquip(null);
+    if (impl && isBarImpl(impl) && implKind(equip) === 'bar' && (rx.row === 'main' || (rx.role === 'main' && rx.scheme))) {
+      const bar = barOf(impl, e), inc = Math.max(2.5, 2 * e.plate);
+      const r = heavyRamp(kg, { bar, inc, reps: rx.reps, rir: rx.rir?.[0] ?? 2 });
+      if (r) return r;
+    } else if (impl === 'stack' || impl === 'db') {
+      const r = stackRamp(kg, impl === 'db' ? { min: e.dbStep, inc: e.dbStep } : { min: e.stackStep, inc: e.stackStep });
+      if (r && rx.row !== 'iso') return r;
+    }
+  }
   return warmup(implKind(equip) || 'db', kg, { compound: WARMUP_LIFTS.has(id), eq, bar: eq && impl && isBarImpl(impl) ? barOf(impl, normEquip(eq)) : null });
 };   // unknown / bodyweight (weighted): the light dumbbell rule
 
@@ -114,7 +157,7 @@ export function syncWarmups(exercises, fallback = () => null, eq = null) {
   exercises.forEach((x, i) => {
     if (!idx.has(i) || x.skipped) { if (x.warm && !x.warm.some(r => r.done)) delete x.warm; return; }
     const ref = num(x.log[0]?.w) ?? num(x.prefill) ?? fallback(x);
-    const ramp = warmupFor(x.id, ref, EQUIP.get(x.id), eq);
+    const ramp = warmupFor(x.id, ref, EQUIP.get(x.id), eq, x.rx || null);
     if (!x.warm) x.warm = ramp.map(r => ({ w: String(r.w), r: String(r.r), done: false, auto: true }));
     else {
       ramp.forEach((r, m) => { const row = x.warm[m]; if (row && row.auto && !row.done) row.w = String(r.w); });

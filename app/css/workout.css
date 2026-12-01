@@ -362,3 +362,7 @@
 .fin-actions > .btn-secondary { flex: 1 1 0; }
 .fin-actions > .btn-primary { flex: 1.25 1 0; }
 .sug-chip { height: auto; min-height: 32px; padding: 6px 12px; text-align: left; line-height: 1.25; border-radius: 18px; max-width: calc(100% - 52px); }
+
+/* Batch A: prescription line and rest hint under the sets title */
+.sets-title.rx { white-space: normal; min-width: 0; }
+.sets-rx { margin: 2px 4px var(--s2); font-size: var(--fs-13, 13px); line-height: 1.4; color: var(--text-2); }

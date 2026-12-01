@@ -127,6 +127,7 @@ const ROWS = {
   landmine_press: ['vpush', 'sh_overhead:1 sh_hpress:1', 'shoulder elbow'],
   ez_bar_curl: ['iso_arm', '', 'elbow wrist'],
   trap_bar_deadlift: ['hinge', 'lb_hinge:3', 'lower_back knee hip'],
+  deadlift: ['hinge', 'lb_hinge:3 lb_axial:2', 'lower_back knee hip'],
   kettlebell_swing: ['hinge', 'lb_hinge:3', 'lower_back hip'],
   cable_pull_through: ['hinge', 'lb_hinge:2 hp_endrange:1', 'lower_back hip'],
   cable_upright_row: ['iso_delt', 'sh_abduction:3 wr_ext:1', 'shoulder wrist'],
@@ -148,7 +149,7 @@ export const CHAINS = {
   vpull: W('pull_up chin_up lat_pulldown close_grip_pulldown single_arm_pulldown assisted_pull_up straight_arm_pulldown machine_pullover db_pullover db_lat_row'),
   squat: W('squat front_squat smith_squat hack_squat leg_press one_leg_press belt_squat goblet_squat bodyweight_squat'),
   lunge: W('bulgarian_split_squat db_step_up lunges_db reverse_lunge'),
-  hinge: W('romanian_deadlift trap_bar_deadlift hip_thrust machine_hip_thrust cable_pull_through kettlebell_swing db_rdl single_leg_rdl glute_bridge single_leg_glute_bridge'),
+  hinge: W('deadlift romanian_deadlift trap_bar_deadlift hip_thrust machine_hip_thrust cable_pull_through kettlebell_swing db_rdl single_leg_rdl glute_bridge single_leg_glute_bridge'),
 };
 const CHAIN_OF = {};
 for (const [name, ids] of Object.entries(CHAINS)) ids.forEach(id => { CHAIN_OF[id] = name; });

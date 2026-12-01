@@ -90,13 +90,14 @@ test('warm-up sets stay out of volume, PRs and suggestions', () => {
   const x = w.exercises[i];
   x.log.forEach(l => { l.w = '80'; l.r = '10'; l.done = true; });
   syncWarmups(w.exercises);
-  assert.equal(x.warm.length, 2);
+  // Batch A: a prescribed main lift gets the intensity-keyed ramp (bar x 10, then 45 / 65 %); the frozen A4 plan keeps the old two-step ramp
+  assert.equal(x.warm.length, 3);
   x.warm.forEach(l => { l.done = true; });
   const rec = session.commitWorkout();
   const re = rec.exercises[i];
-  assert.equal(re.sets.length, 4, 'only working sets recorded as sets');
+  assert.equal(re.sets.length, x.sets, 'only working sets recorded as sets');
   assert.ok(re.sets.every(s => s.w === 80));
-  assert.deepEqual(re.warmups, [{ w: 40, r: 8 }, { w: 55, r: 5 }]);
+  assert.deepEqual(re.warmups, [{ w: 20, r: 10 }, { w: 35, r: 5 }, { w: 52.5, r: 3 }]);
   const own = re.sets.reduce((a, s) => a + s.w * s.r, 0);
   const others = rec.exercises.filter((_, k) => k !== i).reduce((a, y) => a + y.sets.reduce((b, s) => b + s.w * s.r, 0), 0);
   assert.equal(volume(rec), own + others, 'volume ignores warm-ups');

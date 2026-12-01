@@ -279,3 +279,13 @@
 .wt-seed-in { width: 84px; height: 48px; padding: 0 var(--s3); text-align: center; }
 .wt-x { color: var(--text-3); font-size: var(--fs-15); }
 .q-body .wt-seeds { gap: var(--s3); }
+
+/* Batch A: session length field (quiz step 5, Settings → Тривалість) */
+.min-field { gap: var(--s2); }
+.min-row { display: flex; align-items: center; gap: var(--s3); }
+.min-box { position: relative; flex: 1 1 auto; min-width: 0; }
+.min-in { text-align: center; padding: 0 44px 0 var(--s4); font-weight: 750; font-size: 22px; }
+.min-unit { position: absolute; right: var(--s4); top: 50%; transform: translateY(-50%); color: var(--text-3); font-size: var(--fs-15); font-weight: 600; pointer-events: none; }
+.min-step { flex: none; width: 56px; height: 56px; border-radius: var(--r-row); background: var(--surface-2); color: var(--text); font-size: 26px; font-weight: 600; display: grid; place-items: center; }
+.min-step:active { transform: scale(.94); }
+.q-body .min-field { margin-top: var(--s5); }

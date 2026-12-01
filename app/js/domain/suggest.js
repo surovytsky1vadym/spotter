@@ -36,12 +36,14 @@ export function lastSession(history, exId) {
 }
 
 // `eq` (a normalised equipment config, see loads.js) switches the steps to the implement: barbell 2,5, dumbbell = the rack step, stack = the pin step.
-export function suggestWeight({ ex, last, plannedReps, energy, eq = null }) {
+export function suggestWeight({ ex, last, plannedReps, energy, eq = null }) {   // eslint-disable-line prefer-const
   if (!ex || ex.bw || !last || !last.sets?.length || !(last.w > 0)) return null;
   const goal = targetReps(plannedReps);
   const hit = last.sets.every(s => Number(s.r) >= goal);
-  const impl = eq ? implOf(ex) : null;
+  // Every suggestion is a weight that exists on the implement (coach audit C.4 #4): without a saved equipment config the defaults apply (20 kg bar, 2,5 kg dumbbell steps, 5 kg pin).
+  const impl = implOf(ex);
   if (impl) {
+    eq = eq || normEquip(null);
     if (energy != null && energy <= 2) return { kg: Math.max(minLoad(impl, eq), snap(last.w * 0.9, impl, eq)), kind: 'down', from: last.w };
     if (hit) {
       let kg = snap(last.w + incFor(impl, eq), impl, eq);

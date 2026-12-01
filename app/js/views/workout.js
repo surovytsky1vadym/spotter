@@ -16,7 +16,8 @@ import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
 import { adviseFor, targetReps, stepFor } from '../domain/suggest.js';
 import { calibrate, implOf, normEquip, whyText, incFor } from '../domain/loads.js';
 import { usesPlates, platesPerSide, syncWarmups, PLATES } from '../domain/barbell.js';
-import { ctxFor, quickSwap, pickExercise, easierFor, recordPain, regionsFor, painCap, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
+import { restFor, prescriptionLine, restLabel, restWhy } from '../domain/prescribe.js';
+import { ctxFor, backoffKg, quickSwap, pickExercise, easierFor, recordPain, regionsFor, painCap, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
 
 const lib = await import('./library.js').catch(() => null);
 
@@ -77,6 +78,13 @@ export async function cancelFlow() {
   stopRest();
   cancelWorkout();
   go('#/home', { dir: 'down', replace: true });
+}
+
+// «3 × 8–10 · запас 2» (a top-set scheme says so: one heavy set, then lighter ones).
+function setsTitle(x, timed) {
+  const rx = x.rx, unit = timed ? ' с' : '';
+  if (rx.scheme === 'top' && x.sets >= 2) return `1 головний + ${x.sets - 1} ${plural(x.sets - 1, ['легший', 'легші', 'легших'])} по ${rx.range[0]} · запас ${rx.rir[0] === rx.rir[1] ? rx.rir[0] : rx.rir.join('–')}`;
+  return prescriptionLine({ ...x, rx }) + unit;
 }
 
 // ---------- rest timer (floating pill, survives page changes) ----------
@@ -241,7 +249,8 @@ export function exerciseView(i) {
   const setW = (j, val) => {
     const l = x.log[j], prev = l.w; l.w = val; inputs[j] && (inputs[j].value = val); errFns[j]?.(false);
     // Carry the new weight to later sets that still hold the old value.
-    x.log.forEach((k, m) => { if (m > j && !k.done && (k.w === '' || k.w === prev)) { k.w = val; if (inputs[m]) inputs[m].value = val; } });
+    // Top-set scheme: the back-off sets follow the top set at -10 %.
+    x.log.forEach((k, m) => { if (m > j && !k.done && (k.w === '' || k.w === prev || (j === 0 && x.rx?.scheme === 'top' && k.w === backoffKg(prev, x.rx, e, s.model?.equip)))) { k.w = j === 0 && m > 0 ? backoffKg(val, x.rx, e, s.model?.equip) : val; if (inputs[m]) inputs[m].value = k.w; } });
     if (j === 0) paintWarm();
     save();
   };
@@ -290,7 +299,8 @@ export function exerciseView(i) {
           // An empty field takes the previous set, else today's suggestion; the error is only for typed junk.
           if (String(l.w).trim() === '') {
             const prevW = j > 0 ? String(x.log[j - 1].w).trim() : '';
-            const fill = prevW !== '' && !Number.isNaN(parseWeight(prevW)) ? prevW : sug ? String(sug.kg).replace('.', ',') : '';
+            const base = prevW !== '' && !Number.isNaN(parseWeight(prevW)) ? prevW : sug ? String(sug.kg).replace('.', ',') : '';
+            const fill = j === 1 && x.rx?.scheme === 'top' && base ? backoffKg(base, x.rx, e, s.model?.equip) : base;
             if (fill !== '') { setW(j, fill); chipSlot?.remove(); }
           }
           if (Number.isNaN(parseWeight(l.w))) { setErr(true); wIn.focus(); track('validation_error', { field: 'weight' }); haptic([20, 40, 20]); return; }
@@ -304,7 +314,7 @@ export function exerciseView(i) {
           haptic(14);
           if (!reduced()) animate(check, [{ transform: 'scale(.7)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 420, easing: EASE.out, fill: 'none' });
           const wholeDone = totals(w).done === totals(w).total;
-          if (!wholeDone) startRest(s.settings.restSec || 90);
+          if (!wholeDone) startRest(restFor(x.rx, { reps: parseInt(l.r, 10), index: j }, s.settings));
           if (doneSets(x) === x.sets) toast(last ? 'Остання вправа готова' : `${exName(e)} — готово`, { tone: 'ok', ms: 1600 });
         }
       } }, icon('check', 22, { stroke: 2.6 }));
@@ -342,7 +352,7 @@ export function exerciseView(i) {
     x.fb = id;
     const w0 = kgOk(x.log[0].w) > 0 ? kgOk(x.log[0].w) : null, reps0 = parseInt(x.log[0].r, 10);
     const nw = impl && w0 != null ? calibrate({ w: w0, reps: reps0, tap: id, top: targetReps(x.reps) || 10, impl, eq }) : null;
-    if (nw != null) x.log.forEach((l, m) => { if (m > 0 && !l.done) setW(m, String(nw).replace('.', ',')); });
+    if (nw != null) x.log.forEach((l, m) => { if (m > 0 && !l.done) setW(m, x.rx?.scheme === 'top' ? backoffKg(String(nw), x.rx, e, s.model?.equip) : String(nw).replace('.', ',')); });
     save(); paintFb(); haptic(8); track('set_feedback', { ex: x.id, fb: id });
   } }, label)));
   fb.prepend(h('span', { class: 'fb-q' }, 'Як був перший підхід?'));
@@ -444,8 +454,9 @@ export function exerciseView(i) {
         ? h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('skip', 18)), h('p', {}, 'Вправу пропущено. Вона збережеться в історії з позначкою «Пропущено».'))
         : h('section', { class: 'sets-card', 'aria-labelledby': 'sets-title' },
           h('div', { class: 'sets-head' },
-            h('h2', { class: 'sets-title', id: 'sets-title' }, `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
+            h('h2', { class: 'sets-title' + (x.rx && !x.rx.legacy ? ' rx' : ''), id: 'sets-title' }, x.rx && !x.rx.legacy ? setsTitle(x, timed) : `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
             x.prefill != null && !e.bw ? h('span', { class: 'memory-chip' }, icon('rotate', 14), `Минулого разу ${fmtKg(x.prefill)} кг`) : count),
+          x.rx && !x.rx.legacy && h('p', { class: 'sets-rx' }, `Відпочинок ${restLabel(restFor(x.rx, { reps: x.reps, index: 1 }, s.settings))} · ${restWhy(x.rx)}`),
           h('div', { class: 'set-cols' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : term('Повт', 'reps')), h('span', {}, '')),
           h('div', { class: 'sets' }, warmHost, rows),
           painBtn,

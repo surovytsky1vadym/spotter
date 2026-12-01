@@ -204,3 +204,6 @@
 .b-wd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
 .b-wd-btn.on { background: var(--accent); color: var(--accent-ink); box-shadow: none; font-weight: 800; }
 .b-row-value, .b-val { white-space: nowrap; }
+
+/* Batch A: «Авто» rest option spans the row */
+.b-bigpick-btn.full { grid-column: 1 / -1; min-height: 96px; }
