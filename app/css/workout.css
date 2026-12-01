@@ -52,7 +52,7 @@
 .pain-list { display: flex; flex-direction: column; gap: 2px; margin: 0 calc(-1 * var(--s3)); }
 .pain-item { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: 6px var(--s3); border-radius: var(--r-row); text-align: left; transition: background-color .2s; }
 .pain-thumb { width: 40px; height: 40px; border-radius: 10px; }
-.pain-name { font-size: var(--fs-15); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pain-name { font-size: var(--fs-15); font-weight: 600; line-height: 1.25; }
 .pain-tag { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border-radius: var(--r-pill); font-size: var(--fs-13); font-weight: 700; color: var(--text-3); box-shadow: inset 0 0 0 1px var(--line-2); flex: none; transition: all .2s; }
 .pain-item[aria-checked="true"] { background: rgba(255,69,58,.08); }
 .pain-item[aria-checked="true"] .pain-tag { background: var(--danger); color: #fff; box-shadow: none; }
@@ -342,3 +342,23 @@
 .rt-actions { display: flex; justify-content: flex-end; gap: var(--s2); }
 .pv-page .rt-card { margin-bottom: var(--s5); }
 .fin-page .rt-card { margin: 0; }
+
+/* Batch 9: rest pill docked above the CTA; set rows scroll clear of it (the list gets the pill's height as padding). */
+:root:has(.rest-pill) .view-live .live-page { padding-bottom: calc(var(--s5) + 64px); }
+.rest-skip { font-size: var(--fs-13); font-weight: 600; color: #D4D4D8; background: transparent; padding: 0 12px 0 6px; min-width: 0; }
+:root:not(.is-dark) .rest-skip { color: var(--text-2); background: transparent; }
+.sug-why { margin: 4px 0 0 52px; font-size: var(--fs-13); color: var(--text-2); line-height: 1.35; }
+:root:has(.rest-pill) .view-live .footer-bar { padding-top: calc(var(--s6) + 72px); }
+
+/* Batch 9: finish — label under the number, praise line, share strip in the hero, share + done side by side */
+.fin-hero-label { position: relative; margin-top: -10px; font-size: var(--fs-15); font-weight: 600; color: var(--text-2); }
+.fin-praise { position: relative; font-size: var(--fs-17); font-weight: 700; color: var(--text); max-width: 300px; line-height: 1.3; }
+.share-strip { display: flex; align-items: center; gap: var(--s4); width: 100%; padding: var(--s3); border-radius: var(--r-card); background: var(--surface); box-shadow: inset 0 0 0 .5px var(--line-2); text-align: left; position: relative; }
+.share-strip:active { transform: scale(.98); }
+.share-strip .share-thumb { width: 54px; border-radius: 8px; box-shadow: none; }
+.share-strip-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.share-strip-t { font-size: var(--fs-15); font-weight: 700; }
+.share-strip-s { font-size: var(--fs-13); color: var(--text-3); }
+.fin-actions > .btn-secondary { flex: 1 1 0; }
+.fin-actions > .btn-primary { flex: 1.25 1 0; }
+.sug-chip { height: auto; min-height: 32px; padding: 6px 12px; text-align: left; line-height: 1.25; border-radius: 18px; max-width: calc(100% - 52px); }

@@ -18,8 +18,8 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const T = 6000; // default action timeout, ms
 
 // ---------- reference data (read-only import of the app's library) ----------
-// v2 shows English proper names (nameEn) on screen; look exercises up by the displayed name.
-const shown = e => e.nameEn || e.name;
+// Batch 9: exercise names are shown in Ukrainian (`name`); look exercises up by the displayed name.
+const shown = e => e.name;
 const byName = new Map(EXERCISES.map(e => [shown(e), e]));
 assert.equal(byName.size, EXERCISES.length, 'exercise names must be unique for name-based lookups');
 const byId = new Map(EXERCISES.map(e => [e.id, e]));
@@ -71,18 +71,19 @@ async function quiz(page, { goal = 'Набрати м’язову масу', le
   await page.goto(BASE);
   // Start / consent button on the welcome carousel.
   await page.locator('.onb-start').click();
-  if (/install/.test(await page.evaluate(() => location.hash))) await page.getByRole('button', { name: 'Продовжити в браузері' }).click();
+  if (/install/.test(await page.evaluate(() => location.hash))) await page.getByRole('button', { name: 'Продовжити тут' }).click();
   await hashIs(page, /#\/quiz\/1$/);
   // Single-choice steps: pick, then tap «Продовжити» (goal, level, location, days).
   if (goal) { await page.locator(V).getByRole('radio', { name: new RegExp('^' + goal) }).click(); await footerBtn(page).click(); }
   else return; // caller handles the no-goal path
   await hashIs(page, /quiz\/2$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + level) }).click(); await footerBtn(page).click();
   await hashIs(page, /quiz\/3$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + location) }).click(); await footerBtn(page).click();
-  await hashIs(page, /quiz\/4$/); await footerBtn(page).click(); // equipment: keep the defaults for the location
+  // Batch 9: «У залі» skips the equipment step (all ticked; chip «Обладнання: усе · Змінити»); home/both still see it.
+  if (!/^У залі/.test(location)) { await hashIs(page, /quiz\/4$/); await footerBtn(page).click(); } // equipment: keep the defaults for the location
   await hashIs(page, /quiz\/5$/); await page.locator(V).getByRole('radio', { name: days, exact: true }).click(); await footerBtn(page).click();
   await hashIs(page, /quiz\/6$/); await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
-  await hashIs(page, /quiz\/7$/); await footerBtn(page).click(); // "Пропустити" nickname
-  await hashIs(page, /quiz\/8$/); await page.locator(V + '.split').filter({ has: page.getByText(split, { exact: true }) }).click();
+  // Split step (7): the recommendation is preselected; the two alternatives are visible, the rest sits under «Інші варіанти».
+  await hashIs(page, /quiz\/7$/); await page.locator(V + '.split').filter({ has: page.getByText(split, { exact: true }) }).click();
   await btn(page, 'Створити план').click();
   await hashIs(page, /#\/reveal$/); // after the "building your plan" moment
   await btn(page, 'До першого тренування').click();
@@ -99,7 +100,9 @@ async function previewNames(page) {
 // sleep: 4..10 (4 = "≤4" on the slider), energy: 1..5 or null, pains: [exercise names]
 async function checkin(page, { sleep = null, energy = null, pains = [] } = {}) {
   if (!/#\/checkin$/.test(await page.evaluate(() => location.hash))) {
-    await page.locator(V + '.hero-cta').click(); // hero card "Почати"
+    // Batch 9: after a workout, Home's «Далі» row opens a read-only preview of the next day; «Почати» there starts the check-in.
+    if (await page.locator(V + '.hero-cta').count()) await page.locator(V + '.hero-cta').click(); // hero card "Почати"
+    else { await page.locator(V + '.next-row').click(); await hashIs(page, /#\/next$/); await footerBtn(page).click(); }
     await hashIs(page, /#\/checkin$/);
   }
   if (sleep != null) await page.locator(V + '#sleep').evaluate((el, v) => { el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, sleep);
@@ -237,17 +240,17 @@ const TESTS = [
     assert.ok(eb.y >= choices.y + choices.height - 1, 'error should be shown under the goal options');
     assert.match(await page.evaluate(() => location.hash), /#\/quiz\/1$/, 'should stay on the goal step');
     assert.equal((await readState(page))?.profile ?? null, null, 'no plan/profile should be created');
-    note('App asks for the goal on quiz step 1, so the block happens on "Далі" there; "Створити план" is only on step 8.');
+    note('App asks for the goal on quiz step 1, so the block happens on "Далі" there; "Створити план" is only on step 7.');
     // Second path to "Create plan" without a goal: deep link / stale history straight to the last quiz step.
-    await page.goto(BASE + '#/quiz/8');
+    await page.goto(BASE + '#/quiz/7');
     await page.waitForTimeout(200);
-    if (/quiz\/8$/.test(await page.evaluate(() => location.hash))) {
+    if (/quiz\/7$/.test(await page.evaluate(() => location.hash))) {
       await page.locator(V + '.split').first().click();
       await btn(page, 'Створити план').click();
       await page.waitForTimeout(200);
     }
     let st = await readState(page);
-    assert.ok(!st?.profile, `opening #/quiz/8 with no answers and tapping "Створити план" created a plan with goal=${st?.profile?.goal}`);
+    assert.ok(!st?.profile, `opening #/quiz/7 with no answers and tapping "Створити план" created a plan with goal=${st?.profile?.goal}`);
     await hashIs(page, /#\/quiz\/1$/);
     assert.equal((await page.locator(V + '#quiz-error').innerText()).trim(), MSG.goal, 'goal error after redirect');
     // Reload mid-quiz must neither lose the chosen goal nor create a goal-less plan.
@@ -255,16 +258,13 @@ const TESTS = [
     await page.locator(V).getByRole('radio', { name: /^Набрати/ }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/2$/);
     await page.locator(V).getByRole('radio', { name: /^Тільки починаю/ }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/3$/);
     await page.locator(V).getByRole('radio', { name: /^У залі/ }).click(); await footerBtn(page).click();
-    await hashIs(page, /quiz\/4$/);
+    await hashIs(page, /quiz\/5$/); // gym: equipment step skipped
     await page.reload();
     await page.waitForTimeout(200);
-    if (/quiz\/4$/.test(await page.evaluate(() => location.hash))) {
-      await footerBtn(page).click(); await hashIs(page, /quiz\/5$/); // equipment defaults
+    if (/quiz\/5$/.test(await page.evaluate(() => location.hash))) {
       await page.locator(V).getByRole('radio', { name: '3 дні', exact: true }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/6$/);
       await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
       await hashIs(page, /quiz\/7$/);
-      await footerBtn(page).click();
-      await hashIs(page, /quiz\/8$/);
       await page.locator(V + '.split').filter({ has: page.getByText('Full Body ×3', { exact: true }) }).click();
       await btn(page, 'Створити план').click();
       await page.waitForTimeout(300);

@@ -75,3 +75,13 @@ test('migrate: unknown ids dropped, null stays null, empty becomes null', () => 
   assert.deepEqual(migrate({ ...fresh(), gym: ['leg_press', 'nope', 'leg_press', 'pec_deck'] }).gym, ['leg_press', 'pec_deck']);
   assert.equal(migrate({ ...fresh(), gym: 'x' }).gym, null);
 });
+
+test('B9 #10: hiddenReason names why a matching exercise is missing (equipment off, injury, not in «Мій зал»)', async () => {
+  const { hiddenReason } = await import('../app/js/domain/plan.js');
+  const pec = exById('pec_deck');
+  const noMachines = { ...base, equipment: new Set(['dumbbells', 'barbell', 'bench']), gym: ['pec_deck'] };
+  assert.equal(hiddenReason(pec, noMachines), 'equipment');                          // the machine is picked but «Тренажери» is off
+  assert.equal(hiddenReason(pec, { ...base, gym: ['leg_press'] }), 'gym');           // equipment on, but not in «Мій зал»
+  assert.equal(hiddenReason(exById('overhead_press'), { ...base, injuries: ['shoulder'] }), 'injury');
+  assert.equal(hiddenReason(pec, { ...base, exclude: new Set(['pec_deck']), gym: ['pec_deck'] }), 'removed');
+});

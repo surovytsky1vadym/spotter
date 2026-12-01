@@ -32,7 +32,7 @@ export const TIMED = new Proxy({}, { get: (_, id) => timedSec(exById(id)) ?? und
 
 const BY_ID = new Map(EXERCISES.map(e => [e.id, e]));
 export const exById = id => BY_ID.get(id) || null;
-export const exName = e => (typeof e === 'string' ? exById(e) : e)?.nameEn || (typeof e === 'string' ? exById(e) : e)?.name || '';
+export const exName = e => (typeof e === 'string' ? exById(e) : e)?.name || '';
 
 // Equipment an exercise needs. Library `needs` wins; otherwise derived from v1 `equip`.
 const DERIVED = { barbell: ['barbell'], dumbbell: ['dumbbells'], machine: ['machines'], cable: ['cables'], bodyweight: [] };
@@ -229,3 +229,15 @@ export const dayColor = id => DAY_TYPES[id]?.color || 'full';
 // Rough duration: 4 sets × (40 s work + rest) per exercise + warm-up.
 export const estMinutes = (exercises, restSec = 90) =>
   Math.round((5 + exercises.reduce((a, x) => a + x.sets * (45 + restSec), 0) / 60) / 5) * 5;
+
+// Why a matching exercise is not offered: relax one rule at a time and see which one brings it back.
+// → 'removed' | 'injury' | 'equipment' | 'gym' | 'home' | 'level'
+export function hiddenReason(e, ctx) {
+  const inc = c => candidates(e.muscle, c).some(x => x.id === e.id);
+  if (inc({ ...ctx, exclude: new Set() })) return 'removed';
+  if (inc({ ...ctx, injuries: [] })) return 'injury';
+  if (inc({ ...ctx, equipment: null })) return 'equipment';
+  if (inc({ ...ctx, gym: null })) return 'gym';
+  if (inc({ ...ctx, location: 'gym' })) return 'home';
+  return 'level';
+}

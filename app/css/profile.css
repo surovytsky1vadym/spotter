@@ -199,3 +199,8 @@
 .b-dn-btn:active:not(:disabled) { transform: scale(.92); }
 .b-dn-btn:disabled { opacity: .35; }
 .b-dn-v { flex: none; min-width: 24px; text-align: center; font-size: var(--fs-20, 20px); font-weight: 800; }
+
+/* Batch 9: selected weekday = ember fill + check (same language as the quiz chips) */
+.b-wd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.b-wd-btn.on { background: var(--accent); color: var(--accent-ink); box-shadow: none; font-weight: 800; }
+.b-row-value, .b-val { white-space: nowrap; }

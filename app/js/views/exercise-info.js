@@ -5,7 +5,7 @@ import { load, save } from '../core/state.js';
 import { go, refresh } from '../core/router.js';
 import { track } from '../core/events.js';
 import { fmtKg, fmtDate, plural } from '../core/format.js';
-import { MUSCLE, MUSCLE_FAMILY, FAMILY_COLOR } from '../data/labels.js';
+import { MUSCLE, MUSCLE_ACC, MUSCLE_FAMILY, FAMILY_COLOR } from '../data/labels.js';
 import { exById, timedSec } from '../domain/plan.js';
 import { exerciseSeries, prs } from '../domain/progress.js';
 import { lineChart, fmtNum } from '../ui/charts.js';
@@ -13,21 +13,21 @@ import { bodyMap, heatLegend, viewFor } from '../ui/bodymap.js';
 import { exImages } from '../data/ex-images.js';
 import { openSheet, equipLine, availableSet } from './library.js';
 
-import { toast, sheetHead, segmented, playerPoster } from '../ui/components.js';
+import { term, toast, sheetHead, segmented, playerPoster } from '../ui/components.js';
 import { heroBar, wireHero } from './history.js';
 
 export function videoPlayer(e) {
   track('video_opened', { ex: e.id });
   const frame = h('iframe', {
-    class: 'b-player-frame', title: `Відео: ${e.nameEn || e.name}`,
+    class: 'b-player-frame', title: `Відео: ${e.name}`,
     src: `https://www.youtube-nocookie.com/embed/${e.video}?autoplay=1&playsinline=1&controls=0&rel=0&modestbranding=1&fs=0&iv_load_policy=3`,
     allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin',
   });
   let close;
   const content = h('div', { class: 'b-player' },
-    sheetHead(e.nameEn || e.name, { sub: 'Техніка за 60 секунд', close: () => close() }),
+    sheetHead(e.name, { sub: 'Техніка за 60 секунд', close: () => close() }),
     h('div', { class: 'b-player-box' }, frame, playerPoster(frame)));
-  close = openSheet(content, { label: e.nameEn || e.name, tall: true });
+  close = openSheet(content, { label: e.name, tall: true });
 }
 
 function videoHero(e) {
@@ -43,7 +43,7 @@ function videoHero(e) {
       return;
     }
     const heat = { [e.muscle]: 0.8, ...Object.fromEntries((e.secondary || []).filter(m => m !== e.muscle).map(m => [m, 0.35])) };
-    box.replaceChildren(h('button', { type: 'button', class: `b-video-poster c-${MUSCLE_FAMILY[e.muscle] || 'full'}`, 'aria-label': `Дивитися відео: ${e.nameEn || e.name}`, onclick: () => videoPlayer(e) },
+    box.replaceChildren(h('button', { type: 'button', class: `b-video-poster c-${MUSCLE_FAMILY[e.muscle] || 'full'}`, 'aria-label': `Дивитися відео: ${e.name}`, onclick: () => videoPlayer(e) },
       h('span', { class: 'b-video-fig', 'aria-hidden': 'true' }, bodyMap({ heat, view: viewFor(e.muscle), size: 300, label: '' })),
       h('span', { class: 'b-video-scrim', 'aria-hidden': 'true' }),
       h('span', { class: 'b-video-play', 'aria-hidden': 'true' }, icon('play', 26)),
@@ -93,7 +93,7 @@ function historyBlock(s, e) {
     chartBox,
     h('div', { class: 'b-ehist-facts' },
       pr && !bw && h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, 'Рекорд'), h('span', { class: 'b-fact-v num' }, `${fmtKg(pr.weight.w)} кг × ${pr.weight.r}`)),
-      pr?.e1rm && !bw && h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, '1ПМ ≈'), h('span', { class: 'b-fact-v num' }, `${fmtKg(Math.round(pr.e1rm.value))} кг`)),
+      pr?.e1rm && !bw && h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, term('1ПМ', 'e1rm'), ' ≈'), h('span', { class: 'b-fact-v num' }, `${fmtKg(Math.round(pr.e1rm.value))} кг`)),
       h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, 'Тренувань'), h('span', { class: 'b-fact-v num' }, String(series.length)))),
     h('div', { class: 'b-lastsets' },
       h('p', { class: 'b-lastsets-h' }, `Останній раз, ${fmtDate(last.x.toISOString())}`),
@@ -105,7 +105,7 @@ function historyBlock(s, e) {
 function lookCard(e) {
   const src = exImages(e.id);
   if (!src) return null;
-  const name = e.nameEn || e.name;
+  const name = e.name;
   const frame = (u, cap, i) => h('figure', { class: 'b-look-fig' },
     h('img', { src: u, alt: `${name}: ${i ? 'кінцеве' : 'початкове'} положення`, width: 480, height: 320, loading: 'lazy', decoding: 'async', onerror: ev => ev.target.closest('.b-look')?.remove() }),
     h('figcaption', {}, cap));
@@ -147,7 +147,7 @@ export function exerciseInfoView(id) {
     if (preferred) delete s.prefs[e.muscle]; else { s.prefs[e.muscle] = e.id; if (s.disliked) delete s.disliked[e.id]; }
     save();
     track('settings_changed', { field: 'prefs', from, to: preferred ? null : e.id });
-    toast(preferred ? 'Пріоритет знято' : `Головна для ${muscleName}`);
+    toast(preferred ? 'Пріоритет знято' : `Головна вправа на ${MUSCLE_ACC[e.muscle] || muscleName.toLowerCase()}`);
     refresh();
   };
   const setRemoved = () => {
@@ -162,11 +162,11 @@ export function exerciseInfoView(id) {
 
   const timed = timedSec(e);
   const node = h('div', { class: 'b-page b-exinfo' + (e.video ? '' : ' novideo') },   // no video: no empty box, the title block leads (r1 #37)
-    heroBar(e.nameEn || e.name, '#/library'),
+    heroBar(e.name, '#/library'),
     e.video && videoHero(e),
     h('header', { class: 'b-exinfo-head' },
-      h('h1', { class: 'b-exinfo-title' }, e.nameEn || e.name),
-      e.nameEn && h('p', { class: 'b-exinfo-ua', lang: 'uk' }, e.name),
+      h('h1', { class: 'b-exinfo-title' }, e.name),
+      e.nameEn && h('p', { class: 'b-exinfo-en', lang: 'en' }, e.nameEn),
       h('div', { class: 'b-exinfo-chips' },
         h('span', { class: 'b-mchip primary' }, h('i', { class: `b-dot c-${MUSCLE_FAMILY[e.muscle] || 'full'}` }), muscleName),
         (e.secondary || []).map(m => h('span', { class: 'b-mchip' }, MUSCLE[m] || m)),
@@ -182,7 +182,7 @@ export function exerciseInfoView(id) {
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'Твій прогрес'), historyBlock(s, e)),
     h('section', { class: 'b-sec' }, h('h2', { class: 'b-h2' }, 'У плані'),
       h('div', { class: 'b-card b-list' },
-        toggleRow({ ico: 'sparkle', title: `Головна для ${muscleName}`, sub: 'Ставити в план першою', on: preferred, onToggle: setPref }),
+        toggleRow({ ico: 'sparkle', title: `Головна вправа на ${MUSCLE_ACC[e.muscle] || muscleName.toLowerCase()}`, sub: 'Ставити в план першою', on: preferred, onToggle: setPref }),
         toggleRow({ ico: 'thumbDown', title: 'Прибрати з плану', sub: removed ? 'Прибрано. Повернути можна тут або в профілі' : 'Не з’являтиметься в плані', on: removed, onToggle: setRemoved, danger: true }))));
-  return { title: e.nameEn || e.name, node, chrome: 'back', back: '#/library', className: 'b-view b-view-hero', onMount: el => wireHero(el, 300) };
+  return { title: e.name, node, chrome: 'back', back: '#/library', className: 'b-view b-view-hero', onMount: el => wireHero(el, 300) };
 }

@@ -57,3 +57,9 @@ test('floors: never 0 kg for loaded equipment (bar 20, others 2,5)', () => {
   assert.equal(suggestWeight({ ex: machine, last: sess(2.5, [10]), plannedReps: 10, energy: 1 }).kg, 2.5);
   assert.equal(suggestWeight({ ex: bench, last: sess(20, [10]), plannedReps: 10, energy: 1 }).kg, 20);
 });
+
+test('B9 #9: machines and cables get a light starting hint of ~15 kg (2–3 stack plates), kind "hint"', () => {
+  assert.deepEqual(startWeight({ id: 'leg_press', equip: 'machine', secondary: [] }), { kg: 15, kind: 'hint' });
+  assert.deepEqual(startWeight({ id: 'cable_pushdown', equip: 'cable', secondary: [] }), { kg: 15, kind: 'hint' });
+  assert.equal(startWeight(pushup), null);
+});

@@ -4,7 +4,7 @@ import { icon } from '../ui/icons.js';
 import { cover, button, muscleTile, tag } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
-import { fmtKg, plural, pl, clock, rangeLabel } from '../core/format.js';
+import { fmtKg, plural, pl, clock, rangeLabel, ofSets } from '../core/format.js';
 import { stagger } from '../core/motion.js';
 import { MUSCLE, EQUIPMENT } from '../data/labels.js';
 import { splitById, splitLabel } from '../data/splits.js';
@@ -57,12 +57,12 @@ export function previewView() {
     ...swaps.map(x => h('p', { class: 'note-sub adapt-line' }, `${exName(x.swappedFrom)} → ${exName(x.id)}, бо болить`)),
     ...(w.info || []).map(n => h('p', { class: 'note-sub adapt-line' }, n)),
   ];
-  const changes = (w.notes.length || lines.length) && h('div', { class: 'note note-merged' },
+  const changes = (w.notes.length || lines.length) ? h('div', { class: 'note note-merged' },
     h('span', { class: 'note-ic' }, icon(w.notes.length ? (w.checkin.energy <= 2 ? 'bolt' : 'moon') : 'sparkle', 18)),
     h('div', { class: 'min0' },
       h('p', { class: 'note-sub adapt-h' }, 'Що змінено під тебе'),
       w.notes.map(n => h('p', { class: 'note-text' }, n)),
-      lines));
+      lines)) : null;   // never `0 && …`: a bare 0 rendered as a stray digit
 
 
   // Skippable general warm-up before the first exercise: chosen by day type, avoids the injured areas from the body map.
@@ -84,7 +84,7 @@ export function previewView() {
         h('h1', { class: 'display pv-title' }, dayTitle(w.dayType, w.variant)),
         h('div', { class: 'pv-stats' },
           h('span', { class: 'pv-stat' }, h('span', { class: 'pv-stat-v display num' }, String(live.length)), h('span', { class: 'pv-stat-l' }, plural(live.length, ['вправа', 'вправи', 'вправ']))),
-          h('span', { class: 'pv-stat workout-count' }, h('span', { class: 'pv-stat-v display num' }, String(done)), h('span', { class: 'pv-stat-l' }, ` з ${total} підходів`)),
+          h('span', { class: 'pv-stat workout-count' }, h('span', { class: 'pv-stat-v display num' }, String(done)), h('span', { class: 'pv-stat-l' }, ` з ${ofSets(total)}`)),
           h('span', { class: 'pv-stat' }, h('span', { class: 'pv-stat-v display num pv-time' }, elapsed), h('span', { class: 'pv-stat-l' }, began ? 'минуло' : 'хвилин'))))),
     h('div', { class: 'page pv-page' },
       (changes || !hasMemory) ? h('div', { class: 'stack' },

@@ -14,7 +14,7 @@ import { barChart, heatmap, sparkline, countUp, fmtNum } from '../ui/charts.js';
 import { bodyMap, heatLegend } from '../ui/bodymap.js';
 import { segmented } from '../ui/components.js';
 import { activityCard, largeTitle } from './history.js';
-import { button } from '../ui/components.js';
+import { button, term } from '../ui/components.js';
 import { exTile } from './library.js';
 
 const ACCENT = '#FF5A1F';
@@ -52,7 +52,7 @@ function heroStats(s) {
   return h('div', { class: 'b-herostats' },
     h('div', { class: 'b-herostats-top' },
       h('div', {},
-        h('p', { class: 'b-kicker' }, showLast ? 'Обсяг минулого тижня' : 'Обсяг цього тижня'),
+        h('p', { class: 'b-kicker' }, term('Обсяг', 'volume'), showLast ? ' минулого тижня' : ' цього тижня'),
         h('p', { class: 'b-bignum' }, big, h('span', { class: 'b-bignum-u' }, volParts(heroVol)[1])),
         // Honest comparison: same point of last week. A drop mid-week isn't a verdict, so show the reference instead.
         prev > 0 && !showLast && h('div', { class: 'b-delta-wrap' },
@@ -63,7 +63,7 @@ function heroStats(s) {
         icon('flame', 22), h('span', { class: 'b-streak-n num' }, String(st.weeks)), h('span', { class: 'b-streak-l' }, plural(st.weeks, ['тиждень', 'тижні', 'тижнів'])))),
     h('div', { class: 'b-minis' },
       mini('тренування', w.workouts, w.workoutsTarget),
-      mini('підходів', w.sets),
+      mini(plural(w.sets, ['підхід', 'підходи', 'підходів']), w.sets),
       mini('хвилин', w.minutes)));
 }
 
@@ -91,7 +91,7 @@ function prList(s) {
     return h('li', {}, h('a', { class: 'b-row', href: `#/exercise/${p.id}`, onclick: ev => { ev.preventDefault(); go(`#/exercise/${p.id}`); } },
       h('span', { class: 'b-medal' + (i === 0 ? ' gold' : '') }, icon('trophy', 18)),
       h('span', { class: 'b-row-main' },
-        h('span', { class: 'b-row-title' }, e?.nameEn || p.name),
+        h('span', { class: 'b-row-title' }, e?.name || p.name),
         h('span', { class: 'b-row-sub' }, `${fmtDate(p.weight.date)}${p.e1rm ? `, 1ПМ ≈ ${fmtKg(Math.round(p.e1rm.value))} кг` : ''}`)),
       h('span', { class: 'b-row-val' }, h('b', { class: 'num' }, fmtKg(p.weight.w)), h('small', {}, `кг × ${p.weight.r}`))));
   }));
@@ -111,7 +111,7 @@ function exerciseList(s) {
     return h('li', {}, h('a', { class: 'b-row', href: `#/exercise/${x.id}`, onclick: ev => { ev.preventDefault(); go(`#/exercise/${x.id}`); } },
       e ? exTile(e, 48) : null,
       h('span', { class: 'b-row-main' },
-        h('span', { class: 'b-row-title two' }, e?.nameEn || x.name),
+        h('span', { class: 'b-row-title two' }, e?.name || x.name),
         h('span', { class: 'b-row-sub' }, `${x.sessions} ${plural(x.sessions, ['раз', 'рази', 'разів'])}`,
           d !== 0 && h('span', { class: 'b-row-delta' + (d > 0 ? ' up' : ' down') }, `${d > 0 ? '+' : '−'}${fmtKg(Math.abs(d))} кг`))),
       sparkline(x.tops, { color: ACCENT, width: 56, height: 24 }),

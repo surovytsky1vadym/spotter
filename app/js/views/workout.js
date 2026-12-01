@@ -2,7 +2,7 @@
 // rest timer pill, video player sheet, Quick Swap (S4), pick exercise, pain toggle, skip.
 import { h, svg } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { button, chip, sheet, sheetHead, confirmSheet, toast, barbell, ytThumb, fieldError, tag, playerPoster } from '../ui/components.js';
+import { term, button, chip, sheet, sheetHead, confirmSheet, toast, barbell, ytThumb, fieldError, tag, playerPoster } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
 import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
@@ -20,6 +20,9 @@ const lib = await import('./library.js').catch(() => null);
 
 // Cross-screen UI state (invalid weight to highlight after a blocked Save).
 export const ui = { errorAt: null };
+
+// iOS drops a selection made inside the focus event itself: select on the next tick.
+const selectAll = ev => { const t = ev.target; setTimeout(() => { try { t.select(); t.setSelectionRange(0, 99); } catch { /* not selectable */ } }, 0); };
 
 export const doneSets = x => x.log.filter(l => l.done).length;
 export const totals = w => ({
@@ -97,7 +100,7 @@ function mountRest() {
       h('button', { type: 'button', class: 'rest-btn', 'aria-label': 'Додати 15 секунд', onclick: () => {
         rest.endAt += 15000; rest.total += 15; track('rest_timer', { action: 'extend', sec: 15 }); haptic(6);
       } }, '+15'),
-      h('button', { type: 'button', class: 'rest-btn rest-skip', 'aria-label': 'Пропустити відпочинок', onclick: () => { track('rest_timer', { action: 'skip', sec: Math.round((rest.endAt - Date.now()) / 1000) }); stopRest(); } }, icon('skip', 16)));
+      h('button', { type: 'button', class: 'rest-btn rest-skip', 'aria-label': 'Пропустити відпочинок', onclick: () => { track('rest_timer', { action: 'skip', sec: Math.round((rest.endAt - Date.now()) / 1000) }); stopRest(); } }, 'Пропустити'));
     rest.arc = arc; rest.time = time;
     document.getElementById('app').append(rest.el);
     animate(rest.el, [{ opacity: 0, transform: 'translate(-50%,14px) scale(.86)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 520, easing: EASE.spring, fill: 'none' });
@@ -225,16 +228,17 @@ export function exerciseView(i) {
     const r = suggestWeight({ ex: e, last: lastSession(s.history, x.id), plannedReps: x.reps, energy: w.checkin?.energy });
     return r && r.kind !== 'hold' ? r : (r ? null : startWeight(e));
   })();
-  syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null));
+  syncWarmups(w.exercises, y => (y === x && sug && sug.kind !== 'hint' ? sug.kg : null));
   const warmIns = [];
   // The ramp can appear, grow or shrink while set 1 is typed (first run has no prefill): rebuild the rows then.
   const paintWarm = () => {
-    syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null));
+    syncWarmups(w.exercises, y => (y === x && sug && sug.kind !== 'hint' ? sug.kg : null));
     if ((x.warm || []).length !== warmIns.length) return fillWarm();
     (x.warm || []).forEach((l, m) => { const v = String(l.w).replace('.', ','); if (warmIns[m] && warmIns[m].value !== v) warmIns[m].value = v; });
   };
+  const errFns = [];
   const setW = (j, val) => {
-    const l = x.log[j], prev = l.w; l.w = val; inputs[j] && (inputs[j].value = val); inputs[j]?.classList.remove('invalid');
+    const l = x.log[j], prev = l.w; l.w = val; inputs[j] && (inputs[j].value = val); errFns[j]?.(false);
     // Carry the new weight to later sets that still hold the old value.
     x.log.forEach((k, m) => { if (m > j && !k.done && (k.w === '' || k.w === prev)) { k.w = val; if (inputs[m]) inputs[m].value = val; } });
     if (j === 0) paintWarm();
@@ -247,14 +251,14 @@ export function exerciseView(i) {
   // F13: warm-up rows (opener of each muscle group), visibly apart and outside the working-set count.
   const warmRows = () => (x.warm || []).map((l, m) => {
     const wIn = h('input', { class: 'set-input num', name: `warm-w-${m}`, inputmode: 'decimal', autocomplete: 'off', enterkeyhint: 'done', value: String(l.w).replace('.', ','), 'aria-label': `Вага, розминка ${m + 1}, кг`,
-      oninput: ev => { l.w = ev.target.value; l.auto = false; save(); } });
+      onfocus: selectAll, oninput: ev => { l.w = ev.target.value; l.auto = false; save(); } });
     warmIns[m] = wIn;
     const rIn = h('input', { class: 'set-input num', name: `warm-r-${m}`, inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', value: l.r, 'aria-label': `Повторення, розминка ${m + 1}`,
-      oninput: ev => { l.r = ev.target.value; save(); } });
+      onfocus: selectAll, oninput: ev => { l.r = ev.target.value; save(); } });
     const check = h('button', { type: 'button', class: 'warm-check' + (l.done ? ' on' : ''), 'aria-pressed': String(l.done), 'aria-label': `Розминка ${m + 1} виконана`,
       onclick: () => { l.done = !l.done; check.classList.toggle('on', l.done); check.setAttribute('aria-pressed', String(l.done)); row.classList.toggle('done', l.done); save(); haptic(l.done ? 10 : 6); document.activeElement?.blur?.(); } }, icon('check', 22, { stroke: 2.6 }));
     const row = h('div', { class: 'warm-row' + (l.done ? ' done' : '') },
-      h('span', { class: 'set-num warm-num' }, 'Р'),
+      h('span', { class: 'set-num warm-num' }, term('Р', 'warm')),
       h('label', { class: 'set-field' }, wIn, plateBtn(() => kgOk(l.w) ?? 0)),
       h('label', { class: 'set-field' }, rIn),
       check);
@@ -264,28 +268,34 @@ export function exerciseView(i) {
   function fillWarm() {
     warmIns.length = 0;
     const rs = warmRows();
-    warmHost.replaceChildren(...(rs.length ? [h('div', { class: 'warm-block' }, h('p', { class: 'warm-cap' }, h('span', { class: 'tag-warm' }, 'Розминка'), 'не рахується в обсязі'), rs), h('p', { class: 'warm-cap work' }, 'Робочі підходи')] : []));
+    warmHost.replaceChildren(...(rs.length ? [h('div', { class: 'warm-block' }, h('p', { class: 'warm-cap' }, h('span', { class: 'tag-warm' }, 'Розминка'), 'не входить у підсумок'), rs), h('p', { class: 'warm-cap work' }, 'Робочі підходи')] : []));
   }
   fillWarm();
   const rows = x.log.map((l, j) => {
     const invalid = errorAt && errorAt[1] === j;
     const err = h('p', { class: 'field-error set-error', id: `err-${j}`, role: 'alert' }, invalid ? WEIGHT_ERR : '');
     const setErr = on => { wIn?.classList.toggle('invalid', on); wIn?.setAttribute('aria-invalid', String(on)); err.textContent = on ? WEIGHT_ERR : ''; };
+    errFns[j] = setErr;
     const wIn = e.bw ? null : h('input', { class: 'set-input num' + (invalid ? ' invalid' : ''), id: `w-${j}`, name: `weight-${j}`, inputmode: 'decimal', autocomplete: 'off',
       enterkeyhint: 'done', value: l.w, placeholder: j > 0 && x.log[j - 1].w ? x.log[j - 1].w : sug ? String(sug.kg).replace('.', ',') : '—', 'aria-label': `Вага, підхід ${j + 1}, кг`, 'aria-invalid': invalid ? 'true' : null, 'aria-describedby': `err-${j}`,
-      oninput: ev => { setW(j, ev.target.value); setErr(false); } });
+      onfocus: selectAll, oninput: ev => { setW(j, ev.target.value); setErr(false); } });
     inputs[j] = wIn;
     const rIn = h('input', { class: 'set-input num', id: `r-${j}`, name: `reps-${j}`, inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', value: l.r,
-      'aria-label': timed ? `Секунди, підхід ${j + 1}` : `Повторення, підхід ${j + 1}`, oninput: ev => { l.r = ev.target.value; save(); } });
+      'aria-label': timed ? `Секунди, підхід ${j + 1}` : `Повторення, підхід ${j + 1}`, onfocus: selectAll, oninput: ev => { l.r = ev.target.value; save(); } });
     repIns[j] = rIn;
     const check = h('button', { type: 'button', class: 'set-check' + (l.done ? ' on' : ''), 'aria-pressed': String(l.done), 'aria-label': `Підхід ${j + 1} виконано`,
       onclick: () => {
         if (!l.done && !e.bw) {
-          // An empty set repeats the previous one.
-          if (String(l.w).trim() === '' && j > 0 && x.log[j - 1].w !== '') { l.w = x.log[j - 1].w; wIn.value = l.w; }
+          // An empty field takes the previous set, else today's suggestion; the error is only for typed junk.
+          if (String(l.w).trim() === '') {
+            const prevW = j > 0 ? String(x.log[j - 1].w).trim() : '';
+            const fill = prevW !== '' && !Number.isNaN(parseWeight(prevW)) ? prevW : sug ? String(sug.kg).replace('.', ',') : '';
+            if (fill !== '') { setW(j, fill); chipSlot?.remove(); }
+          }
           if (Number.isNaN(parseWeight(l.w))) { setErr(true); wIn.focus(); track('validation_error', { field: 'weight' }); haptic([20, 40, 20]); return; }
         }
         if (e.bw) l.w = '0';
+        setErr(false);
         l.done = !l.done; check.classList.toggle('on', l.done); check.setAttribute('aria-pressed', String(l.done));
         row.classList.toggle('done', l.done); save(); refreshBar(); paintSegs(); paintCount(); paintCurrent();
         if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
@@ -304,15 +314,16 @@ export function exerciseView(i) {
       h('label', { class: 'set-field' }, rIn, h('span', { class: 'set-unit' }, timed ? 'с' : 'повт')),
       check);
     const rdelta = timed ? 5 : 1;
-    const bumpW = d => { const cur = kgOk(l.w) ?? kgOk(x.prefill) ?? 0; const nv = Math.max(0, Math.round((cur + d) * 10) / 10); setW(j, String(nv).replace('.', ',')); };
+    const bumpW = d => { const cur = kgOk(l.w) ?? kgOk(x.prefill) ?? (j > 0 ? kgOk(x.log[j - 1].w) : null) ?? sug?.kg ?? 0; const nv = Math.max(0, Math.round((cur + d) * 10) / 10); setW(j, String(nv).replace('.', ',')); };
     const bumpR = d => { const cur = kgOk(l.r) ?? 0; l.r = String(Math.max(0, cur + d)); rIn.value = l.r; save(); };
     const steps = h('div', { class: 'set-steps' }, h('span', {}),
       e.bw ? h('span', {}) : h('div', { class: 'step-pair' }, stepper('−2,5', 'Мінус 2,5 кг', () => bumpW(-2.5)), stepper('+2,5', 'Плюс 2,5 кг', () => bumpW(2.5))),
       h('div', { class: 'step-pair' }, stepper(`−${rdelta}`, `Мінус ${rdelta}`, () => bumpR(-rdelta)), stepper(`+${rdelta}`, `Плюс ${rdelta}`, () => bumpR(rdelta))), h('span', {}));
     const chipSlot = j === 0 && sug ? h('button', { type: 'button', class: 'sug-chip', onclick: () => {
-      setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
-    } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
-    return h('div', { class: 'set-wrap' }, row, chipSlot, steps, err);
+      setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); hintLine?.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
+    } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), sug.kind === 'hint' ? 'Почни легко: 2–3 плитки стека (~15–20 кг)' : `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
+    const hintLine = j === 0 && sug?.kind === 'hint' ? h('p', { class: 'sug-why' }, 'Перший раз — легко, щоб відчути рух') : null;
+    return h('div', { class: 'set-wrap' }, row, chipSlot, hintLine, steps, err);
   });
   const wraps = rows;
   const paintCurrent = () => {
@@ -365,7 +376,10 @@ export function exerciseView(i) {
   };
 
   const painBtn = h('button', { type: 'button', class: 'toggle', 'aria-pressed': String(x.pain),
-    onclick: () => { x.pain = !x.pain; painBtn.setAttribute('aria-pressed', String(x.pain)); save(); haptic(8); } },
+    onclick: () => {
+      x.pain = !x.pain; painBtn.setAttribute('aria-pressed', String(x.pain)); save(); haptic(8);
+      if (x.pain) toast('Позначили «Біль». Наступного разу замінимо цю вправу.', { ms: 5000, action: { label: 'Скасувати', onClick: () => { x.pain = false; painBtn.setAttribute('aria-pressed', 'false'); save(); haptic(6); } } });
+    } },
   h('span', { class: 'grow toggle-text' }, icon('pain', 18), 'Болить під час вправи'), h('span', { class: 'toggle-track', 'aria-hidden': 'true' }));
 
   const skip = () => {
@@ -406,10 +420,10 @@ export function exerciseView(i) {
           h('div', { class: 'sets-head' },
             h('h2', { class: 'sets-title', id: 'sets-title' }, `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
             x.prefill != null && !e.bw ? h('span', { class: 'memory-chip' }, icon('rotate', 14), `Минулого разу ${fmtKg(x.prefill)} кг`) : count),
-          h('div', { class: 'set-cols', 'aria-hidden': 'true' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : 'Повт'), h('span', {}, '')),
+          h('div', { class: 'set-cols' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : term('Повт', 'reps')), h('span', {}, '')),
           h('div', { class: 'sets' }, warmHost, rows),
-          fb,
-          painBtn),
+          painBtn,
+          fb),
       !x.skipped && noteIn,
       h('div', { class: 'ex-chips' },
         !x.skipped && h('button', { type: 'button', class: 'act-chip', 'aria-label': 'Швидка заміна', onclick: doQuickSwap }, icon('swap', 14), 'Замінити'),

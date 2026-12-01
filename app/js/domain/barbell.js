@@ -1,6 +1,9 @@
 // Barbell helpers (critique F12/F13). Pure: plate maths and warm-up ramp, no DOM, no state access.
 
+import { EXERCISES } from '../data/exercises.js';
+
 export const BAR_KG = 20;
+const EQUIP = new Map(EXERCISES.map(e => [e.id, e.equip]));
 export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 
 // Barbell exercises where the plate calculator makes sense (T-bar row uses a landmine, not a loaded bar).
@@ -52,14 +55,15 @@ export function warmupRamp(kg) {
 export const firstCompoundIndex = exercises => exercises.findIndex(x => !x.skipped && WARMUP_LIFTS.has(x.id));
 
 // Light warm-up for the opener of a muscle group that is not a heavy barbell compound: one set, ~50% x 10 (2,5 kg steps).
-// [] when the work is already light (under 10 kg) or there is no weight (bodyweight).
-export function lightWarmup(kg) {
+// [] when the work is already light (under 10 kg) or there is no weight (bodyweight). `min` is the lightest set that makes
+// sense for the implement: a barbell warm-up is never lighter than the empty bar (20 kg), and no ramp at all when the work is the bar.
+export function lightWarmup(kg, min = 2.5) {
   const w = Number(kg);
   if (!Number.isFinite(w) || w < 10) return [];
-  const v = Math.max(2.5, round25(w * 0.5));
+  const v = Math.max(min, round25(w * 0.5));
   return v < w ? [{ w: v, r: 10 }] : [];
 }
-export const warmupFor = (id, kg) => (WARMUP_LIFTS.has(id) ? warmupRamp(kg) : lightWarmup(kg));
+export const warmupFor = (id, kg, equip) => (WARMUP_LIFTS.has(id) ? warmupRamp(kg) : lightWarmup(kg, equip === 'barbell' ? BAR_KG : 2.5));
 
 // Indexes that carry warm-ups: the first (non-skipped) exercise of every muscle group in the session, plus the
 // first barbell compound (it keeps its ramp even when a lighter exercise opened its muscle).
@@ -81,7 +85,7 @@ export function syncWarmups(exercises, fallback = () => null) {
   exercises.forEach((x, i) => {
     if (!idx.has(i) || x.skipped) { if (x.warm && !x.warm.some(r => r.done)) delete x.warm; return; }
     const ref = num(x.log[0]?.w) ?? num(x.prefill) ?? fallback(x);
-    const ramp = warmupFor(x.id, ref);
+    const ramp = warmupFor(x.id, ref, EQUIP.get(x.id));
     if (!x.warm) x.warm = ramp.map(r => ({ w: String(r.w), r: String(r.r), done: false, auto: true }));
     else {
       ramp.forEach((r, m) => { const row = x.warm[m]; if (row && row.auto && !row.done) row.w = String(r.w); });

@@ -176,3 +176,13 @@ test('syncWarmups trims auto rows when the ramp shrinks, keeps manual and ticked
   syncWarmups(d); d[0].warm[1].done = true; d[0].log[0].w = '8'; syncWarmups(d);
   assert.equal(d[0].warm.length, 1);                                        // ticked row survives
 });
+
+test('B9 #12: a barbell warm-up is never lighter than the empty bar; light dumbbell/machine openers keep the 2,5 kg floor', () => {
+  assert.deepEqual(lightWarmup(30, 20), [{ w: 20, r: 10 }]);   // 50% would be 15 kg: lifted to the bar
+  assert.deepEqual(lightWarmup(20, 20), []);                   // the work is the bar: no ramp
+  assert.deepEqual(lightWarmup(12, 2.5), [{ w: 5, r: 10 }]);
+  const slot = (id, w) => ({ id, muscle: id, skipped: false, log: [{ w, r: '10', done: false }] });
+  const c = [slot('barbell_curl', '30')];
+  syncWarmups(c);
+  assert.ok(c[0].warm.every(r => Number(r.w) >= 20), 'barbell curl warm-up >= 20 kg');
+});

@@ -6,8 +6,8 @@
   --sel-ring: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 70%, transparent);   /* inset: a selected card never grows */
   --warn-text: #FFB020;                               /* amber text; darker in light mode (contrast) */
 }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --warn-text: #B45309; --accent-text: #C2410C; } }
-:root[data-theme="light"] { --warn-text: #B45309; --accent-text: #C2410C; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --warn-text: #9A4507; --accent-text: #B23A0A; } }
+:root[data-theme="light"] { --warn-text: #9A4507; --accent-text: #B23A0A; }
 
 /* ---- disabled / not-yet-valid primary action: flat, readable, never a muddy gradient ---- */
 .btn.is-off, .btn[disabled] { opacity: 1; background: var(--surface-2); color: var(--text-3); box-shadow: none; }
@@ -250,7 +250,8 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 .ex-li:not(:has(.ex-change)) > .ex-row { grid-column: 1 / -1; padding-right: 92px; }
 
 /* toast: always a compact pill (r2 #1) */
-.toast { height: auto; max-height: 64px; width: max-content; max-width: calc(100% - 32px); }
+.toast:not(.has-action) { height: auto; max-height: 64px; }
+.toast { width: max-content; max-width: calc(100% - 32px); }
 /* a horizontal chip scroller clips its children's hit-area extension: give it the room */
 .b-filterrow, .hscroll { padding-block: 6px; margin-block: -6px; }
 .seg-sm .seg-btn::after, .seg-btn.sm::after { inset: -8px 0; }
@@ -382,3 +383,10 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 
 .b-eqmeta { align-self: center; font-size: var(--fs-13); font-weight: 600; color: var(--text-2); }
 .lib-thumb svg { opacity: .8; }
+
+/* Batch 9 (light mode contrast, found by the extended layout lint) */
+.choice-photo .choice-label, .choice-photo[aria-checked="true"] .choice-label { color: #fff; }
+.choice-photo .choice-hint, .choice-photo[aria-checked="true"] .choice-hint { color: rgba(255,255,255,.82); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .b-delta.up, :root:not([data-theme="dark"]) .b-row-delta.up { color: #0B7D5B; } }
+:root[data-theme="light"] .b-delta.up, :root[data-theme="light"] .b-row-delta.up { color: #0B7D5B; }
+.b-wd .b-wd-btn.on { background: var(--accent); color: var(--accent-ink); box-shadow: none; font-weight: 800; }

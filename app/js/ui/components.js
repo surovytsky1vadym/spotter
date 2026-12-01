@@ -3,7 +3,7 @@ import { h, svg } from './dom.js';
 import { icon, brandMark } from './icons.js';
 import { registerSheet } from '../core/router.js';
 import { animate, EASE, reduced, haptic } from '../core/motion.js';
-import { FAMILY_COLOR, MUSCLE_FAMILY, GENDERS } from '../data/labels.js';
+import { FAMILY_COLOR, MUSCLE_FAMILY, GENDERS, TERMS } from '../data/labels.js';
 import { PHOTOS, dayPhoto, focusOf } from '../data/photos.js';
 import { muscleTile as bmTile } from './bodymap.js';
 import { DAY_TYPES } from '../data/splits.js';
@@ -26,16 +26,29 @@ export const tag = (text, cls = '') => h('span', { class: `tag ${cls}`.trim() },
 
 // ---------- toast (Dynamic-Island-like pill at the top) ----------
 let toastTimer;
-export function toast(text, { tone = 'default', ic, ms = 2600 } = {}) {
+export function toast(text, { tone = 'default', ic, ms = 2600, action } = {}) {
   const el = document.getElementById('toast');
   if (!el) return;
-  el.replaceChildren(ic || tone !== 'default' ? icon(ic || (tone === 'error' ? 'info' : 'check'), 18) : '', h('span', {}, text));
+  // action: { label, onClick } adds a text button (undo); the toast then waits a bit longer and takes taps.
+  const act = action && h('button', { type: 'button', class: 'toast-action', onclick: () => { clearTimeout(toastTimer); el.classList.remove('show'); action.onClick(); } }, action.label);
+  el.replaceChildren(ic || tone !== 'default' ? icon(ic || (tone === 'error' ? 'info' : 'check'), 18) : '', h('span', { class: 'toast-text' }, text), act || '');
   el.dataset.tone = tone;
+  el.classList.toggle('has-action', !!act);
   el.classList.remove('show');
   void el.offsetWidth;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  toastTimer = setTimeout(() => el.classList.remove('show'), act ? Math.max(ms, 5000) : ms);
+}
+// Jargon with a dotted underline: a tap opens a one-sentence explanation sheet.
+export function term(label, key, { cls = '' } = {}) {
+  const t = TERMS[key];
+  if (!t) return label;
+  return h('button', { type: 'button', class: `term ${cls}`.trim(), 'aria-label': `Що таке ${t.title}?`, onclick: ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    let close;
+    close = sheet(h('div', { class: 'sheet-body' }, sheetHead(t.title, { sub: t.text, close: () => close() })), { label: t.title });
+  } }, label);
 }
 export const hideToast = () => document.getElementById('toast')?.classList.remove('show');
 

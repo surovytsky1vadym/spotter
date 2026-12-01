@@ -50,6 +50,7 @@ for (let n = 1; n <= 8; n++) addRoute(new RegExp(`^#\\/quiz\\/${n}$`), () => qui
 addRoute(/^#\/building$/, buildingView, { depth: 10, name: 'building' });
 addRoute(/^#\/reveal$/, revealView, { depth: 11, auth: true, name: 'reveal' });
 
+addRoute(/^#\/next$/, () => fromB('./views/home.js', 'nextDayView', [], () => soon('Далі')), { depth: 1, auth: true, name: 'next' });
 addRoute(/^#\/home$/, homeView, { depth: TAB, auth: true, name: 'home' });
 addRoute(/^#\/today$/, () => { go('#/home', { replace: true, dir: 'none' }); return null; }, { depth: TAB });
 addRoute(/^#\/progress$/, () => fromB('./views/progress.js', 'progressView', [{ tab: 'overview' }], () => soon('Прогрес', 'progress')), { depth: TAB, auth: true, name: 'progress' });

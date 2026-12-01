@@ -12,6 +12,8 @@ import { MACHINES, MACHINE_CATS, MACHINE_IDS } from '../data/machines.js';
 import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
+import { effectiveWeekdays } from '../domain/calendar.js';
+import { planPool, enableGymGroups, rebuildActive } from '../core/session.js';
 import { clearSub } from '../domain/swapmemory.js';
 import { weekStrip, genderPick, navHeader, wireHeader, toast, confirmSheet, button, iconButton, sheet, sheetHead } from '../ui/components.js';
 import { exTile } from './library.js';
@@ -58,9 +60,10 @@ function daysSection(s) {
 
 // ---------- weekdays: the one «Дні тренувань» screen (count + specific days) ----------
 function weekdaysSection(s) {
-  const cur = new Set(s.settings.weekdays || []);
+  const explicit = !!s.settings.weekdays?.length;
+  const cur = new Set(explicit ? s.settings.weekdays : effectiveWeekdays(s.settings));   // not chosen yet: the default spread is shown (and used), not an empty row
   const days = s.settings.days;
-  const n = cur.size;
+  const n = explicit ? cur.size : 0;
   const sp = splitById(s.settings.split);
   const toggle = k => {
     const before = [...cur].sort((a, b) => a - b);
@@ -88,9 +91,9 @@ function weekdaysSection(s) {
       h('span', { class: 'b-dn-v num', 'aria-live': 'polite' }, String(days || '—')),
       stepBtn(1, 'plus', 'Більше днів')),
     h('div', { class: 'b-wd', role: 'group', 'aria-label': 'Дні тренувань' }, DAYS_SHORT.map((d, k) =>
-      h('button', { type: 'button', class: 'b-wd-btn' + (cur.has(k + 1) ? ' on' : ''), 'aria-pressed': String(cur.has(k + 1)), onclick: () => toggle(k + 1) }, d))),
+      h('button', { type: 'button', class: 'b-wd-btn' + (cur.has(k + 1) ? ' on' : ''), 'aria-pressed': String(cur.has(k + 1)), onclick: () => toggle(k + 1) }, cur.has(k + 1) ? icon('check', 14, { stroke: 2.8 }) : null, d))),
     h('p', { class: 'b-help' }, !n
-      ? 'Дні тижня не обрано: застосунок працює без прив’язки до днів. Обери дні, щоб бачити розклад і додати нагадування.'
+      ? `Показуємо звичайний розклад: ${[...cur].map(d => DAYS_SHORT[d - 1]).join(', ')}. Торкнись днів, щоб обрати свої й додати нагадування.`
       : `${n} ${plural(n, ['день', 'дні', 'днів'])} на тиждень. Кількість дописується сама з обраних днів.`),
     sp && !splitFits(sp, days) && h('div', { class: 'b-card b-pad' },
       h('p', { class: 'b-row-title' }, splitLabel(sp)),
@@ -214,13 +217,25 @@ function gymSection(s) {
   const commit = () => {
     const next = MACHINE_IDS.filter(id => set.has(id));
     pendingGym = null;
+    let msg = null;   // shown after the route change: the router hides toasts when the next view mounts
     const val = next.length ? next : null;   // empty = unset; all ticked is a real choice, saved as the array
     if (JSON.stringify(val) !== JSON.stringify(s.gym ?? null)) {
-      s.gym = val; save();
+      const before = planPool();
+      s.gym = val;
+      const added = enableGymGroups(val, MACHINES);   // a picked machine switches its equipment group on, or the pick would change nothing
+      save();
+      if (s.active && !s.active.began) rebuildActive();
       track('settings_changed', { field: 'gym', from: cur.length ? cur.length : null, to: next.length || null });
-      toast(val ? 'Мій зал збережено' : 'Вибір залу скинуто: стандартні вправи', { tone: 'success' });
+      if (added.length) track('settings_changed', { field: 'equipment', from: null, to: added.join(',') });
+      const after = planPool();
+      const n = [...after].filter(id => !before.has(id)).length;
+      msg = (!val ? 'Вибір залу скинуто: стандартні вправи'
+        : n > 0 ? `План оновлено: +${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} із твого залу`
+          : 'План не змінився: у твоєму залі немає нових вправ для цього спліту');
     }
-    go('#/profile', { dir: 'pop' });
+    // back to where the user came from (Home card, Profile, or the exercise search)
+    if ((history.state?.i || 0) > 0) history.back(); else go('#/profile', { dir: 'pop' });
+    if (msg) setTimeout(() => toast(msg, { tone: 'success', ms: 3400 }), 450);
   };
   saveBtn = button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' });
   const body = h('div', { class: 'gym-wrap' },
@@ -294,9 +309,9 @@ function removedSection(s) {
     ? [h('ul', { class: 'b-card b-list' }, items.map(x => {
       const e = exById(x.id);
       return h('li', { class: 'b-row' }, exTile(e, 48),
-        h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.nameEn || e.name),
+        h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.name),
           h('span', { class: 'b-row-sub' }, h('span', { class: 'b-tag ' + (x.key === 'painful' ? 'b-tag-pain' : 'b-tag-skip') }, x.key === 'painful' ? 'Біль' : 'Не хочу'), ` ${MUSCLE[e.muscle]}`)),
-        iconButton('rotate', `Повернути: ${e.nameEn || e.name}`, () => restore(x), { variant: 'soft', size: 18, cls: 'b-restore' }));   // 36px icon button: the 112px text button truncated the name (r1 #50)
+        iconButton('rotate', `Повернути: ${e.name}`, () => restore(x), { variant: 'soft', size: 18, cls: 'b-restore' }));   // 36px icon button: the 112px text button truncated the name (r1 #50)
     })), h('p', { class: 'b-help pad' }, 'Ці вправи не з’являються в плані. Поверни, коли захочеш.')]
     : h('div', { class: 'b-empty' }, icon('check', 28), h('p', { class: 'b-empty-title' }, 'Нічого не прибрано'),
       h('p', { class: 'b-empty-text' }, 'Вправи з позначкою «Біль» або прибрані вручну з’являться тут. Повернути можна будь-коли.')));
@@ -310,8 +325,8 @@ function subsSection(s) {
     ? [h('ul', { class: 'b-card b-list' }, items.map(([a, b]) => {
       const e = exById(b);
       return h('li', { class: 'b-row' }, exTile(e, 48),
-        h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.nameEn || e.name),
-          h('span', { class: 'b-row-sub' }, `Замість ${exById(a).nameEn || exById(a).name}`)),
+        h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, e.name),
+          h('span', { class: 'b-row-sub' }, `Замість ${exById(a).name}`)),
         button('Скасувати', { variant: 'secondary', size: 'sm', onClick: () => clear(a, b) }));
     })), h('p', { class: 'b-help pad' }, 'У плані ці вправи стоять замість початкових, коли доступні.')]
     : h('div', { class: 'b-empty' }, icon('swap', 28), h('p', { class: 'b-empty-title' }, 'Постійних замін немає'),
