@@ -76,3 +76,40 @@ Live: https://surovytsky1vadym.github.io/spotter/ · Repo: https://github.com/su
 Everything since PR #20 lives only on the LOCAL branch `night-integration` (worktree ~/spotter-preview/night), nothing pushed. Served on http://127.0.0.1:8780/. Order: engine phase 2 + review, Batch A + review, phase 3, missed sessions, review of both, night polish, final home-link/rep-goal copy fix. SW v29, state v9. Tests at stop: unit 269/269, acceptance 22/22 (iPhone 15), upgrade PASS, layout lint PASS (se-light contrast fixed).
 To ship: owner reviews on 8780 → push `night-integration` as a batch branch, PR, /code-review high, merge, check Pages.
 Open: illness/injury question UI after a break; ×0.8 second week after 36+ days; heavy-singles gate, advanced DUP, accessory rotation; rest preference Коротше/Довше; push-up regression; deadlift video and media for 3 new presses; missed-sheet chips and hint after 3 skips; Kalman/fatigue/preference models skipped on purpose (coach audit B.4); baselines-pending await owner approval.
+- [x] Batch 13 (2026-12-03, local, merged into night-integration): blind testers (Оля 66, Ірина 72, Макс 72; reports in ~/spotter-preview/review-night/). Part 1: rest-timer end state + beep/vibrate/notification, 1–2 warm-up sets only on the first compound per family, 6–7 exercises at 75 min, «Мій зал» removed from the quiz, check-in energy default, «Чому так» toggle, trivial-session guard; SW v31. Part 2: distinct Низ/Ноги and Верх/Жими days, mild shoulder = substitute not delete, quiz weights carry to substitutes, busy swap keeps load, one sets×reps text everywhere, real reveal days, consistent volume, Ukrainian copy, Вага тіла own row; SW v32. Unit 283/283, acceptance 22/22 on ip15 + SE light (full 3-viewport run still owed), upgrade + lint PASS.
+
+## Owner review 2026-12-03 (verbatim points → batches). Do these in order, one batch per session.
+Owner verdict: lots still to do; cheap agents miss what an expert sees. Next reviews are by EXPERTS (Opus, with vetted skills), blind to owner hints.
+
+### Batch 14 — Expert audits (no code)
+- Skills: candidates found and security-scanned in ~/spotter-preview/skill-scan/REPORT.md; install only SAFE ones after owner OK.
+- Three Opus experts, each blind to the owner's list below, walk the app on 8780 (ip15 dark + SE light) and read the code where relevant:
+  1. Graphic/UI/UX designer: hierarchy, consistency of components, text density, navigation and information architecture, motion.
+  2. Senior code reviewer: /code-review high on night-integration vs main (saved data, migrations, timers, SW), plus architecture smells.
+  3. Strength coach: plan content, warm-ups, exercise choice, progression, substitutions, what a lifter would laugh at.
+- Output: ~/spotter-preview/review-experts/{design,code,coach}.md → one ranked backlog. Then compare with the owner list below (what the experts missed = calibration note).
+
+### Batch 15 — Rest timer motion (owner spec)
+- At 0:00 the pill shrinks back, with a gooey/droplet (metaball) effect, into a green circle with the timer in the middle.
+- The circle travels up to the middle of the screen, then expands into a card «Таймер вийшов» with buttons «Почати» (next set) and «+15 с».
+- Built with an SVG goo filter plus transforms; 60 fps; prefers-reduced-motion → simple fade; sound/vibration as now.
+
+### Batch 16 — Less text, clearer names
+- Plan reveal: the 7 lines «Поперек: X → Y» go into one collapsed row «Що змінили через поперек (7)»; trim every screen's copy by the same standard.
+- Day variants: «Тяга А / Тяга Б» reads as one word («тягаа»). Use a separator/number or focus names (e.g. «Тяги · 1», «Тяги — важкий»); designer decides, applied everywhere.
+- «Спліт» and «цикл 1–6 днів» are not understood by the owner. Replace with plain «Розклад тижня»: pick days per week → show what each day trains. Remove or explain the cycle-length notion.
+
+### Batch 17 — Information architecture and navigation
+- Merge scattered user data (body weight, gym/equipment, weights and plates, goal, days, minutes, level, pain) into one «Профіль» hub with clear edit rows.
+- Remove useless sticky headers on scroll (e.g. «Сьогодні», which is always today).
+- «Я пропустив тренування» is barely visible → a proper secondary button or card.
+- Navigation is not intuitive: redo the tab set and back behaviour per the designer audit.
+- UI consistency pass: one button system, one card system, one list-row pattern, one spacing scale.
+
+### Batch 18 — Workout screen
+- Warm-up collapsed by default («Розминка · 2 підходи» row that expands).
+- Adding an exercise to the workout: redesign (clear «+ Додати вправу», search and filters by muscle and equipment, where it lands in the order).
+- Apply the expert coach's findings on workout and warm-up content (owner: «про зміст тренувань і розминки поки помовчу» — expects the expert to find them).
+
+### Also still open
+Full 3-viewport acceptance run; trivial-session «save without counting»; 75-min request lands 65–70 min; weekly-ring sets after check-in cuts; #/reveal and #/settings/body missing from the lint routes; plus the older «Open» list above.
