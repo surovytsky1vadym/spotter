@@ -10,6 +10,7 @@ import { MACHINES } from '../data/machines.js';
 import { EQUIPMENT, LOCATIONS, GOALS } from '../data/labels.js';
 import { totals, streak, achievements } from '../domain/progress.js';
 import { clampCap } from '../domain/pain.js';
+import { restLabel } from '../domain/prescribe.js';
 import { countUp, plateBadge } from '../ui/charts.js';
 import { fmtDate } from '../core/format.js';
 import { largeTitle } from './history.js';
@@ -57,6 +58,7 @@ export function profileView() {
   const goal = GOALS.find(g => g.id === s.profile?.goal);
   const eq = s.profile?.equipment || [];
   const loc = LOCATIONS.find(l => l.id === (s.settings.location || s.profile?.location));
+  const home = (s.settings.location || s.profile?.location) === 'home';
   const removed = Object.keys(s.painful || {}).length + Object.keys(s.disliked || {}).length;
   const tonnes = t.volume / 1000;
   const stat = (n, label, fmt = v => String(Math.round(v))) => {
@@ -94,15 +96,18 @@ export function profileView() {
     ]),
     group('Тренування', [
       row({ ico: 'dumbbell', tint: 'n', title: 'Обладнання', value: eq.length === EQUIPMENT.length ? 'Усе' : eq.length ? `${eq.length} з ${EQUIPMENT.length}` : 'Немає', href: '#/settings/equipment' }),
-      row({ ico: 'barbell', tint: 'n', title: 'Ваги й диски', value: s.model?.equip?.bw ? `${String(s.model.equip.bw).replace('.', ',')} кг` : `гриф ${s.model?.equip?.bar ?? 20} кг`, href: '#/settings/weights' }),
-      row({ ico: 'machine', tint: 'n', title: 'Мій зал', value: s.gym?.length ? `${s.gym.length} з ${MACHINES.length}` : 'Усе', sub: s.gym?.length ? null : 'Познач тренажери, які є у твоєму залі', href: '#/settings/gym' }),
+      row({ ico: 'barbell', tint: 'n', title: 'Ваги й диски', value: `гриф ${String(s.model?.equip?.bar ?? 20).replace('.', ',')} кг`, href: '#/settings/weights' }),
+      home
+        ? row({ ico: 'machine', tint: 'n', title: 'Мій зал', value: 'Не потрібно', sub: 'Ти тренуєшся вдома, тренажери із залу не використовуються', href: '#/settings/gym' })
+        : row({ ico: 'machine', tint: 'n', title: 'Мій зал', value: s.gym?.length ? `${s.gym.length} з ${MACHINES.length}` : 'Усе', sub: s.gym?.length ? null : 'Познач тренажери, які є у твоєму залі', href: '#/settings/gym' }),
       row({ ico: 'location', tint: 'n', title: 'Де тренуєшся', value: loc?.label || '—', href: '#/settings/location' }),
+      row({ ico: 'profile', tint: 'n', title: 'Вага тіла', value: s.model?.equip?.bw ? `${String(s.model.equip.bw).replace('.', ',')} кг` : 'Не вказано', href: '#/settings/body' }),
       row({ ico: 'profile', tint: 'n', title: 'Стать', value: { male: 'Чоловіча', female: 'Жіноча' }[s.profile?.gender] || 'Не вказано', href: '#/settings/gender' }),
       row({ ico: 'clock', tint: 'n', title: 'Тривалість тренування', value: s.settings.minutes ? `${s.settings.minutes} хв` : 'Не вказано', href: '#/settings/minutes' }),
-      row({ ico: 'timer', tint: 'n', title: 'Пауза між підходами', value: s.settings.restMode === 'fixed' ? `${s.settings.restSec || 90} с` : 'Авто', href: '#/settings/rest' }),
+      row({ ico: 'timer', tint: 'n', title: 'Пауза між підходами', value: s.settings.restMode === 'fixed' ? restLabel(s.settings.restSec || 90) : 'Авто', href: '#/settings/rest' }),
       s.profile?.injuries?.length ? row({ ico: 'pain', tint: 'n', title: 'Поріг болю', value: `${clampCap(s.settings.painCap)} з 10`, href: '#/settings/pain' }) : null,
-      row({ ico: 'thumbDown', tint: 'n', title: 'Прибрані вправи', value: removed ? String(removed) : 'Немає', href: '#/settings/removed' }),
-      row({ ico: 'swap', tint: 'n', title: 'Постійні заміни', value: Object.keys(s.subs || {}).length ? String(Object.keys(s.subs).length) : 'Немає', href: '#/settings/subs' }),
+      row({ ico: 'thumbDown', tint: 'n', title: 'Прибрані вправи', sub: 'Болючі або небажані, їх немає в плані', value: removed ? String(removed) : 'Немає', href: '#/settings/removed' }),
+      row({ ico: 'swap', tint: 'n', title: 'Постійні заміни', sub: 'Завжди ця вправа замість тієї', value: Object.keys(s.subs || {}).length ? String(Object.keys(s.subs).length) : 'Немає', href: '#/settings/subs' }),
     ]),
     group('Застосунок', [
       row({ ico: 'moon', tint: 'n', title: 'Тема', value: { system: 'Як у системі', dark: 'Темна', light: 'Світла' }[s.theme || 'system'], href: '#/settings/theme' }),

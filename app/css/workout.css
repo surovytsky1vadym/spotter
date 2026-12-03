@@ -63,7 +63,7 @@
 .pv-hero .cover { z-index: -1; }
 .pv-top { padding: calc(var(--safe-t) + 8px) var(--s4) 0; display: flex; align-items: center; justify-content: space-between; }
 .pv-hero-body { padding: var(--s4) var(--gutter) var(--s5); display: flex; flex-direction: column; gap: var(--s2); }
-.pv-title { font-size: clamp(64px, 19vw, 88px); color: #fff; margin-left: -3px; }
+.pv-title { font-size: clamp(64px, 19vw, 88px); color: #fff; margin-left: 0; }
 .pv-stats { display: flex; gap: var(--s6); margin-top: var(--s2); }
 .pv-stat { display: flex; flex-direction: column; gap: 2px; }
 .pv-stat-v { font-size: 36px; line-height: .9; color: #fff; }

@@ -17,7 +17,7 @@ import { adviseFor, adviseBodyweight, repGoal, targetReps, stepFor } from '../do
 import { probeResult, progWhyText } from '../domain/progression.js';
 import { calibrate, implOf, normEquip, whyText, incFor } from '../domain/loads.js';
 import { usesPlates, platesPerSide, syncWarmups, PLATES } from '../domain/barbell.js';
-import { restFor, prescriptionLine, restLabel, restWhy } from '../domain/prescribe.js';
+import { restFor, prescriptionLine, restLabel, restWhy, setsRepsOf, reserveText } from '../domain/prescribe.js';
 import { ctxFor, backoffKg, quickSwap, pickExercise, easierFor, recordPain, regionsFor, painCap, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
 
 const lib = await import('./library.js').catch(() => null);
@@ -88,10 +88,10 @@ export async function cancelFlow() {
   go('#/home', { dir: 'down', replace: true });
 }
 
-// «3 × 8–10 · запас 2» (a top-set scheme says so: one heavy set, then lighter ones).
+// «3 × 8–10 · ще 2 в запасі» (a top-set scheme says so: one heavy set, then lighter ones).
 function setsTitle(x, timed) {
   const rx = x.rx, unit = timed ? ' с' : '';
-  if (rx.scheme === 'top' && x.sets >= 2) return `1 головний + ${x.sets - 1} ${plural(x.sets - 1, ['легший', 'легші', 'легших'])} по ${rx.range[0]} · запас ${rx.rir[0] === rx.rir[1] ? rx.rir[0] : rx.rir.join('–')}`;
+  if (rx.scheme === 'top' && x.sets >= 2) return `1 головний + ${x.sets - 1} ${plural(x.sets - 1, ['легший', 'легші', 'легших'])} по ${rx.range[0]} · ${reserveText(rx)}`;
   return prescriptionLine({ ...x, rx }) + unit;
 }
 
@@ -255,8 +255,8 @@ function player(e) {
 
 // ---------- page ----------
 // Kept English on purpose: acceptance S1-EDGE asserts /dumbbells|bodyweight/ on this line (A4 spec), so it cannot be translated yet.
-const EQ_LABEL = { barbell: 'Barbell', dumbbells: 'Dumbbells', bench: 'Bench', pullup_bar: 'Pull-up bar', machines: 'Machines', cables: 'Cables' };
-const equipText = e => { const n = needsOf(e); return n.length ? n.map(x => EQ_LABEL[x] || x).join(' + ') : 'Bodyweight'; };
+const EQ_LABEL = { barbell: 'Штанга', dumbbells: 'Гантелі', bench: 'Лава', pullup_bar: 'Турнік', machines: 'Тренажери', cables: 'Блоки' };
+const equipText = e => { const n = needsOf(e); return n.length ? n.map(x => EQ_LABEL[x] || x).join(' + ') : 'Власна вага'; };
 const REASON_TEXT = { easier: 'легша версія', pain: 'болить', busy: 'тренажер зайнятий', no_equipment: 'немає обладнання', dislike: 'за твоїм вибором', manual: 'за твоїм вибором' };
 
 // Batch 13: the long rest / progression explanation sits behind a «Чому так» toggle (collapsed on every exercise).
@@ -516,7 +516,7 @@ export function exerciseView(i) {
       refresh();
     };
     close = sheet(h('div', { class: 'sheet-body' },
-      sheetHead('Чому замінюємо?', { sub: `Буде інша вправа на ${MUSCLE[x.muscle]} з тими ж ${x.sets}×${x.reps}.` }),
+      sheetHead('Чому замінюємо?', { sub: `Буде інша вправа на ${MUSCLE[x.muscle]} з тими ж ${setsRepsOf(x)}.` }),
       h('div', { class: 'reason-list' },
         easy && h('button', { type: 'button', class: 'reason', onclick: takeEasier },
           h('span', { class: 'reason-ic' }, icon('rotate', 20)), h('span', { class: 'grow' }, `Легша версія: ${exName(easy)}`), icon('chevron', 16)),

@@ -16,7 +16,8 @@ import { normEquip } from '../domain/loads.js';
 import { LOAD_REF } from '../data/exload.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel, splitChoices } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
-import { ctxFor, adaptationLines, enableGymGroups } from '../core/session.js';
+import { setsRepsOf } from '../domain/prescribe.js';
+import { ctxFor, adaptationLines, enableGymGroups, splitWeek as planWeek, weekPlanSets } from '../core/session.js';
 import { DEFAULT_WEEKDAYS } from '../domain/calendar.js';
 import { muscleTile } from '../ui/components.js';
 import { injuryMap } from '../ui/bodymap.js';
@@ -384,15 +385,17 @@ export function revealView() {
   const s = load();
   const sp = splitById(s.settings.split);
   const where = s.settings.location === 'both' ? 'gym' : s.settings.location;
-  const cards = sp.days.map((dt, i) => {
-    const ex = buildDay(dt, ctxFor(where), s.profile.goal);
+  // The real days of the split (A and B differ), with the same sets × reps and minutes as Home and the workout screen.
+  const week = planWeek(where);
+  const cards = week.map(({ dayType: dt, letter, exercises: ex, sets, minutes }, i) => {
     return h('article', { class: `reveal-card c-${dayColor(dt)}` },
       cover({ key: `day:${dt}`, family: dayColor(dt), scrim: 'bottom' }),
       h('div', { class: 'reveal-body' },
         h('p', { class: 'kicker kicker-light' }, `День ${i + 1}`),
-        h('h2', { class: 'display reveal-title' }, dayTitle(dt)),
-        h('div', { class: 'reveal-ex' }, ex.slice(0, 5).map(x => h('span', { class: 'reveal-ex-row' }, muscleTile(exById(x.id), 28, { cls: 'reveal-thumb' }), h('span', { class: 'min0' }, exName(x.id))))),
-        h('p', { class: 'reveal-meta num' }, `${ex.length} ${plural(ex.length, ['вправа', 'вправи', 'вправ'])} · ${ex.length ? ex[0].sets : 4}×${ex.length ? ex[0].reps : 10}`)));
+        h('h2', { class: 'display reveal-title' }, dayTitle(dt, letter)),
+        h('div', { class: 'reveal-ex' }, ex.slice(0, 5).map(x => h('span', { class: 'reveal-ex-row' }, muscleTile(exById(x.id), 28, { cls: 'reveal-thumb' }), h('span', { class: 'min0' }, exName(x.id), h('span', { class: 'reveal-ex-sr num' }, ` ${setsRepsOf(x)}`)))),
+          ex.length > 5 && h('span', { class: 'reveal-more' }, `і ще ${ex.length - 5}`)),
+        h('p', { class: 'reveal-meta num' }, `${ex.length} ${plural(ex.length, ['вправа', 'вправи', 'вправ'])} · ${sets} ${plural(sets, ['підхід', 'підходи', 'підходів'])} · ~${minutes} хв`)));
   });
   const rail = h('div', { class: 'reveal-rail' }, cards);
   const removed = [...new Set(sp.days.flatMap(dt => adaptationLines(where, dt)))];
@@ -406,7 +409,7 @@ export function revealView() {
         h('p', { class: 'kicker accent-text' }, 'План готовий'),
         h('h1', { class: 'display reveal-h1' }, splitLabel(sp)),
         echo && h('p', { class: 'reveal-echo' }, echo),
-        h('p', { class: 'lead' }, `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень, по 4 підходи. Перед кожним спитаємо про сон і енергію.`)),
+        h('p', { class: 'lead' }, `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень, ${weekPlanSets()} підходів разом. Перед кожним спитаємо про сон і енергію.`)),
       removed.length > 0 && h('ul', { class: 'reveal-adapt' }, removed.map(n => h('li', {}, n))),
       rail,
       nameCard(),

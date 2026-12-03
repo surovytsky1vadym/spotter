@@ -80,12 +80,23 @@ export function prescribe(ex, { goal = 'gain', level = 'beginner', anchor = fals
 const dash = ([a, b]) => (a === b ? String(a) : `${a}–${b}`);
 export const repsText = rx => dash(rx.range);
 export const rirText = rx => dash(rx.rir);
-// «3 × 8–10 · запас 2»
+// The reps of a plan item as every screen shows them: the prescribed range («5–8»), one number when the range is one value, seconds for a hold.
+export const repsOf = x => {
+  const r = x?.rx?.range;
+  if (x?.rx?.legacy) return String(x.reps);   // the frozen A4 plan is a plain 4 × 10
+  if (!r || x.rx.row === 'hold' || r[0] === r[1]) return String(r && x.rx.row !== 'hold' ? r[0] : x?.reps ?? '');
+  return `${r[0]}–${r[1]}`;
+};
+// «3×5–8»: the same short form on Home, the plan reveal and the workout preview.
+export const setsRepsOf = x => `${x.sets}×${repsOf(x)}`;
+// «ще 2 в запасі»: reps left in the tank, in plain words (the same line everywhere RIR used to show as «запас 2»).
+export const reserveText = rx => `ще ${rirText(rx)} в запасі`;
+// «3 × 8–10 · ще 2 в запасі»
 export function prescriptionLine(x) {
   const rx = x.rx;
   if (!rx) return `${x.sets} × ${x.reps}`;
-  if (rx.scheme === 'top') return `1 × ${rx.range[0]} + ${x.sets - 1} × ${rx.range[0]} полегшених · запас ${rirText(rx)}${rx.week ? ` · тиждень ${rx.week} з 4` : ''}`;
-  return `${x.sets} × ${repsText(rx)} · запас ${rirText(rx)}`;
+  if (rx.scheme === 'top') return `1 × ${rx.range[0]} + ${x.sets - 1} × ${rx.range[0]} полегшених · ${reserveText(rx)}${rx.week ? ` · тиждень ${rx.week} з 4` : ''}`;
+  return `${x.sets} × ${repsText(rx)} · ${reserveText(rx)}`;
 }
 export function restLabel(sec) {
   const m = Math.floor(sec / 60), s = sec % 60;

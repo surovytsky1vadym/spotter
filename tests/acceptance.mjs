@@ -227,7 +227,7 @@ const TESTS = [
     for (let i = 0; i < rows.length; i++) {
       await openEx(page, i);
       const label = (await page.locator(V + '.ex-muscle').innerText()).toLowerCase();
-      assert.ok(/dumbbells|bodyweight/.test(label), `exercise ${i + 1} equipment label "${label}" is not dumbbell/bodyweight`);
+      assert.ok(/гантел|власна вага/.test(label), `exercise ${i + 1} equipment label "${label}" is not dumbbell/bodyweight`);   // batch 13 part 2: the label is Ukrainian (Гантелі / Власна вага), same meaning
       await backToWorkout(page);
     }
   }],
@@ -498,7 +498,7 @@ const TESTS = [
     await hashIs(page, /#\/workout$/);
     // Batch A: sets follow the exercise class (calves 3, not the old flat 4), so the total is no longer the constant 16. It is computed here from the rows' own
     // «N×R» labels (a different code path from the «з N підходів» counter) and the spec value for calves (3 sets), never read back from the counter under test.
-    const setsOf = r => { const m = /^(\d+)×\d+$/.exec(r.state); assert.ok(m, `row state «${r.state}» is N×R before any set is done`); return Number(m[1]); };
+    const setsOf = r => { const m = /^(\d+)×\d+(–\d+)?$/.exec(r.state); /* batch 13 part 2: the row shows the prescribed range (3×10–20), as the exercise screen does */ assert.ok(m, `row state «${r.state}» is N×R before any set is done`); return Number(m[1]); };
     const calvesSets = setsOf(rows[i]);
     assert.equal(calvesSets, 3, 'spec C.2: calves are 3 sets');
     const expected = rows.reduce((a, r, k) => a + (k === i ? 0 : setsOf(r)), 0);

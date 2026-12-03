@@ -8,12 +8,30 @@ export const DAY_TYPES = {
   legs:      { code: 'НГ', name: 'Ноги', title: 'Ноги', short: 'Ноги',  color: 'legs', slots: ['quads', 'hamstrings', 'glutes', 'quads', 'calves', 'quads', 'hamstrings'] },
   push_full: { code: 'ЖН', name: 'Жими + ноги', title: 'Жими + ноги', short: 'Жими + ноги',  color: 'push', slots: ['quads', 'chest', 'shoulders', 'triceps', 'calves', 'side_delts', 'chest'] },
   pull_full: { code: 'ТН', name: 'Тяги + ноги', title: 'Тяги + ноги', short: 'Тяги + ноги',  color: 'pull', slots: ['hamstrings', 'lats', 'back', 'biceps', 'core', 'back', 'rear_delts'] },
-  chest_back:{ code: 'ГС', name: 'Груди й спина', title: 'Груди й спина', short: 'Груди й спина',   color: 'push', slots: ['chest', 'back', 'chest', 'lats', 'back', 'core', 'rear_delts'] },
-  arms_delts:{ code: 'ПР', name: 'Плечі й руки', title: 'Плечі й руки', short: 'Плечі й руки',   color: 'arms', slots: ['shoulders', 'side_delts', 'biceps', 'triceps', 'rear_delts', 'biceps', 'triceps'] },
+  chest_back:{ code: 'ГС', name: 'Груди й спина', tile: 'Груди, спина', title: 'Груди й спина', short: 'Груди й спина',   color: 'push', slots: ['chest', 'back', 'chest', 'lats', 'back', 'core', 'rear_delts'] },
+  arms_delts:{ code: 'ПР', name: 'Плечі й руки', tile: 'Плечі, руки', title: 'Плечі й руки', short: 'Плечі й руки',   color: 'arms', slots: ['shoulders', 'side_delts', 'biceps', 'triceps', 'rear_delts', 'biceps', 'triceps'] },
   chest:     { code: 'ГР', name: 'Груди', title: 'Груди', short: 'Груди',  color: 'push', slots: ['chest', 'chest', 'chest', 'triceps', 'chest', 'side_delts', 'core'] },
   back:      { code: 'СП', name: 'Спина', title: 'Спина', short: 'Спина',  color: 'pull', slots: ['back', 'lats', 'back', 'lats', 'rear_delts', 'biceps', 'back'] },
   delts:     { code: 'ПЛ', name: 'Плечі', title: 'Плечі', short: 'Плечі',  color: 'arms', slots: ['shoulders', 'side_delts', 'rear_delts', 'shoulders', 'side_delts', 'rear_delts', 'side_delts'] },
   arms:      { code: 'РК', name: 'Руки', title: 'Руки', short: 'Руки',  color: 'arms', slots: ['biceps', 'triceps', 'biceps', 'triceps', 'biceps', 'triceps', 'core'] },
+};
+
+// Splits that hold two overlapping day types (Низ + Ноги, Верх + Жими) give each of them its own slot order and exercise leanings, so the days do not repeat each other.
+// DISTINCT[dayType] = { when: the other day type that must be in the split, slots, prefer: { slotIndex: [exercise ids, first available wins] } }
+export const DISTINCT = {
+  lower: { when: 'legs', slots: ['hamstrings', 'glutes', 'quads', 'core', 'calves', 'hamstrings', 'quads'],
+    prefer: { 0: ['deadlift', 'romanian_deadlift'], 2: ['bulgarian_split_squat', 'lunges_db', 'db_step_up', 'leg_press'], 4: ['seated_calf_raise', 'standing_calf_raise'], 5: ['seated_leg_curl', 'lying_leg_curl'], 6: ['goblet_squat', 'lunges_db', 'db_step_up', 'reverse_lunge'] } },
+  legs: { when: 'lower', slots: ['quads', 'quads', 'hamstrings', 'calves', 'quads', 'hamstrings', 'glutes'],
+    prefer: { 1: ['leg_press', 'hack_squat'], 2: ['lying_leg_curl', 'seated_leg_curl'], 4: ['leg_extension'], 5: ['romanian_deadlift', 'db_rdl'], 6: ['hip_abduction_machine', 'cable_kickback'] } },
+  upper: { when: 'push', slots: ['chest', 'back', 'lats', 'shoulders', 'biceps', 'triceps', 'rear_delts'],
+    prefer: { 0: ['neutral_grip_db_press', 'chest_press_machine', 'cable_chest_press'], 3: ['db_shoulder_press', 'machine_shoulder_press', 'landmine_press'] } },
+  push: { when: 'upper', slots: ['chest', 'shoulders', 'chest', 'side_delts', 'triceps', 'chest', 'side_delts'],
+    prefer: { 2: ['incline_db_press', 'machine_incline_press', 'chest_press_machine'], 5: ['cable_fly', 'pec_deck'] } },
+};
+// The day definition for a split: the plain day type, or its distinct version when the split holds the overlapping day too.
+export const dayDefFor = (dayType, splitDays) => {
+  const day = DAY_TYPES[dayType], d = DISTINCT[dayType];
+  return day && d && Array.isArray(splitDays) && splitDays.includes(d.when) ? { ...day, slots: d.slots, altFirst: null, prefer: d.prefer } : day;
 };
 
 // Splits the user chooses from. No default — the choice itself is research data.
