@@ -156,7 +156,8 @@ export const isLegacyPlan = (dayType, ctx, goal) => dayType === 'full' && goal =
 export const repsFor = (e, goal, level = 'beginner', legacy = false) => timedSec(e) || (legacy ? 10 : prescribe(e, { goal, level }).reps);
 const LEGACY_SLACK_MIN = 2.5;                         // the A4 day is shown as «60 хв» at 60.3 raw minutes
 const LEGACY_N = 5;                                   // exercises per day when no time budget is set
-const MAX_N = { beginner: 5, returning: 6, intermediate: 6, advanced: 7 };   // beginners keep the A4 five (audit A.10 #10: no more volume than a novice needs)
+const MAX_N = { beginner: 5, returning: 7, intermediate: 7, advanced: 7 };   // batch 13: the minutes budget decides (a 75-minute day fills with accessories)
+const maxN = ctx => (ctx.level === 'beginner' ? (ctx.minutes > 60 ? 6 : 5) : MAX_N[ctx.level] || 7);   // a novice keeps the A4 five up to 60 minutes, six beyond
 
 // Slots of a day for a variant. «Сила»: every second variant opens with the other main lift (shoulders / hinge first), so each lift is anchor once a week.
 const slotsFor = (day, variant, goal) => (goal === 'strength' && variant % 2 === 1 && day.altFirst ? day.altFirst : day.slots);
@@ -197,7 +198,7 @@ const itemFor = (e, ctx, goal, anchor, legacy) => {
 function assemble(picks, dayType, ctx, goal) {
   const legacy = isLegacyPlan(dayType, ctx, goal);
   const cand = []; picks.forEach((p, k) => { if (p.e) cand.push({ k, e: p.e }); });
-  const n = legacy || !ctx.minutes ? LEGACY_N : MAX_N[ctx.level] || 6;
+  const n = legacy || !ctx.minutes ? LEGACY_N : maxN(ctx);
   const kept = cand.slice(0, n);
   let items = kept.map(({ e }, i) => itemFor(e, ctx, goal, i === 0 && ['main', 'compound'].includes(roleOf(e)), legacy));
   // The frozen A4 day (about 60 min) is fitted too, so a short budget is never ignored; the slack keeps the A4 plan whole for the default 60 (its estimate rounds to 60).

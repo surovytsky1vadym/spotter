@@ -10,8 +10,6 @@ import { haptic, stagger, animate, EASE, reduced } from '../core/motion.js';
 import { plateLoader } from '../ui/components.js';
 import { GOALS, LEVELS, LOCATIONS, AREAS, EQUIPMENT, defaultEquipment } from '../data/labels.js';
 import { MACHINES, MACHINE_IDS } from '../data/machines.js';
-import { gymPicker } from '../ui/gym-picker.js';
-import { gymWarning } from '../domain/gym-audit.js';
 import { bodyWeightField, seedRows, minutesField } from '../ui/loads-form.js';
 import { clampMinutes, DEFAULT_MINUTES } from '../domain/prescribe.js';
 import { normEquip } from '../domain/loads.js';
@@ -32,10 +30,10 @@ const keep = () => { try { sessionStorage.setItem(QUIZ_KEY, JSON.stringify(quiz)
 export const resetQuiz = () => { Object.assign(quiz, blank()); try { sessionStorage.removeItem(QUIZ_KEY); } catch {} };
 
 // Steps: 1 goal, 2 level, 3 location, 4 equipment (skipped for «У залі»: everything is ticked, a chip on step 3 edits it),
-// 8 «Мій зал» (only for «У залі», skippable; comes after the location), 5 days, 6 injuries, 9 body weight + remembered weights (optional, skippable; engine phase 2), 7 split.
+// (8 «Мій зал» was removed in batch 13), 5 days, 6 injuries, 9 body weight + remembered weights (optional, skippable; engine phase 2), 7 split.
 // Name and gender come after the plan reveal.
 const gymSkips = () => quiz.location === 'gym';
-const stepList = () => (gymSkips() ? [1, 2, 3, 8, 5, 6, 9, 7] : [1, 2, 3, 4, 5, 6, 9, 7]);
+const stepList = () => (gymSkips() ? [1, 2, 3, 5, 6, 9, 7] : [1, 2, 3, 4, 5, 6, 9, 7]);   // batch 13: no «Мій зал» step (gym = the full standard gym; editable in Settings)
 const STEPS = 7;
 // Required answers and the step that asks for them.
 const NEEDS = [['goal', 1, 'Спершу обери мету'], ['level', 2, 'Обери свій досвід'], ['location', 3, 'Обери, де тренуєшся'], ['days', 5, 'Обери кількість днів']];
@@ -127,7 +125,7 @@ export function quizView(n) {
   if (n === 3) return shell(3, { title: 'Де тренуєшся?', sub: 'Вдома план буде без тренажерів і штанги.', err,
     content: locationContent(), footer: nextBtn(3, () => quiz.location, 'Обери, де тренуєшся') });
   if (n === 4) return equipmentStep(err);
-  if (n === 8) return gymStep(err);
+  if (n === 8) return gymStep();
   if (n === 5) return daysStep(err);
   if (n === 6) return injuriesStep(err);
   if (n === 9) return weightStep(err);
@@ -183,16 +181,8 @@ function equipmentStep(err) {
     err, content: [grid, hint], footer: nextBtn(4, () => true, '') });
 }
 
-// «Мій зал» for gym users: the same picker as Settings → Мій зал. Nothing ticked = skip (every machine of the catalogue stays available).
-function gymStep(err) {
-  if (!gymSkips()) { go('#/quiz/3', { replace: true, dir: 'pop' }); return null; }   // deep link for a home user
-  const equipment = () => (Array.isArray(quiz.equipment) ? quiz.equipment : defaultEquipment('gym'));
-  const picker = gymPicker({ initial: Array.isArray(quiz.gym) ? quiz.gym : [], onChange: ids => { quiz.gym = ids; keep(); },
-    warn: ids => gymWarning({ equipment: equipment(), injuries: quiz.injuries, level: quiz.level }, ids) });
-  const skip = h('button', { type: 'button', class: 'link-btn q-skip', onclick: () => { quiz.gym = []; keep(); next(8); } }, 'Пропустити');
-  return shell(8, { title: 'Що є у твоєму залі?', sub: 'Познач тренажери, які там є, і план братиме лише їх. Можна пропустити й змінити пізніше в профілі.', err,
-    content: picker.node, footer: [nextBtn(8, () => true, ''), skip] });
-}
+// Step 8 («Мій зал») was removed in batch 13: a stale deep link / saved route moves on to the days step.
+function gymStep() { go('#/quiz/5', { replace: true, dir: 'push' }); return null; }
 
 function daysStep(err) {
   const wrap = h('div', { class: 'days choices', role: 'radiogroup', 'aria-labelledby': 'q5-label' });

@@ -13,7 +13,9 @@ import { planPreview, defaultWhere, trainingLocation, startWorkout, recordPain, 
 import { ZONE_NOTE, RETURN_FACTOR, currentZone } from '../domain/pain.js';
 import { AREAS } from '../data/labels.js';
 
-const ci = { sleep: null, energy: null, pains: [], where: null, error: null };
+// Batch 13: energy starts at 3 («Нормально»): nobody gets a red error for not picking it; sleep keeps its ghost default («Сон у нормі»).
+const DEFAULT_ENERGY = 3;
+const ci = { sleep: null, energy: DEFAULT_ENERGY, pains: [], where: null, error: null };
 const SLEEP_MIN = 4, SLEEP_MAX = 10;
 const sleepText = v => (v == null ? '7,5' : v <= SLEEP_MIN ? `≤${SLEEP_MIN}` : v >= SLEEP_MAX ? `${SLEEP_MAX}+` : fmtKg(v));
 
@@ -137,7 +139,7 @@ export function checkinView() {
       return;
     }
     startWorkout({ sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where: ci.where });
-    Object.assign(ci, { sleep: null, energy: null, pains: [], where: null, error: null });
+    Object.assign(ci, { sleep: null, energy: DEFAULT_ENERGY, pains: [], where: null, error: null });
     go('#/workout', { dir: 'push', replace: true });
   };
 
