@@ -28,7 +28,7 @@ const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export const SECTION_TITLES = {
-  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', weights: 'Ваги й диски', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', minutes: 'Тривалість тренування', pain: 'Поріг болю', gender: 'Стать',
+  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', weights: 'Ваги й диски', body: 'Вага тіла', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', minutes: 'Тривалість тренування', pain: 'Поріг болю', gender: 'Стать',
   removed: 'Прибрані вправи', subs: 'Постійні заміни', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
 };
 
@@ -182,9 +182,6 @@ function weightsSection(s) {
   const asSeeds = Object.fromEntries(Object.entries(seeds).map(([id, v]) => [id, { w: v.w, r: v.r }]));
   return screen('weights', [
     h('div', { class: 'b-card b-pad wt-card' },
-      bodyWeightField({ value: eq.bw, onChange: v => { put({ bw: v }); } }),
-      h('p', { class: 'help' }, 'Необов’язково. Лишається на цьому телефоні й не потрапляє в резервну копію. З нею стартові ваги точніші.')),
-    h('div', { class: 'b-card b-pad wt-card' },
       group('Гриф', 'bar', v => `${v} кг`, 'Жіночий гриф 15 кг, чоловічий 20 кг.'),
       group('Найменший диск', 'plate', v => `${kg(v)} кг`, 'Крок штанги — два найменші диски, тобто вдвічі більше.')),
     h('div', { class: 'b-card b-pad wt-card' },
@@ -260,6 +257,17 @@ function genderSection(s) {
     genderPick({ value: s.profile.gender, onPick: id => { s.profile.gender = id; save(); toast('Збережено', { tone: 'success' }); } }),
     h('p', { class: 'b-help' }, 'Показується лише в профілі, план від цього не змінюється.'),
   ], { sub: 'Необов’язково' });
+}
+
+// ---------- body weight (its own screen: it is not about plates) ----------
+function bodySection(s) {
+  const eq = normEquip(s.model?.equip);
+  const put = patch => { const from = JSON.stringify(normEquip(s.model.equip)); s.model.equip = normEquip({ ...s.model.equip, ...patch }); save(); if (JSON.stringify(s.model.equip) !== from) changed('equip', null, Object.keys(patch).join()); };
+  return screen('body', [
+    h('div', { class: 'b-card b-pad wt-card' },
+      bodyWeightField({ value: eq.bw, onChange: v => { put({ bw: v }); } }),
+      h('p', { class: 'help' }, 'Необов’язково. Лишається на цьому телефоні й не потрапляє в резервну копію. З нею стартові ваги точніші.')),
+  ], { sub: 'Для точніших стартових ваг' });
 }
 
 // ---------- rest ----------
@@ -459,7 +467,7 @@ function dataSection(s) {
   ]);
 }
 
-const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, weights: weightsSection, gym: gymSection, location: locationSection, rest: restSection, minutes: minutesSection, pain: painSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
+const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, weights: weightsSection, body: bodySection, gym: gymSection, location: locationSection, rest: restSection, minutes: minutesSection, pain: painSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
 
 export function settingsView(section) {
   const s = load();

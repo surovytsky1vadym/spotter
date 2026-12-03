@@ -9,11 +9,12 @@ import { longDate, fmtVolume, fmtKg, plural, pl, fmtDate, rangeLabel } from '../
 import { stagger } from '../core/motion.js';
 import { MUSCLE, MUSCLE_FAMILY } from '../data/labels.js';
 import { exById, exName, dayColor, dayTitle, estMinutes } from '../domain/plan.js';
+import { setsRepsOf } from '../domain/prescribe.js';
 import { splitLabel } from '../data/splits.js';
 import { planDates, effectiveWeekdays } from '../domain/calendar.js';
 import { planEditHref } from './plan-edit.js';
 import { navHeader, wireHeader } from '../ui/components.js';
-import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines, trainingLocation, movedDue } from '../core/session.js';
+import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, weekPlanSets, shortNote, adaptationLines, trainingLocation, movedDue } from '../core/session.js';
 import { missedCard, manualMissedLink } from './missed.js';
 
 const opt = p => import(p).catch(() => null);
@@ -105,11 +106,10 @@ function weekRecap(s) {
   return h('div', { class: 'card week-recap' }, h('span', { class: 'next-ic' }, icon('trophy', 18)), h('p', { class: 'min0 grow' }, text));
 }
 
-// «4 підходи» when every exercise has the same count, else «3–4 підходи».
+// The day's real total: «19 підходів» (the sum of every exercise's sets, the same number the workout screen counts).
 function setsNote(exercises) {
-  const r = rangeLabel(exercises.map(x => x.sets));
-  const last = Math.max(...exercises.map(x => x.sets), 0);
-  return r ? `${r} ${plural(last, ['підхід', 'підходи', 'підходів'])}` : '';
+  const n = exercises.reduce((a, x) => a + x.sets, 0);
+  return n ? `${n} ${plural(n, ['підхід', 'підходи', 'підходів'])}` : '';
 }
 
 // Plan rows open the exercise page (technique video, cues, history); back returns here.
@@ -121,7 +121,7 @@ function planRows(exercises, s) {
       h('span', { class: 'plan-idx num', 'aria-hidden': 'true' }, String(i + 1)),
       muscleDot(e),
       h('span', { class: 'min0 grow' }, h('span', { class: 'ex-preview-name' }, exName(e)), h('span', { class: 'plan-muscle' }, MUSCLE[x.muscle])),
-      h('span', { class: 'ex-preview-meta num' + (mem && !e.bw ? ' has-mem' : '') }, mem && !e.bw ? `${fmtKg(mem.w)} кг` : `${x.sets}×${x.reps}`),
+      h('span', { class: 'ex-preview-meta num' + (mem && !e.bw ? ' has-mem' : '') }, mem && !e.bw ? `${fmtKg(mem.w)} кг` : setsRepsOf(x)),
       icon('chevron', 16)));
   });
 }
@@ -157,9 +157,10 @@ export function nextDayView() {
 function weekCard(s) {
   const ws = progress?.weekSummary ? progress.weekSummary(s) : { workouts: 0, workoutsTarget: s.settings.days, sets: 0, setsTarget: s.settings.days * 18, checkins: 0, checkinsTarget: s.settings.days };
   const st = progress?.streak ? progress.streak(s) : null;
+  const planSets = weekPlanSets();   // the target is the plan's own sets for one pass of the split
   const ringsData = [
     { value: ws.workouts, max: ws.workoutsTarget, color: '#FF5A1F', label: 'Тренування' },
-    { value: ws.sets, max: ws.setsTarget, color: '#FFB020', label: 'Підходи' },
+    { value: ws.sets, max: planSets || ws.setsTarget, color: '#FFB020', label: 'Підходи' },
     { value: ws.checkins, max: ws.checkinsTarget, color: '#34D399', label: 'Чек-іни' },
   ];
   const ring = charts?.rings ? charts.rings({ rings: ringsData, size: 128 }) : ringsFallback({ rings: ringsData, size: 128 });
@@ -172,6 +173,7 @@ function weekCard(s) {
     h('div', { class: 'wk-rings' }, ring),
     h('div', { class: 'wk-side' },
       h('ul', { class: 'wk-legend' }, legend)),
+    h('p', { class: 'help wk-note' }, 'Ціль по підходах: усі підходи твого плану на тиждень.'),
     streakN > 0 && h('p', { class: 'wk-streak' }, icon('flame', 16), `Серія: ${pl(streakN, ['тиждень', 'тижні', 'тижнів'])}`)),
   { action: h('a', { class: 'sect-link', href: '#/calendar', onclick: e => { e.preventDefault(); go('#/calendar'); } }, 'Календар') });
 }

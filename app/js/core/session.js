@@ -3,7 +3,7 @@ import { load, save } from './state.js';
 import { track, flush } from './events.js';
 import { splitById } from '../data/splits.js';
 import { AREAS } from '../data/labels.js';
-import { buildDay, buildDayEdited, buildDayReport, BASE_SETS, reducedSets, repsFor, isLegacyPlan, sanitizeEdits, checkinRules, swapCandidate, easierVariant, exById, exName } from '../domain/plan.js';
+import { buildDay, buildDayEdited, buildDayReport, BASE_SETS, reducedSets, repsFor, isLegacyPlan, sanitizeEdits, checkinRules, swapCandidate, easierVariant, exById, exName, estMinutes } from '../domain/plan.js';
 import { regionsOf } from '../data/exmeta.js';
 import { blockedFor } from '../domain/stress.js';
 import { applyReading, applyPainSwap, closeSession, offerDue, zonesOf, currentZone, returnLoad, clampCap, newEntry } from '../domain/pain.js';
@@ -38,6 +38,7 @@ export const ctxFor = where => {
     subs: s.subs || {},
     exclude: new Set([...Object.keys(s.painful || {}), ...Object.keys(s.disliked || {})]),
     week: waveWeek(waveStart(s), Date.now(), (s.history || []).map(r => r.date)),     // «Сила» wave week 1–4 (prescribe applies it to intermediate and advanced only)
+    splitDays: splitById(s.settings.split)?.days || null,      // overlapping day types of the split get their own shape (data/splits.js DISTINCT)
     minutes: s.settings.minutes || null,      // session length the day is fitted to (null = not set: 5 exercises)
     rest: { restMode: s.settings.restMode, restSec: s.settings.restSec },
   };
@@ -135,6 +136,17 @@ const withMerge = (items, where) => {
   const { items: out, extra } = mergePlans(items, planFor(mg.dayType, mg.variant, where), { budget: budgetOf(S().settings), settings: S().settings });
   return extra.length ? { items: out, merged: { dayType: mg.dayType, extra: extra.length } } : { items, merged: null };
 };
+// One pass of the split as the user will do it: each day with its A/B/C variant, exercises, total sets and minutes. Home, the plan reveal and the weekly target all read this, so they never disagree.
+export function splitWeek(where = defaultWhere()) {
+  const sp = currentSplit(); if (!sp || !S().profile) return [];
+  return sp.days.map((dt, i) => {
+    const variant = sp.days.slice(0, i).filter(d => d === dt).length;
+    const exercises = planFor(dt, variant, where);
+    return { dayType: dt, variant, letter: sp.days.filter(d => d === dt).length > 1 ? 'ABC'[variant] || null : null, exercises, sets: exercises.reduce((a, x) => a + x.sets, 0), minutes: estMinutes(exercises, S().settings) };
+  });
+}
+// Weekly set target = the sets of the plan itself (what the user will really log), not a flat 18 per day.
+export const weekPlanSets = (where) => splitWeek(where).reduce((a, d) => a + d.sets, 0);
 export function planPreview(where = defaultWhere()) {
   const dt = nextDayType();
   const ctx = ctxFor(where), goal = S().profile.goal;
@@ -277,7 +289,7 @@ export function startWorkout(ci) {
 // Quick Swap (S4). Returns { ok:true, to } or { ok:false } when no alternative exists.
 export function quickSwap(i, reason) {
   const s = S(); const w = s.active; const x = w.exercises[i];
-  const alt = swapCandidate(x, w, ctxFor(w.where));
+  const alt = swapCandidate(x, w, { ...ctxFor(w.where), reason });
   if (!alt) { track('swap_none', { wid: w.wid, slot: i, from: x.id }); return { ok: false }; }
   const from = x.id;
   const history = [...x.history, from];

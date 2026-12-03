@@ -92,7 +92,7 @@ function prList(s) {
       h('span', { class: 'b-medal' + (i === 0 ? ' gold' : '') }, icon('trophy', 18)),
       h('span', { class: 'b-row-main' },
         h('span', { class: 'b-row-title' }, e?.name || p.name),
-        h('span', { class: 'b-row-sub' }, `${fmtDate(p.weight.date)}${p.e1rm ? `, 1ПМ ≈ ${fmtKg(Math.round(p.e1rm.value))} кг` : ''}`)),
+        h('span', { class: 'b-row-sub' }, `${fmtDate(p.weight.date)}${p.e1rm ? `, максимум на 1 повтор ≈ ${fmtKg(Math.round(p.e1rm.value))} кг` : ''}`)),
       h('span', { class: 'b-row-val' }, h('b', { class: 'num' }, fmtKg(p.weight.w)), h('small', {}, `кг × ${p.weight.r}`))));
   }));
 }

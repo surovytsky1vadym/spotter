@@ -30,7 +30,8 @@ export function finishView(wid) {
   const rec = s.history.find(r => r.wid === wid);
   if (!rec) { go('#/home', { replace: true }); return null; }
   const done = rec.exercises.filter(x => !x.skipped);
-  const volume = Math.round(done.reduce((a, x) => a + x.sets.reduce((b, st) => b + st.w * st.r, 0), 0));
+  const volOf = r => Math.round(progress?.volume ? progress.volume(r) : r.exercises.filter(x => !x.skipped).reduce((a, x) => a + x.sets.reduce((b, st) => b + (Number(st.w) || 0) * (Number(st.r) || 0), 0), 0));   // the one volume function (domain/progress.js), same number on Home, Progress and here
+  const volume = volOf(rec);
   const sets = done.reduce((a, x) => a + x.sets.length, 0);
   const planned = rec.planned || sets;
   const remembered = done.filter(x => x.sets.length && x.sets[x.sets.length - 1].w > 0);
@@ -41,7 +42,7 @@ export function finishView(wid) {
 
   // Previous session of the same day type (for the delta and the "first of its kind" line).
   const prevSame = [...s.history].filter(r => r.dayType === rec.dayType && r.wid !== rec.wid && new Date(r.date) < new Date(rec.date)).pop();
-  const prevVol = prevSame ? Math.round(prevSame.exercises.filter(x => !x.skipped).reduce((a, x) => a + x.sets.reduce((b, st) => b + st.w * st.r, 0), 0)) : 0;
+  const prevVol = prevSame ? volOf(prevSame) : 0;
   const delta = prevVol > 0 ? Math.round((volume / prevVol - 1) * 100) : null;
   const dayName = dayLabel(rec.dayType);
   const cd = coolDown(rec.dayType, s.profile?.injuries || []);
@@ -84,7 +85,7 @@ export function finishView(wid) {
       h('p', { class: 'kicker accent-text' }, `${dayTitle(rec.dayType, rec.variant)} · ${fmtDate(rec.date)}`),
       h('h1', { class: 'display fin-title' }, 'Збережено'),
       h('div', { class: 'fin-hero-vol' }, vv),
-      h('p', { class: 'fin-hero-label' }, `${volParts(volume)[1]} підняли разом`),
+      h('p', { class: 'fin-hero-label' }, `${volParts(volume)[1]} піднято за тренування (обсяг)`),
       delta != null && delta > 0 && h('p', { class: 'fin-delta' }, `+${delta}% до минулого ${dayName}`),
       h('p', { class: 'fin-meta num' }, meta),
       h('p', { class: 'fin-praise' }, praise),
@@ -96,7 +97,7 @@ export function finishView(wid) {
       prs.length > 0 && h('section', { class: 'sect' }, h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Нові рекорди')),
         h('div', { class: 'pr-list' }, prs.map(p => h('div', { class: 'pr-card' },
           h('span', { class: 'pr-ic' }, icon('trophy', 20)),
-          h('div', { class: 'min0 grow' }, h('p', { class: 'pr-name' }, exName(p.id) || p.name), h('p', { class: 'pr-sub' }, p.kind === 'weight' ? `Було ${fmtKg(p.prev)} кг` : `Оцінка 1ПМ, було ${fmtKg(p.prev)} кг`)),
+          h('div', { class: 'min0 grow' }, h('p', { class: 'pr-name' }, exName(p.id) || p.name), h('p', { class: 'pr-sub' }, p.kind === 'weight' ? `Було ${fmtKg(p.prev)} кг` : `Розрахунковий максимум на 1 повтор, було ${fmtKg(p.prev)} кг`)),
           h('span', { class: 'pr-val display num' }, `${fmtKg(p.kind === 'weight' ? p.value : Math.round(p.value))}`, h('small', {}, ' кг')))))),
       remembered.some(x => x.sets.length >= 3) && h('section', { class: 'sect' }, h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Запам’ятали ваги для наступного разу')),
         h('ul', { class: 'card card-list mem-list' }, remembered.map(x => h('li', {}, h('span', { class: 'mem-ic' }, icon('rotate', 16)), h('span', { class: 'min0 grow ellip' }, exName(x.id) || x.name),

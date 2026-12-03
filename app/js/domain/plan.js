@@ -1,5 +1,5 @@
 // Plan engine (A4 S1–S6). Pure functions over the exercise library.
-import { DAY_TYPES } from '../data/splits.js';
+import { DAY_TYPES, dayDefFor } from '../data/splits.js';
 
 import { EXERCISES } from '../data/exercises.js';
 import { stressBlocked, stressRisk, blockedFor, NEIGHBOURS } from './stress.js';
@@ -93,11 +93,19 @@ export function candidates(muscle, ctx) {
   const protect = new Set(ctx.injuries || []);
   const simple = ctx.level === 'beginner';   // a returning lifter is ranked like an experienced one (Batch A): barbell lifts first, the guided opener only on B/C days
   // An exercise the user took back after a pain-free spell sorts like any other exercise again.
-  const risk = e => (protect.size && !(ctx.allow && ctx.allow.has(e.id)) ? stressRisk(e, protect) : 0);
+  // A mild shoulder flag (caution zone) only removes what the gate blocks. The gentlest-first order stays for presses (they are what provokes the joint);
+  // pulls, curls and core keep their normal order, so a pulldown or a plank is not swapped out by a mild shoulder flag. Amber and red sort the gentlest first everywhere.
+  const mild = [...protect].every(r => r === 'shoulder' && (!ctx.zones || !ctx.zones[r] || ctx.zones[r] === 'caution' || ctx.zones[r] === 'none'));
+  const risk = e => {
+    if (!protect.size || (ctx.allow && ctx.allow.has(e.id))) return 0;
+    const r = stressRisk(e, protect);
+    return mild && !PRESS.has(EXMETA[e.id]?.pattern) && r < 3 ? 0 : r;
+  };
   return EXERCISES
     .filter(e => e.muscle === muscle)
     .filter(e => ctx.location !== 'home' || e.home)
     .filter(e => gentleOk(e, protect))
+    .filter(e => !e.swapOnly || ctx.reason === 'busy' || ctx.reason === 'no_equipment')
     .filter(e => hasEquipment(e, ctx.equipment, ctx.location, ctx.gym))
     .filter(e => e.level <= max)
     // Injured areas: the joint-stress gate (domain/stress.js). Machines and cables are gated like everything else.
@@ -111,10 +119,11 @@ export function candidates(muscle, ctx) {
     });
 }
 
+const PRESS = new Set(['hpush', 'vpush', 'iso_delt', 'iso_chest', 'iso_arm']);
 const family = p => (p === 'lunge' ? 'squat' : p);
 const COMPOUND = new Set(['hpush', 'vpush', 'hpull', 'vpull', 'squat', 'hinge']);
 
-function pick(muscle, ctx, used, dayMuscles, avoid, first = false, noBarbell = false) {
+function pick(muscle, ctx, used, dayMuscles, avoid, first = false, noBarbell = false, prefer = null) {
   const free = m => candidates(m, ctx).filter(e => !used.has(e.id));
   let list = free(muscle);
   // A third loaded barbell lower-body lift in a row is a fatigue choice, not a programme: the third one becomes a machine or dumbbell lift when one exists.
@@ -131,6 +140,12 @@ function pick(muscle, ctx, used, dayMuscles, avoid, first = false, noBarbell = f
   const subs = ctx.subs || {};
   const lead = list[0] && subs[list[0].id] && list.find(e => e.id === subs[list[0].id]);
   if (lead) return lead;
+  // A day type that must differ from an overlapping one (DISTINCT): its own leaning for this slot, unless an earlier variant already used it.
+  if (prefer && !(ctx.prefs && ctx.prefs[muscle])) {
+    const fresh = prefer.map(id => list.find(e => e.id === id)).filter(Boolean);
+    const want = fresh.find(e => !(avoid && avoid.has(e.id))) || (avoid && avoid.size ? null : fresh[0]);
+    if (want) return want;
+  }
   // A/B variants: prefer an exercise not used by earlier variants of this day; fall back to the base pick.
   // Anchor lifts (bench press, squat) stay in every variant, so their memory and progression carry across A/B.
   if (avoid && avoid.size && list[0] && (prio(list[0], ctx) || []).includes(list[0].id)) return list[0];
@@ -166,7 +181,7 @@ export const isHeavyLower = e => e.equip === 'barbell' && regionOf(e.muscle) ===
 
 // Picks for a day type's slots (the slot list of the final variant; an unfilled slot is { e: null }).
 function runDay(dayType, ctx0, goal, variant = 0) {
-  const day = DAY_TYPES[dayType];
+  const day = dayDefFor(dayType, ctx0.splitDays);
   if (!day) return [];
   const slots = slotsFor(day, variant, goal);
   const ctx = { ...ctx0, goal, hingeFirst: slots[0] === 'hamstrings' };
@@ -177,7 +192,7 @@ function runDay(dayType, ctx0, goal, variant = 0) {
     let heavyLower = 0;
     out = [];
     for (const [k, muscle] of slots.entries()) {
-      const e = pick(muscle, ctx, used, slots, avoid, k === 0, heavyLower >= 2 && regionOf(muscle) === 'lower');
+      const e = pick(muscle, ctx, used, slots, avoid, k === 0, heavyLower >= 2 && regionOf(muscle) === 'lower', day.prefer?.[k] || null);
       if (e) { used.add(e.id); if (isHeavyLower(e)) heavyLower++; }
       out.push({ muscle, e });
     }
@@ -346,12 +361,20 @@ export function checkinRules({ sleep, energy }) {
 // Next swap candidate for a slot: same muscle, not already in the workout, not any exercise this slot has already held, not painful.
 // The movement pattern is kept when an allowed exercise of the same pattern exists (a press is swapped for a press, a row for a row);
 // only when none is left does the next best exercise of the muscle step in. Within a pattern the order is the usual one (gentlest first when a region is flagged).
+// A busy machine or missing equipment (ctx.reason 'busy' | 'no_equipment') is a question of where to train, not of how hard: the stand-in keeps the pattern AND a real load
+// (a barbell hip thrust becomes a dumbbell or machine hip thrust, never a bodyweight bridge); bodyweight only when no loaded exercise of the muscle is left.
 export function swapCandidate(slot, workout, ctx) {
   const taken = new Set(workout.exercises.map(x => x.id));
   for (const id of slot.history || []) taken.add(id);
   const list = candidates(slot.muscle, { ...ctx, exclude: new Set([...(ctx.exclude || []), ...taken]) });
   const want = family(movementOf(slot.id));
-  return (want && list.find(e => family(movementOf(e.id)) === want)) || list[0] || null;
+  const same = want ? list.filter(e => family(movementOf(e.id)) === want) : [];
+  if ((ctx.reason === 'busy' || ctx.reason === 'no_equipment') && !exById(slot.id)?.bw) {
+    const loaded = e => !e.bw && !e.timed && !!needsOf(e).length;
+    const lead = same.find(loaded) || list.find(e => loaded(e) && family(movementOf(e.id)) === want) || list.find(loaded);
+    if (lead) return lead;
+  }
+  return same[0] || list[0] || null;
 }
 
 // An easier variant of the slot's exercise: the next entries of its fallback chain (capable first) that pass every filter and are not

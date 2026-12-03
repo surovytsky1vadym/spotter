@@ -405,7 +405,7 @@ export function weekStrip(sp, userDays) {
     const slot = pattern.indexOf(k);
     if (slot < 0) return h('span', { class: 'ws-day rest' }, h('span', { class: 'ws-bar' }), w);
     const dt = sp.days[slot % sp.days.length];
-    return h('span', { class: `ws-day on c-${DAY_TYPES[dt]?.color || 'full'}` }, h('span', { class: 'ws-bar' }, DAY_TYPES[dt].code || DAY_TYPES[dt].short), w);   // 2-letter code in the tile; the full name is the line below the strip
+    return h('span', { class: `ws-day on c-${DAY_TYPES[dt]?.color || 'full'}` }, h('span', { class: 'ws-bar' }, DAY_TYPES[dt].tile || DAY_TYPES[dt].short), w);   // the day's name in the tile (no 2-letter codes: «ВТ» next to «Вт» read as a clash)
   }));
 }
 

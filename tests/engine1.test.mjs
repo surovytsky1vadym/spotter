@@ -161,7 +161,7 @@ test('blocked tags never present: every region x zone x setup, all day types and
   }
 });
 
-const FALLBACK_DAYS = 2478, WITH_GAPS = 62740;   // Batch A: new day templates (no core slot on delts days, arms and legs at the tail) need the fallback on 480 more days and 3 790 more days report a gap; every one is still reported
+const FALLBACK_DAYS = 2478, WITH_GAPS = 61578;   // Batch 13 part 2: the landmine press (a gentle vertical press) fills more shoulder-flag gaps, 62740 → 61578. Batch A: new day templates (no core slot on delts days, arms and legs at the tail) need the fallback on 480 more days and 3 790 more days report a gap; every one is still reported
 const regionSets = [[], ...REGIONS.map(r => [r]), ['shoulder', 'lower_back'], ['knee', 'hip'], ['shoulder', 'elbow', 'wrist'], REGIONS];
 test('sweep: injury x zone x location x level x equipment x day type x variant has no silently empty day', () => {
   const eq = { dumbbells: ['dumbbells'], 'dumbbells + bench': ['dumbbells', 'bench'], full: FULL, 'no equipment': [], 'barbell + bench': ['barbell', 'bench'] };
@@ -195,10 +195,9 @@ test('P3: shoulder caution, small gym, UL: neutral grip press, no overhead stres
   const { exercises, gaps } = buildDayReport('upper', ctx, 'gain', 0);
   const ids = exercises.map(x => x.id);
   assert.equal(ids[0], 'neutral_grip_db_press', ids.join());
-  assert.ok(ids.includes('db_lateral_raise'));
+  assert.ok(ids.includes('landmine_press'), ids.join());   // batch 13: the landmine press (overhead stress 1) is the vertical press that stays, so the slot is not lost
   for (const id of ids) assert.ok((EXMETA[id].stress.sh_overhead || 0) < 2, id);
-  assert.equal(gaps.filter(g => g.pattern === 'vpush').length, 1);
-  assert.match(gaps.find(g => g.pattern === 'vpush').why, /Жим над головою.*плечі/);
+  assert.equal(gaps.filter(g => g.pattern === 'vpush').length, 0);
   const push = buildDay('push', ctx, 'gain', 0).map(x => x.id);
   assert.ok(push.includes('neutral_grip_db_press') && push.includes('cable_chest_press'), push.join());
 });
@@ -308,7 +307,8 @@ test('session: a workout with a pain reading above 1 does not count as pain-free
   assert.equal(load().model.pain.shoulder.clearStreak, 1);
   session.recordPain('shoulder', 4, 'checkin');
   w = session.startWorkout({ sleep: 8, energy: 4, pains: [], where: 'gym' });
-  const i = w.exercises.findIndex(x => session.regionsFor(x.id).includes('shoulder'));
+  // the first shoulder-loading slot that has a gentler stand-in (the landmine press is the only shoulder-safe vertical press, so it has none)
+  const i = w.exercises.findIndex(x => x.muscle === 'chest' && session.regionsFor(x.id).includes('shoulder'));
   assert.ok(i >= 0);
   assert.equal(session.quickSwap(i, 'pain').ok, true);                       // «Болить» as the swap reason
   assert.equal(load().model.pain.shoulder.worseStreak, 2);                   // 0 -> 4 at the check-in, then the pain swap

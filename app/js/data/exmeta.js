@@ -75,6 +75,7 @@ const ROWS = {
   lying_leg_curl: ['iso_leg', 'kn_deep:1', 'knee'],
   sliding_leg_curl: ['iso_leg', '', 'knee hip'],
   hip_thrust: ['hinge', 'lb_axial:1', 'hip lower_back'],
+  db_hip_thrust: ['hinge', 'lb_axial:1', 'hip lower_back'],
   cable_kickback: ['iso_leg', 'hp_abd_load:1', 'hip'],
   glute_bridge: ['hinge', '', 'hip'],
   single_leg_glute_bridge: ['hinge', 'lb_axial:0', 'hip lower_back'],
@@ -83,12 +84,12 @@ const ROWS = {
   seated_calf_raise: ['calf', '', ''],
   db_calf_raise: ['calf', '', ''],
   leg_press_calf_raise: ['calf', '', ''],
-  plank: ['core', '', 'shoulder lower_back'],
+  plank: ['core', 'sh_support:1', 'shoulder lower_back'],
   dead_bug: ['core', '', ''],
-  hanging_leg_raise: ['core', '', 'shoulder lower_back hip'],
+  hanging_leg_raise: ['core', 'sh_hang:1', 'shoulder lower_back hip'],
   cable_crunch: ['core', 'lb_flexion:1', 'lower_back'],
-  side_plank: ['core', '', 'shoulder'],
-  hanging_knee_raise: ['core', '', 'shoulder hip'],
+  side_plank: ['core', 'sh_support:1', 'shoulder'],
+  hanging_knee_raise: ['core', 'sh_hang:1', 'shoulder hip'],
   machine_incline_press: ['hpush', 'sh_hpress:2 sh_overhead:1 sh_endrange:1 el_ext:1', 'shoulder elbow'],
   low_to_high_cable_fly: ['iso_chest', 'sh_endrange:2 sh_overhead:1', 'shoulder'],
   smith_bench_press: ['hpush', 'sh_hpress:2 sh_endrange:2 el_ext:1 wr_ext:1', 'shoulder elbow wrist'],
@@ -149,7 +150,7 @@ export const CHAINS = {
   vpull: W('pull_up chin_up lat_pulldown close_grip_pulldown single_arm_pulldown assisted_pull_up straight_arm_pulldown machine_pullover db_pullover db_lat_row'),
   squat: W('squat front_squat smith_squat hack_squat leg_press one_leg_press belt_squat goblet_squat bodyweight_squat'),
   lunge: W('bulgarian_split_squat db_step_up lunges_db reverse_lunge'),
-  hinge: W('deadlift romanian_deadlift trap_bar_deadlift hip_thrust machine_hip_thrust cable_pull_through kettlebell_swing db_rdl single_leg_rdl glute_bridge single_leg_glute_bridge'),
+  hinge: W('deadlift romanian_deadlift trap_bar_deadlift hip_thrust db_hip_thrust machine_hip_thrust cable_pull_through kettlebell_swing db_rdl single_leg_rdl glute_bridge single_leg_glute_bridge'),
 };
 const CHAIN_OF = {};
 for (const [name, ids] of Object.entries(CHAINS)) ids.forEach(id => { CHAIN_OF[id] = name; });
