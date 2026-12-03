@@ -17,7 +17,7 @@
 // 16 toast: a shown toast must be a compact pill (height <= 64, inside the gutters) on every screen that can raise one
 // 17 uncaught page errors / console errors while a screen renders or is interacted with (a view that throws can leave the previous one on screen)
 // 18 a lone numeric text node next to element siblings (a stray «0» from `count && h(...)`), see Batch 9 I-31
-// Quiz steps 1-7 (home draft), #/quiz/8 (gym draft) and the install card are linted with a seeded quiz draft; SE also runs in light mode (Batch 9 I-32)
+// Quiz steps 1-7 (home draft), #/quiz/3 and #/quiz/5 (gym draft) and the install card are linted with a seeded quiz draft; SE also runs in light mode (Batch 9 I-32)
 // Usage: node tests/layout-lint.mjs   (needs the app at http://127.0.0.1:8765/; BASE env overrides)
 // Also exported: runLayoutLint(browser, base) -> { fails, lines } for tests/acceptance.mjs.
 import { webkit, devices } from 'playwright';
@@ -34,10 +34,10 @@ export const LINT_VIEWPORTS = [
 ];
 const SEEDED = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/profile', '#/checkin', '#/workout', '#/history/w014', '#/exercise/bench_press', '#/exercise/machine_incline_press', '#/settings/split', '#/settings/equipment', '#/settings/gym', '#/settings/weights', '#/settings/minutes', '#/settings/rest', '#/settings/theme', '#/settings/weekdays', '#/calendar', '#/plan/edit/push'];
 const FRESH = ['#/welcome', '#/install', '#/quiz/1', '#/quiz/2', '#/quiz/3', '#/quiz/4', '#/quiz/5', '#/quiz/6', '#/quiz/9', '#/quiz/7'];
-// Two quiz drafts: the home draft lints the home equipment step (#/quiz/4) and the rest; the gym draft reaches «Мій зал» (#/quiz/8).
+// Two quiz drafts: the home draft lints the home equipment step (#/quiz/4) and the rest; the gym draft lints the location and days steps (the «Мій зал» step was removed in batch 13).
 const HOME_DRAFT = { goal: 'gain', level: 'beginner', location: 'home', equipment: ['dumbbells'], days: 3, injuries: [], nick: '', gender: null, split: null, _noneTapped: true };
 const GYM_DRAFT = { goal: 'gain', level: 'beginner', location: 'gym', gym: [], equipment: ['barbell', 'dumbbells', 'bench', 'pullup_bar', 'machines', 'cables'], days: 3, injuries: [], nick: '', gender: null, split: null, _noneTapped: true };
-const MODES = [{ key: 'seeded', routes: SEEDED }, { key: 'home', draft: HOME_DRAFT, routes: FRESH }, { key: 'gym', draft: GYM_DRAFT, routes: ['#/quiz/8'] }];
+const MODES = [{ key: 'seeded', routes: SEEDED }, { key: 'home', draft: HOME_DRAFT, routes: FRESH }, { key: 'gym', draft: GYM_DRAFT, routes: ['#/quiz/3', '#/quiz/5'] }];
 const TABS = ['#/home', '#/library', '#/progress', '#/profile'];
 
 // Card-like classes whose padding must be equal on all four sides.

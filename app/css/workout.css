@@ -43,7 +43,7 @@
 .energy-btn[aria-checked="true"] { color: var(--accent-ink); transform: translateY(-2px); }
 .energy-btn.e1[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 20%, var(--surface-2)); color: var(--text); }
 .energy-btn.e2[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 40%, var(--surface-2)); color: var(--text); }
-.energy-btn.e3[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 60%, var(--surface-2)); }
+.energy-btn.e3[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 60%, var(--surface-2)); color: var(--text); }
 .energy-btn.e4[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 80%, var(--surface-2)); }
 .energy-btn.e5[aria-checked="true"] { background: var(--accent); }
 .energy-btn[aria-checked="true"] .energy-bars i { opacity: .8; }
@@ -224,8 +224,17 @@
 .rest-btn { height: 40px; min-width: 44px; padding: 0 10px; border-radius: var(--r-pill); background: rgba(255,255,255,.1); font-size: var(--fs-15); font-weight: 700; display: grid; place-items: center; }
 .rest-btn:active { transform: scale(.94); }
 .rest-pill.ending .rest-arc { stroke: var(--warning); }
-.rest-pill.finished { background: var(--success); color: #062A1C; }
-.rest-pill.finished .rest-label { color: #062A1C; }
+.rest-done-text, .rest-ok { display: none; }
+.rest-pill.finished { background: var(--success); color: #062A1C; max-width: calc(100% - 32px); animation: rest-calm 2.6s ease-in-out infinite; }
+.rest-pill.finished .rest-text, .rest-pill.finished .rest-plus, .rest-pill.finished .rest-skip { display: none; }
+.rest-ring-wrap { flex: none; }
+.rest-pill.finished .rest-done-text { display: block; font-size: var(--fs-15, 15px); font-weight: 800; white-space: nowrap; line-height: 1.15; padding: 0 4px 0 2px; }
+.rest-pill.finished .rest-ok { display: grid; background: rgba(6,42,28,.16); color: #062A1C; }
+.rest-pill.finished .rest-ring-wrap { color: #062A1C; }
+.rest-pill.finished .rest-arc { stroke: #062A1C; }
+.rest-pill.finished .rest-track { stroke: rgba(6,42,28,.2); }
+@keyframes rest-calm { 0%, 100% { box-shadow: 0 16px 40px -10px rgba(0,0,0,.7), 0 0 0 0 rgba(52,211,153,.0); } 50% { box-shadow: 0 16px 40px -10px rgba(0,0,0,.7), 0 0 0 8px rgba(52,211,153,.22); } }
+@media (prefers-reduced-motion: reduce) { .rest-pill.finished { animation: none; } }
 
 /* ---------- reason sheet / player ---------- */
 .reason-list { display: flex; flex-direction: column; gap: var(--s2); }
@@ -344,7 +353,7 @@
 .fin-page .rt-card { margin: 0; }
 
 /* Batch 9: rest pill docked above the CTA; set rows scroll clear of it (the list gets the pill's height as padding). */
-:root:has(.rest-pill) .view-live .live-page { padding-bottom: calc(var(--s5) + 64px); }
+:root:has(.rest-pill) .view-live .live-page { padding-bottom: calc(var(--s5) + 140px); }
 .rest-skip { font-size: var(--fs-13); font-weight: 600; color: #D4D4D8; background: transparent; padding: 0 12px 0 6px; min-width: 0; }
 :root:not(.is-dark) .rest-skip { color: var(--text-2); background: transparent; }
 .sug-why { margin: 4px 0 0 52px; font-size: var(--fs-13); color: var(--text-2); line-height: 1.35; }
@@ -366,3 +375,15 @@
 /* Batch A: prescription line and rest hint under the sets title */
 .sets-title.rx { white-space: normal; min-width: 0; }
 .sets-rx { margin: 2px 4px var(--s2); font-size: var(--fs-13, 13px); line-height: 1.4; color: var(--text-2); }
+
+/* Batch 13: «Чому так» toggle under the sets title */
+.why-wrap { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 10px; }
+.why-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px; font-size: var(--fs-13, 13px); font-weight: 650; color: var(--text-2); }
+.why-toggle .icon { transition: transform .25s var(--ease-out, ease); transform: rotate(90deg); }
+.why-toggle[aria-expanded="true"] .icon { transform: rotate(-90deg); }
+.why-wrap .sets-rx[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .why-toggle .icon { transition: none; } }
+
+/* Batch 13: warm-up rows are visibly optional and lighter than the working sets */
+.warm-block .warm-row .set-input { color: var(--text-2); }
+.warm-block .warm-cap { color: var(--text-2); }

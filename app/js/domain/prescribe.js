@@ -115,7 +115,7 @@ export function restFor(rx, set = {}, settings = {}) {
 const TEMPO = { main: 3, compound: 3, bodyweight: 3, iso: 2.5, core: 2.5 };
 export function warmupSetsGuess(rx, firstOfMuscle) {
   if (!rx) return 0;
-  if (rx.row === 'main') return rx.scheme === 'top' || rx.range?.[1] <= 5 ? 4 : 3;
+  if (rx.row === 'main') return rx.scheme === 'top' || rx.range?.[1] <= 5 ? 3 : 2;   // batch 13: ramps are 2 sets (3 for heavy strength work)
   if (rx.role === 'main') return 2;
   if (firstOfMuscle && rx.row === 'compound') return 1;
   return 0;

@@ -43,7 +43,7 @@ input { min-width: 0; }
 .view > :first-child { flex: 1 0 auto; }
 .view.top { z-index: 2; box-shadow: -20px 0 40px rgba(0,0,0,.35); }
 .view.leaving { pointer-events: none; }
-.view.with-tabs { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 36px); }
+.view.with-tabs { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 52px); }
 .view.full-bleed { padding-top: 0; }
 .view:focus { outline: none; }
 

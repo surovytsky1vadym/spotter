@@ -2,6 +2,7 @@
 
 import { EXERCISES } from '../data/exercises.js';
 import { implOf, barOf, isBarImpl, normEquip } from './loads.js';
+import { patternOfId } from '../data/exmeta.js';
 
 export const BAR_KG = 20;
 const EQUIP = new Map(EXERCISES.map(e => [e.id, e.equip]));
@@ -120,7 +121,25 @@ export const firstCompoundIndex = exercises => exercises.findIndex(x => !x.skipp
 
 // Light single-set warm-up (opener of a non-compound muscle group). `min` >= the bar means a barbell.
 export const lightWarmup = (kg, min = 2.5) => warmup(min >= BAR_KG ? 'bar' : 'db', kg, { compound: false });
+// Batch 13: a ramp is short. Normally 1-2 sets; 3 only for a very heavy strength lift (singles to fives, well above the bar).
+// The kept sets are the ones nearest 55 / 80 % (or 40 / 60 / 80 %) of the work load, never below the first (bar-or-lighter) loadable.
+export function capRamp(ramp, W, { max = 2 } = {}) {
+  if (!ramp || ramp.length <= max) return ramp || [];
+  const w = Number(W), targets = max >= 3 ? [0.4, 0.6, 0.8] : [0.55, 0.8], used = new Set();
+  for (const t of targets) {
+    let best = -1;
+    ramp.forEach((s, i) => { if (!used.has(i) && (best < 0 || Math.abs(s.w / w - t) < Math.abs(ramp[best].w / w - t))) best = i; });
+    if (best >= 0) used.add(best);
+  }
+  return ramp.filter((_, i) => used.has(i));
+}
 export const warmupFor = (id, kg, equip, eq = null, rx = null) => {
+  const ramp = warmupForRaw(id, kg, equip, eq, rx);
+  const e = eq ? normEquip(eq) : normEquip(null), repsLo = rx && !rx.legacy ? Number(rx.range?.[0] ?? rx.reps) : NaN;
+  const veryHeavy = Number.isFinite(repsLo) && repsLo <= 5 && Number(kg) >= 3 * e.bar;
+  return capRamp(ramp, kg, { max: veryHeavy ? 3 : 2 });
+};
+const warmupForRaw = (id, kg, equip, eq = null, rx = null) => {
   const ex = EXBY.get(id), impl = ex ? implOf(ex) : null;
   // Prescribed lifts (not the frozen A4 plan) get the intensity-keyed ramp: main barbell lifts reach 85–90% for heavy sets, heavy machine / dumbbell lifts get two steps.
   if (rx && !rx.legacy && ex && (rx.row === 'main' || rx.role === 'main' || rx.row === 'compound')) {
@@ -137,13 +156,16 @@ export const warmupFor = (id, kg, equip, eq = null, rx = null) => {
   return warmup(implKind(equip) || 'db', kg, { compound: WARMUP_LIFTS.has(id), eq, bar: eq && impl && isBarImpl(impl) ? barOf(impl, normEquip(eq)) : null });
 };   // unknown / bodyweight (weighted): the light dumbbell rule
 
-// Indexes that carry warm-ups: the first (non-skipped) exercise of every muscle group in the session, plus the
-// first barbell compound (it keeps its ramp even when a lighter exercise opened its muscle).
+// Movement families: only the first compound of each one carries a ramp (a second press or row after the first needs none).
+const FAMILY = { squat: 'legs', hinge: 'legs', lunge: 'legs', hpush: 'push', vpush: 'push', hpull: 'pull', vpull: 'pull' };
+const familyOf = id => FAMILY[patternOfId(id)] || null;
+
+// Indexes that carry warm-ups: the first (non-skipped) compound of each movement family (legs / push / pull) in the session.
+// A session with no compound at all (arms, isolation days) gets one light opener on its first exercise.
 export function warmupIndexes(exercises) {
   const seen = new Set(), out = new Set();
-  exercises.forEach((x, i) => { if (!x.skipped && x.muscle && !seen.has(x.muscle)) { seen.add(x.muscle); out.add(i); } });
-  const k = firstCompoundIndex(exercises);
-  if (k >= 0) out.add(k);
+  exercises.forEach((x, i) => { if (x.skipped) return; const f = familyOf(x.id); if (f && !seen.has(f)) { seen.add(f); out.add(i); } });
+  if (!out.size) { const k = exercises.findIndex(x => !x.skipped); if (k >= 0) out.add(k); }
   return out;
 }
 
