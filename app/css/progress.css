@@ -58,7 +58,7 @@
 .b-delta { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-13); font-weight: 600; color: var(--text-3); }
 .b-delta.up { color: var(--success); }
 .b-delta.down { color: var(--warning); }
-:root[data-theme="light"] .b-delta.down { color: #A8741A; }
+
 .b-delta-wrap { display: flex; flex-direction: column; gap: 2px; }
 .b-delta-wrap .b-delta { font-size: var(--fs-20); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .b-delta-sub { font-size: var(--fs-12); color: var(--text-3); }

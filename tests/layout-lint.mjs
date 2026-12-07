@@ -32,8 +32,8 @@ export const LINT_VIEWPORTS = [
   { key: 'se', dev: { ...devices['iPhone 15'], viewport: { width: 375, height: 667 }, screen: { width: 375, height: 667 }, deviceScaleFactor: 2 } },
   { key: 'ip13pro', dev: devices['iPhone 13 Pro'] },
 ];
-const SEEDED = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/profile', '#/checkin', '#/workout', '#/history/w014', '#/exercise/bench_press', '#/exercise/machine_incline_press', '#/settings/split', '#/settings/equipment', '#/settings/gym', '#/settings/theme', '#/settings/weekdays', '#/calendar', '#/plan/edit/push'];
-const FRESH = ['#/welcome', '#/install', '#/quiz/1', '#/quiz/2', '#/quiz/3', '#/quiz/4', '#/quiz/5', '#/quiz/6', '#/quiz/7'];
+const SEEDED = ['#/home', '#/library', '#/progress', '#/progress/activity', '#/profile', '#/checkin', '#/workout', '#/history/w014', '#/exercise/bench_press', '#/exercise/machine_incline_press', '#/settings/split', '#/settings/equipment', '#/settings/gym', '#/settings/weights', '#/settings/minutes', '#/settings/rest', '#/settings/theme', '#/settings/weekdays', '#/calendar', '#/plan/edit/push'];
+const FRESH = ['#/welcome', '#/install', '#/quiz/1', '#/quiz/2', '#/quiz/3', '#/quiz/4', '#/quiz/5', '#/quiz/6', '#/quiz/9', '#/quiz/7'];
 // Two quiz drafts: the home draft lints the home equipment step (#/quiz/4) and the rest; the gym draft reaches «Мій зал» (#/quiz/8).
 const HOME_DRAFT = { goal: 'gain', level: 'beginner', location: 'home', equipment: ['dumbbells'], days: 3, injuries: [], nick: '', gender: null, split: null, _noneTapped: true };
 const GYM_DRAFT = { goal: 'gain', level: 'beginner', location: 'gym', gym: [], equipment: ['barbell', 'dumbbells', 'bench', 'pullup_bar', 'machines', 'cables'], days: 3, injuries: [], nick: '', gender: null, split: null, _noneTapped: true };
@@ -153,7 +153,8 @@ function lintInPage({ gutter, cardSel, allow, tapAllow }) {
       if (!visible(el) || el.disabled || tapAllow.some(a => el.matches(a)) || el.closest('.sr')) continue;
       let r = el.getBoundingClientRect(); if (r.width >= 43.5 && r.height >= 43.5) continue;
       const lab = el.closest('label'); if (lab) { const q = lab.getBoundingClientRect(); if (q.width >= 43.5 && q.height >= 43.5) continue; }
-      if (r.top < 110 || r.bottom > innerHeight - 110) {   // clear of sticky headers and the tab bar / CTA zone
+      const footTop = view.querySelector('.footer-bar')?.getBoundingClientRect().top ?? innerHeight;   // the sticky CTA grows while the rest pill is up (Batch A: a 3-row warm-up ramp sits just above it)
+      if (r.top < 110 || r.bottom > Math.min(innerHeight, footTop) - 110) {   // clear of sticky headers and the tab bar / CTA zone
          el.scrollIntoView({ block: 'center' }); r = el.getBoundingClientRect(); }
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2, hw = Math.max(r.width, 44) / 2 - 1, hh = Math.max(r.height, 44) / 2 - 1;
       const pts = [[cx - hw, cy - hh], [cx + hw, cy - hh], [cx - hw, cy + hh], [cx + hw, cy + hh], [cx, cy - hh], [cx, cy + hh], [cx - hw, cy], [cx + hw, cy]]

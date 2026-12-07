@@ -37,7 +37,7 @@ export function checkinView() {
     range.classList.toggle('untouched', ci.sleep == null);
     big.textContent = sleepText(ci.sleep);
     big.classList.toggle('ghost', ci.sleep == null);
-    sleepNote.textContent = ci.sleep == null ? 'Сон у нормі' : ci.sleep < 5 ? 'Мало сну — сьогодні по 3 підходи замість 4' : ci.sleep >= 7 ? 'Сон у нормі' : 'Нормально';
+    sleepNote.textContent = ci.sleep == null ? 'Сон у нормі' : ci.sleep < 5 ? 'Мало сну: сьогодні на підхід менше' : ci.sleep >= 7 ? 'Сон у нормі' : 'Нормально';
     sleepNote.classList.toggle('warn', ci.sleep != null && ci.sleep < 5);
   };
   let lastInt = null;
@@ -61,10 +61,10 @@ export function checkinView() {
       ebtns.forEach((b, k) => b.setAttribute('aria-checked', String(k + 1 === v)));
       energyLabel.textContent = ENERGY[v - 1];
       energyField.classList.remove('has-error');
-      energyNote.textContent = v <= 2 ? 'Сьогодні по 3 підходи замість 4, вага та сама' : '';
+      energyNote.textContent = v <= 2 ? 'Сьогодні на підхід менше, вага та сама' : '';
     } },
   h('span', { class: 'display num' }, String(v))));
-  const energyNote = h('p', { class: 'ci-note warn' }, ci.energy && ci.energy <= 2 ? 'Сьогодні по 3 підходи замість 4, вага та сама' : '');
+  const energyNote = h('p', { class: 'ci-note warn' }, ci.energy && ci.energy <= 2 ? 'Сьогодні на підхід менше, вага та сама' : '');
   const energyField = h('section', { class: 'ci-card card' + (ci.error ? ' has-error' : ''), 'aria-labelledby': 'energy-label' },
     h('div', { class: 'ci-head' }, h('span', { class: 'ci-ic c-energy' }, icon('bolt', 18)), h('h2', { class: 'ci-q', id: 'energy-label' }, 'Скільки сил сьогодні?')),
     h('div', { class: 'energy', role: 'radiogroup', 'aria-labelledby': 'energy-label', 'aria-describedby': 'energy-error' }, ebtns),

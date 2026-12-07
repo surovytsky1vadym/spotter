@@ -67,7 +67,7 @@ const texts = loc => loc.allInnerTexts().then(a => a.map(s => s.trim()));
 // Check-in notes on the workout screen ("Підходи зменшено: …"), without the sub-line and info notes.
 const noteTexts = page => texts(page.locator(V + '.note:not(.note-info) p:not(.note-sub)'));
 
-async function quiz(page, { goal = 'Набрати м’язову масу', level = 'Тільки починаю', location = 'У залі', days = '3 дні', split = 'Full Body ×3' } = {}) {
+async function quiz(page, { goal = 'Набрати м’язову масу', level = 'Тільки починаю', location = 'У залі', days = '3 дні', split = 'Все тіло ×3' } = {}) {
   await page.goto(BASE);
   // Start / consent button on the welcome carousel.
   await page.locator('.onb-start').click();
@@ -84,6 +84,8 @@ async function quiz(page, { goal = 'Набрати м’язову масу', le
   else { await hashIs(page, /quiz\/8$/); await footerBtn(page).click(); }
   await hashIs(page, /quiz\/5$/); await page.locator(V).getByRole('radio', { name: days, exact: true }).click(); await footerBtn(page).click();
   await hashIs(page, /quiz\/6$/); await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
+  // Engine phase 2: optional body-weight step (#/quiz/9): nothing required, «Продовжити» skips it.
+  await hashIs(page, /quiz\/9$/); await footerBtn(page).click();
   // Split step (7): the recommendation is preselected; the two alternatives are visible, the rest sits under «Інші варіанти».
   await hashIs(page, /quiz\/7$/); await page.locator(V + '.split').filter({ has: page.getByText(split, { exact: true }) }).click();
   await btn(page, 'Створити план').click();
@@ -267,8 +269,9 @@ const TESTS = [
       await footerBtn(page).click(); await hashIs(page, /quiz\/5$/);
       await page.locator(V).getByRole('radio', { name: '3 дні', exact: true }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/6$/);
       await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
+      await hashIs(page, /quiz\/9$/); await footerBtn(page).click();   // engine phase 2: optional body-weight step
       await hashIs(page, /quiz\/7$/);
-      await page.locator(V + '.split').filter({ has: page.getByText('Full Body ×3', { exact: true }) }).click();
+      await page.locator(V + '.split').filter({ has: page.getByText('Все тіло ×3', { exact: true }) }).click();
       await btn(page, 'Створити план').click();
       await page.waitForTimeout(300);
       st = await readState(page);
@@ -470,7 +473,7 @@ const TESTS = [
 
   ['S4-NEG', 'Home, no other home exercise for the muscle → "Quick Swap" → "Немає альтернативи… вдома. Пропустити?"; removed only on "Skip"', async ({ page, note }) => {
     // Push/pull split, day 1 (push + legs) at home contains calves, which has exactly 1 home exercise.
-    await quiz(page, { location: 'Вдома', days: '2 дні', split: 'Push / Pull' });
+    await quiz(page, { location: 'Вдома', days: '2 дні', split: 'Жими / Тяги' });
     await checkin(page, { sleep: 8, energy: 4 });
     let rows = await workoutRows(page);
     const i = rows.findIndex(r => exNamed(r.name).muscle === 'calves');
@@ -496,9 +499,16 @@ const TESTS = [
     await ask();
     await openSheet(page).getByRole('button', { name: 'Пропустити', exact: true }).click();
     await hashIs(page, /#\/workout$/);
+    // Batch A: sets follow the exercise class (calves 3, not the old flat 4), so the total is no longer the constant 16. It is computed here from the rows' own
+    // «N×R» labels (a different code path from the «з N підходів» counter) and the spec value for calves (3 sets), never read back from the counter under test.
+    const setsOf = r => { const m = /^(\d+)×\d+$/.exec(r.state); assert.ok(m, `row state «${r.state}» is N×R before any set is done`); return Number(m[1]); };
+    const calvesSets = setsOf(rows[i]);
+    assert.equal(calvesSets, 3, 'spec C.2: calves are 3 sets');
+    const expected = rows.reduce((a, r, k) => a + (k === i ? 0 : setsOf(r)), 0);
+    assert.match(totalBefore, new RegExp(`з ${expected + calvesSets} підходів`), 'precondition: the counter before equals the sum of the rows');
     rows = await workoutRows(page);
     assert.equal(rows[i].state, 'Пропущено', 'exercise removed from the workout after "Пропустити"');
-    assert.match(await page.locator(V + '.workout-count').innerText(), /з 16 підходів/, 'its 4 sets no longer count');
+    assert.match(await page.locator(V + '.workout-count').innerText(), new RegExp(`з ${expected} підходів`), 'its sets no longer count');
     note('App asks for a swap reason first (1 extra tap) before showing the message; "removed" = marked "Пропущено" and excluded from the set count.');
   }],
 

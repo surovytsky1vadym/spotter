@@ -16,7 +16,7 @@ export const PHOTOS = {
     chest_back: P('day-chest_back'),
     shoulders: P('day-shoulders'),
   },
-  goal: { gain: P('goal-gain'), cut: P('goal-cut'), maintain: P('goal-maintain') },
+  goal: { gain: P('goal-gain'), cut: P('goal-cut'), maintain: P('goal-maintain'), strength: P('day-upper') },
   location: { gym: P('loc-gym'), home: P('loc-home'), both: P('loc-both') },
   empty: P('empty-gym'),
 };

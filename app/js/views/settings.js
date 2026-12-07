@@ -21,12 +21,14 @@ import { exTile } from './library.js';
 import { gymPicker } from '../ui/gym-picker.js';
 import { gymWarning } from '../domain/gym-audit.js';
 import { splitCard } from './quiz.js';
+import { EQUIP_OPTIONS, EQUIP_DEFAULT, normEquip } from '../domain/loads.js';
+import { bodyWeightField, seedRows, minutesField } from '../ui/loads-form.js';
 
 const DAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
 
 export const SECTION_TITLES = {
-  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', pain: 'Поріг болю', gender: 'Стать',
+  days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', weights: 'Ваги й диски', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', minutes: 'Тривалість тренування', pain: 'Поріг болю', gender: 'Стать',
   removed: 'Прибрані вправи', subs: 'Постійні заміни', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
 };
 
@@ -166,6 +168,41 @@ function equipmentSection(s) {
   ], { sub: 'Що є там, де ти тренуєшся', footer: button('Зберегти', { size: 'lg', onClick: commit, cls: 'b-full' }) });
 }
 
+// ---------- weights: bar, plates, dumbbells, stack, body weight (engine phase 2) ----------
+const kg = n => String(n).replace('.', ',');
+function weightsSection(s) {
+  const eq = normEquip(s.model?.equip);
+  const put = patch => { const from = JSON.stringify(normEquip(s.model.equip)); s.model.equip = normEquip({ ...s.model.equip, ...patch }); save(); if (JSON.stringify(s.model.equip) !== from) changed('equip', null, Object.keys(patch).join()); };
+  const group = (label, key, fmt, extra = '') => h('div', { class: 'wt-group' },
+    h('p', { class: 'label' }, label),
+    h('div', { class: 'wt-opts', role: 'radiogroup', 'aria-label': label }, EQUIP_OPTIONS[key].map(v =>
+      h('button', { type: 'button', role: 'radio', class: 'gender-opt', 'aria-checked': String(eq[key] === v), onclick: () => { put({ [key]: v }); refresh(); } }, fmt(v)))),
+    extra && h('p', { class: 'help' }, extra));
+  const seeds = s.model.seed || {};
+  const asSeeds = Object.fromEntries(Object.entries(seeds).map(([id, v]) => [id, { w: v.w, r: v.r }]));
+  return screen('weights', [
+    h('div', { class: 'b-card b-pad wt-card' },
+      bodyWeightField({ value: eq.bw, onChange: v => { put({ bw: v }); } }),
+      h('p', { class: 'help' }, 'Необов’язково. Лишається на цьому телефоні й не потрапляє в резервну копію. З нею стартові ваги точніші.')),
+    h('div', { class: 'b-card b-pad wt-card' },
+      group('Гриф', 'bar', v => `${v} кг`, 'Жіночий гриф 15 кг, чоловічий 20 кг.'),
+      group('Найменший диск', 'plate', v => `${kg(v)} кг`, 'Крок штанги — два найменші диски, тобто вдвічі більше.')),
+    h('div', { class: 'b-card b-pad wt-card' },
+      group('Гантелі: крок', 'dbStep', v => kg(v)),
+      group('Гантелі: найважча, кг', 'dbMax', v => String(v))),
+    h('div', { class: 'b-card b-pad wt-card' },
+      group('Тренажери: крок стека, кг', 'stackStep', v => kg(v))),
+    h('div', { class: 'b-card b-pad wt-card' },
+      h('p', { class: 'b-row-title' }, 'Пам’ятаєш робочі ваги?'),
+      seedRows({ seeds: asSeeds, onChange: v => {
+        const t = new Date().toISOString(), stale = s.profile?.level === 'returning';
+        s.model.seed = Object.fromEntries(Object.entries(v).map(([id, x]) => [id, { w: x.w, r: x.r, stale: seeds[id]?.stale ?? stale, t: seeds[id]?.t || t }])); save();
+      } }),
+      h('p', { class: 'help' }, 'Вага × повторень. Допомагає з першими вагами у вправах, яких ти ще не робив(ла) тут.')),
+    button('Стандартні значення', { variant: 'quiet', size: 'md', onClick: () => { put({ bar: EQUIP_DEFAULT.bar, plate: EQUIP_DEFAULT.plate, dbStep: EQUIP_DEFAULT.dbStep, dbMax: EQUIP_DEFAULT.dbMax, stackStep: EQUIP_DEFAULT.stackStep }); refresh(); toast('Повернули стандартні', { tone: 'success' }); } }),
+  ], { sub: 'Щоб стартові ваги збігалися з твоїм залом' });
+}
+
 // ---------- my gym (machine catalogue) ----------
 let pendingGym = null;
 function gymSection(s) {
@@ -227,16 +264,34 @@ function genderSection(s) {
 
 // ---------- rest ----------
 function restSection(s) {
+  const auto = s.settings.restMode !== 'fixed';
   const cur = s.settings.restSec || 90;
-  const pick = v => { if (v === cur) return; s.settings.restSec = v; save(); changed('restSec', cur, v); refresh(); };
+  const pickAuto = () => { if (auto) return; s.settings.restMode = 'auto'; save(); changed('restMode', 'fixed', 'auto'); refresh(); };
+  const pick = v => { if (!auto && v === cur) return; const was = auto ? 'auto' : cur; s.settings.restMode = 'fixed'; s.settings.restSec = v; save(); changed('restSec', was, v); refresh(); };
   const fmt = v => (v % 60 === 0 ? `${v / 60}:00` : `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`);
   const hint = { 60: 'Ізоляція', 90: 'Більшість вправ', 120: 'Базові вправи', 180: 'Важкі підходи' };
   return screen('rest', [
-    h('div', { class: 'b-bigpick cols2', role: 'radiogroup', 'aria-label': 'Відпочинок' }, REST_OPTIONS.map(v =>
-      h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === cur), class: 'b-bigpick-btn wide' + (v === cur ? ' on' : ''), onclick: () => pick(v) },
-        h('span', { class: 'b-bigpick-n num' }, fmt(v)), h('span', { class: 'b-bigpick-l' }, hint[v])))),
-    h('p', { class: 'b-help pad' }, 'Таймер стартує, щойно ти позначаєш підхід. Його можна подовжити на 15 секунд або пропустити.'),
+    h('div', { class: 'b-bigpick cols2', role: 'radiogroup', 'aria-label': 'Відпочинок' },
+      h('button', { type: 'button', role: 'radio', 'aria-checked': String(auto), class: 'b-bigpick-btn wide full' + (auto ? ' on' : ''), onclick: pickAuto },
+        h('span', { class: 'b-bigpick-n' }, 'Авто'), h('span', { class: 'b-bigpick-l' }, 'Базові вправи довше, ізольовані коротше')),
+      REST_OPTIONS.map(v =>
+        h('button', { type: 'button', role: 'radio', 'aria-checked': String(!auto && v === cur), class: 'b-bigpick-btn wide' + (!auto && v === cur ? ' on' : ''), onclick: () => pick(v) },
+          h('span', { class: 'b-bigpick-n num' }, fmt(v)), h('span', { class: 'b-bigpick-l' }, hint[v])))),
+    h('p', { class: 'b-help pad' }, auto ? 'Авто: від 1 до 4 хвилин залежно від вправи, а важкі підходи на 3–5 повторів відпочивають найдовше. Таймер стартує, щойно ти позначаєш підхід; його можна подовжити на 15 секунд або пропустити. Це мінімум: можна почати пізніше, якщо ще важко дихати.' : 'Одна пауза для всіх підходів. Таймер стартує, щойно ти позначаєш підхід. Його можна подовжити на 15 секунд або пропустити.'),
   ], { sub: 'Таймер після кожного підходу' });
+}
+
+// ---------- session length (free minutes, 20–150) ----------
+function minutesSection(s) {
+  const cur = s.settings.minutes;
+  const note = h('p', { class: 'b-help pad' }, cur ? `План підлаштовуємо під ${cur} хв: спершу прибираємо найменш важливі вправи й підходи, головну вправу дня лишаємо завжди. Орієнтовний час показано на картці дня.` : 'Не вказано: у плані по 5 вправ. Вкажи час, і план підлаштується.');
+  return screen('minutes', [
+    h('div', { class: 'b-card b-pad wt-card' }, minutesField({ value: cur ?? '', label: 'Хвилин на тренування', onChange: v => {
+      if (v == null || v === s.settings.minutes) return;
+      const from = s.settings.minutes; s.settings.minutes = v; save(); changed('minutes', from, v);
+    } })),
+    note,
+  ], { sub: 'Від 20 до 150 хвилин' });
 }
 
 // ---------- pain threshold ----------
@@ -404,7 +459,7 @@ function dataSection(s) {
   ]);
 }
 
-const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, gym: gymSection, location: locationSection, rest: restSection, pain: painSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
+const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, weights: weightsSection, gym: gymSection, location: locationSection, rest: restSection, minutes: minutesSection, pain: painSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
 
 export function settingsView(section) {
   const s = load();

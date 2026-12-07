@@ -13,7 +13,8 @@ import { splitLabel } from '../data/splits.js';
 import { planDates, effectiveWeekdays } from '../domain/calendar.js';
 import { planEditHref } from './plan-edit.js';
 import { navHeader, wireHeader } from '../ui/components.js';
-import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines, trainingLocation } from '../core/session.js';
+import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, shortNote, adaptationLines, trainingLocation, movedDue } from '../core/session.js';
+import { missedCard, manualMissedLink } from './missed.js';
 
 const opt = p => import(p).catch(() => null);
 const [charts, bodymap, recovery, progress, historyMod] = await Promise.all([
@@ -42,13 +43,13 @@ function heroCard(s) {
     cover({ key: `day:${active ? active.dayType : dt}`, family: fam, kenBurns: true, scrim: 'bottom', vt: 'hero-cover' }),
     h('div', { class: 'hero-top' },
       h('span', { class: 'chip chip-glass' }, active ? h('span', { class: 'live-dot', 'aria-hidden': 'true' }) : null,
-        active ? 'Тренування триває' : `День ${cycleIndex()} з ${sp.days.length} · ${splitLabel(sp)}`)),
+        active ? 'Тренування триває' : movedDue() ? 'Перенесене тренування' : `День ${cycleIndex()} з ${sp.days.length} · ${splitLabel(sp)}`)),
     h('div', { class: 'hero-body' },
       h('p', { class: 'kicker kicker-light' }, active ? 'Продовжуй' : 'Наступне тренування'),
       h('h1', { class: 'display hero-title', id: 'hero-title' }, dayTitle(active ? active.dayType : dt, active ? active.variant : variant)),
       h('div', { class: 'hero-meta' },
         h('span', { class: 'hero-stat num' }, icon('list', 16), `${exercises.length} ${plural(exercises.length, ['вправа', 'вправи', 'вправ'])}`),
-        h('span', { class: 'hero-stat num' }, icon('clock', 16), `~${estMinutes(exercises, s.settings.restSec)} хв`),
+        h('span', { class: 'hero-stat num' }, icon('clock', 16), `~${estMinutes(exercises, s.settings)} хв`),
         muscles.map(m => h('span', { class: `chip chip-glass chip-dot chip-${famOf(m)}` }, MUSCLE[m]))),
       active
         ? h('a', { class: 'btn btn-white btn-lg hero-cta resume', href: '#/workout', onclick: e => { e.preventDefault(); startTraining(); } },
@@ -144,7 +145,7 @@ export function nextDayView() {
   const slot = nextSlot(s);
   const when = slot ? slot.label : 'наступного разу';
   const node = h('div', { class: 'b-page next-page' },
-    navHeader({ title: dayTitle(dayType, variant), sub: `${when[0].toUpperCase()}${when.slice(1)} · ${exercises.length} ${plural(exercises.length, ['вправа', 'вправи', 'вправ'])} · ~${estMinutes(exercises, s.settings.restSec)} хв`, back: '#/home' }),
+    navHeader({ title: dayTitle(dayType, variant), sub: `${when[0].toUpperCase()}${when.slice(1)} · ${exercises.length} ${plural(exercises.length, ['вправа', 'вправи', 'вправ'])} · ~${estMinutes(exercises, s.settings)} хв`, back: '#/home' }),
     h('div', { class: 'next-body' },
       h('ol', { class: 'ex-preview card card-list' }, planRows(exercises, s)),
       adaptationLines().map(n => h('p', { class: 'help pad-x adapt-line' }, n)),
@@ -242,14 +243,17 @@ export function homeView() {
   const s = load();
   const doneRec = s.active ? null : todayRec(s);
   const hd = tabHeader({ title: 'Сьогодні', kicker: longDate(), trailing: avatar(s.nick, { onClick: () => go('#/profile', { dir: 'fade' }) }) });
+  const ask = doneRec || s.active ? null : missedCard();
   const node = h('div', { class: 'home' },
     hd.node,
-    h('div', { class: 'page home-page' },
+    h('div', { class: 'page home-page' + (ask ? ' has-missed' : '') },
+      ask,
       doneRec ? doneCard(s, doneRec) : heroCard(s),
       doneRec ? weekRecap(s) : null,
       doneRec ? null : restBanner(s),
       doneRec ? null : gymCard(s),
       weekCard(s),
+      doneRec || s.active || ask ? null : manualMissedLink(),
       recoveryCard(s),
       planList(s, !!doneRec),
       activity(s)));

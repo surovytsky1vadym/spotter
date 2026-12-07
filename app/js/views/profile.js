@@ -94,10 +94,12 @@ export function profileView() {
     ]),
     group('Тренування', [
       row({ ico: 'dumbbell', tint: 'n', title: 'Обладнання', value: eq.length === EQUIPMENT.length ? 'Усе' : eq.length ? `${eq.length} з ${EQUIPMENT.length}` : 'Немає', href: '#/settings/equipment' }),
+      row({ ico: 'barbell', tint: 'n', title: 'Ваги й диски', value: s.model?.equip?.bw ? `${String(s.model.equip.bw).replace('.', ',')} кг` : `гриф ${s.model?.equip?.bar ?? 20} кг`, href: '#/settings/weights' }),
       row({ ico: 'machine', tint: 'n', title: 'Мій зал', value: s.gym?.length ? `${s.gym.length} з ${MACHINES.length}` : 'Усе', sub: s.gym?.length ? null : 'Познач тренажери, які є у твоєму залі', href: '#/settings/gym' }),
       row({ ico: 'location', tint: 'n', title: 'Де тренуєшся', value: loc?.label || '—', href: '#/settings/location' }),
       row({ ico: 'profile', tint: 'n', title: 'Стать', value: { male: 'Чоловіча', female: 'Жіноча' }[s.profile?.gender] || 'Не вказано', href: '#/settings/gender' }),
-      row({ ico: 'timer', tint: 'n', title: 'Пауза між підходами', value: `${s.settings.restSec || 90} с`, href: '#/settings/rest' }),
+      row({ ico: 'clock', tint: 'n', title: 'Тривалість тренування', value: s.settings.minutes ? `${s.settings.minutes} хв` : 'Не вказано', href: '#/settings/minutes' }),
+      row({ ico: 'timer', tint: 'n', title: 'Пауза між підходами', value: s.settings.restMode === 'fixed' ? `${s.settings.restSec || 90} с` : 'Авто', href: '#/settings/rest' }),
       s.profile?.injuries?.length ? row({ ico: 'pain', tint: 'n', title: 'Поріг болю', value: `${clampCap(s.settings.painCap)} з 10`, href: '#/settings/pain' }) : null,
       row({ ico: 'thumbDown', tint: 'n', title: 'Прибрані вправи', value: removed ? String(removed) : 'Немає', href: '#/settings/removed' }),
       row({ ico: 'swap', tint: 'n', title: 'Постійні заміни', value: Object.keys(s.subs || {}).length ? String(Object.keys(s.subs).length) : 'Немає', href: '#/settings/subs' }),

@@ -13,9 +13,12 @@ import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT, AREAS } f
 import { followUpLevel } from '../domain/pain.js';
 import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
 import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
-import { suggestWeight, startWeight, adjustAfterFeedback, lastSession, stepFor } from '../domain/suggest.js';
-import { usesPlates, platesPerSide, syncWarmups, BAR_KG } from '../domain/barbell.js';
-import { ctxFor, quickSwap, pickExercise, easierFor, recordPain, regionsFor, painCap, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
+import { adviseFor, adviseBodyweight, repGoal, targetReps, stepFor } from '../domain/suggest.js';
+import { probeResult, progWhyText } from '../domain/progression.js';
+import { calibrate, implOf, normEquip, whyText, incFor } from '../domain/loads.js';
+import { usesPlates, platesPerSide, syncWarmups, PLATES } from '../domain/barbell.js';
+import { restFor, prescriptionLine, restLabel, restWhy } from '../domain/prescribe.js';
+import { ctxFor, backoffKg, quickSwap, pickExercise, easierFor, recordPain, regionsFor, painCap, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
 
 const lib = await import('./library.js').catch(() => null);
 
@@ -78,6 +81,13 @@ export async function cancelFlow() {
   go('#/home', { dir: 'down', replace: true });
 }
 
+// «3 × 8–10 · запас 2» (a top-set scheme says so: one heavy set, then lighter ones).
+function setsTitle(x, timed) {
+  const rx = x.rx, unit = timed ? ' с' : '';
+  if (rx.scheme === 'top' && x.sets >= 2) return `1 головний + ${x.sets - 1} ${plural(x.sets - 1, ['легший', 'легші', 'легших'])} по ${rx.range[0]} · запас ${rx.rir[0] === rx.rir[1] ? rx.rir[0] : rx.rir.join('–')}`;
+  return prescriptionLine({ ...x, rx }) + unit;
+}
+
 // ---------- rest timer (floating pill, survives page changes) ----------
 const rest = { endAt: 0, total: 0, el: null, raf: 0, done: false };
 const R = 15, C = 2 * Math.PI * R;
@@ -131,7 +141,8 @@ function mountRest() {
 const PLATE_CLS = { 25: 'p25', 20: 'p20', 15: 'p15', 10: 'p10', 5: 'p5', 2.5: 'p2', 1.25: 'p1' };
 const fmtPlate = n => String(Math.round(n * 100) / 100).replace('.', ',');
 export function openPlates(total, name) {
-  const r = platesPerSide(total);
+  const eqc = normEquip(load().model?.equip), BAR_KG = eqc.bar;
+  const r = platesPerSide(total, { bar: BAR_KG, plates: PLATES.filter(p => p >= eqc.plate) });
   let close;
   const body = !r.ok
     ? h('p', { class: 'plate-empty' }, total > 0 ? `Це легше за порожню штангу (${BAR_KG} кг). Диски не потрібні.` : 'Введи вагу, і ми порахуємо диски.')
@@ -225,15 +236,18 @@ export function exerciseView(i) {
   const inputs = [];
   const kgOk = v => { const t = String(v).trim().replace(',', '.'); return t !== '' && Number.isFinite(Number(t)) ? Number(t) : null; };
   // F1/F2: today's suggested weight (history → progression, none → conservative start).
-  const sug = e.bw || timed ? null : (() => {
-    const r = suggestWeight({ ex: e, last: lastSession(s.history, x.id), plannedReps: x.reps, energy: w.checkin?.energy });
-    return r && r.kind !== 'hold' ? r : (r ? null : startWeight(e));
-  })();
-  syncWarmups(w.exercises, y => (y === x && sug && sug.kind !== 'hint' ? sug.kg : null));
+  // The planned reps are the whole range (8–10): «hit» is the top, the safety rail uses the bottom.
+  const planned = x.rx && !x.rx.legacy && !timed && x.rx.range[0] !== x.rx.range[1] ? `${x.rx.range[0]}–${x.rx.range[1]}` : x.reps;
+  const sug = e.bw || timed ? null : adviseFor(s, e, planned, w.checkin?.energy, x.rx);
+  const goalReps = !sug && !e.bw && !timed ? repGoal(s, e, planned, x.rx) : null;
+  const bwAdv = e.bw && !timed ? adviseBodyweight({ ex: e, history: s.history, rx: x.rx, isBw: id => !!exById(id)?.bw }) : null;
+  const whyOf = why => whyText(why) || progWhyText(why.key, why.vars);
+  const eq = normEquip(s.model?.equip), impl = implOf(e), wStep = impl ? incFor(impl, eq) : 2.5, kgLabel = String(wStep).replace('.', ',');
+  syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null), eq);
   const warmIns = [];
   // The ramp can appear, grow or shrink while set 1 is typed (first run has no prefill): rebuild the rows then.
   const paintWarm = () => {
-    syncWarmups(w.exercises, y => (y === x && sug && sug.kind !== 'hint' ? sug.kg : null));
+    syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null), eq);
     if ((x.warm || []).length !== warmIns.length) return fillWarm();
     (x.warm || []).forEach((l, m) => { const v = String(l.w).replace('.', ','); if (warmIns[m] && warmIns[m].value !== v) warmIns[m].value = v; });
   };
@@ -241,7 +255,8 @@ export function exerciseView(i) {
   const setW = (j, val) => {
     const l = x.log[j], prev = l.w; l.w = val; inputs[j] && (inputs[j].value = val); errFns[j]?.(false);
     // Carry the new weight to later sets that still hold the old value.
-    x.log.forEach((k, m) => { if (m > j && !k.done && (k.w === '' || k.w === prev)) { k.w = val; if (inputs[m]) inputs[m].value = val; } });
+    // Top-set scheme: the back-off sets follow the top set at -10 %.
+    x.log.forEach((k, m) => { if (m > j && !k.done && (k.w === '' || k.w === prev || (j === 0 && x.rx?.scheme === 'top' && k.w === backoffKg(prev, x.rx, e, s.model?.equip)))) { k.w = j === 0 && m > 0 ? backoffKg(val, x.rx, e, s.model?.equip) : val; if (inputs[m]) inputs[m].value = k.w; } });
     if (j === 0) paintWarm();
     save();
   };
@@ -290,7 +305,8 @@ export function exerciseView(i) {
           // An empty field takes the previous set, else today's suggestion; the error is only for typed junk.
           if (String(l.w).trim() === '') {
             const prevW = j > 0 ? String(x.log[j - 1].w).trim() : '';
-            const fill = prevW !== '' && !Number.isNaN(parseWeight(prevW)) ? prevW : sug ? String(sug.kg).replace('.', ',') : '';
+            const base = prevW !== '' && !Number.isNaN(parseWeight(prevW)) ? prevW : sug ? String(sug.kg).replace('.', ',') : '';
+            const fill = j === 1 && x.rx?.scheme === 'top' && base ? backoffKg(base, x.rx, e, s.model?.equip) : base;
             if (fill !== '') { setW(j, fill); chipSlot?.remove(); }
           }
           if (Number.isNaN(parseWeight(l.w))) { setErr(true); wIn.focus(); track('validation_error', { field: 'weight' }); haptic([20, 40, 20]); return; }
@@ -304,7 +320,7 @@ export function exerciseView(i) {
           haptic(14);
           if (!reduced()) animate(check, [{ transform: 'scale(.7)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 420, easing: EASE.out, fill: 'none' });
           const wholeDone = totals(w).done === totals(w).total;
-          if (!wholeDone) startRest(s.settings.restSec || 90);
+          if (!wholeDone) startRest(restFor(x.rx, { reps: parseInt(l.r, 10), index: j }, s.settings));
           if (doneSets(x) === x.sets) toast(last ? 'Остання вправа готова' : `${exName(e)} — готово`, { tone: 'ok', ms: 1600 });
         }
       } }, icon('check', 22, { stroke: 2.6 }));
@@ -318,12 +334,14 @@ export function exerciseView(i) {
     const bumpW = d => { const cur = kgOk(l.w) ?? kgOk(x.prefill) ?? (j > 0 ? kgOk(x.log[j - 1].w) : null) ?? sug?.kg ?? 0; const nv = Math.max(0, Math.round((cur + d) * 10) / 10); setW(j, String(nv).replace('.', ',')); };
     const bumpR = d => { const cur = kgOk(l.r) ?? 0; l.r = String(Math.max(0, cur + d)); rIn.value = l.r; save(); };
     const steps = h('div', { class: 'set-steps' }, h('span', {}),
-      e.bw ? h('span', {}) : h('div', { class: 'step-pair' }, stepper('−2,5', 'Мінус 2,5 кг', () => bumpW(-2.5)), stepper('+2,5', 'Плюс 2,5 кг', () => bumpW(2.5))),
+      e.bw ? h('span', {}) : h('div', { class: 'step-pair' }, stepper(`−${kgLabel}`, `Мінус ${kgLabel} кг`, () => bumpW(-wStep)), stepper(`+${kgLabel}`, `Плюс ${kgLabel} кг`, () => bumpW(wStep))),
       h('div', { class: 'step-pair' }, stepper(`−${rdelta}`, `Мінус ${rdelta}`, () => bumpR(-rdelta)), stepper(`+${rdelta}`, `Плюс ${rdelta}`, () => bumpR(rdelta))), h('span', {}));
     const chipSlot = j === 0 && sug ? h('button', { type: 'button', class: 'sug-chip', onclick: () => {
-      setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); hintLine?.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
-    } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), sug.kind === 'hint' ? 'Почни легко: 2–3 плитки стека (~15–20 кг)' : `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
-    const hintLine = j === 0 && sug?.kind === 'hint' ? h('p', { class: 'sug-why' }, 'Перший раз — легко, щоб відчути рух') : null;
+      setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
+    } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
+    const bwText = bwAdv && bwAdv.kind !== 'hold' ? `${whyOf(bwAdv.why)}${bwAdv.to ? ` ${exName(exById(bwAdv.to))}.` : ''}` : '';
+    const goalText = goalReps ? `Ціль: щонайменше ${goalReps} ${plural(goalReps, ['повтор', 'повтори', 'повторів'])} у кожному підході` : '';
+    const hintLine = j === 0 && (sug?.why || bwText || goalText) ? h('p', { class: `sug-why${goalText && !sug?.why && !bwText ? ' goal-reps' : ''}` }, sug?.why ? whyOf(sug.why) : bwText || goalText) : null;
     return h('div', { class: 'set-wrap' }, row, chipSlot, hintLine, steps, err);
   });
   const wraps = rows;
@@ -335,14 +353,25 @@ export function exerciseView(i) {
   // F2: after set 1 with no history: «Легко / Якраз / Важко» adjusts the remaining sets.
   const fb = h('div', { class: 'fb', role: 'group', 'aria-label': 'Як був перший підхід?', hidden: true });
   const paintFb = () => {
-    const show = x.prefill == null && !e.bw && !timed && !x.fb && x.log[0].done && x.log.some(l => !l.done) && kgOk(x.log[0].w) != null;
+    const show = !e.bw && !timed && !x.fb && x.log[0].done && x.log.some(l => !l.done) && kgOk(x.log[0].w) != null;
     fb.hidden = !show;
   };
   [['easy', 'Легко'], ['ok', 'Якраз'], ['hard', 'Важко']].forEach(([id, label]) => fb.append(h('button', { type: 'button', class: 'fb-btn', onclick: () => {
     x.fb = id;
-    const nw = adjustAfterFeedback(x.log[0].w, id, e);
-    if (nw != null) x.log.forEach((l, m) => { if (m > 0 && !l.done) setW(m, String(nw).replace('.', ',')); });
+    const w0 = kgOk(x.log[0].w) > 0 ? kgOk(x.log[0].w) : null, reps0 = parseInt(x.log[0].r, 10);
+    // First time on the lift: calibrate. First session after a break: the probe decides (coach audit D.3). Otherwise the tap only records the RIR for progression.
+    let nw = null, probeMsg = '', dropped = false;
+    if (x.prefill == null) nw = impl && w0 != null ? calibrate({ w: w0, reps: reps0, tap: id, top: targetReps(x.reps) || 10, impl, eq }) : null;
+    else if (x.probe && impl && w0 != null) {
+      const pr = probeResult({ tap: id, reps: reps0, range: x.rx?.range, w: w0, pre: x.probe.pre, gap: x.probe.gap, impl, eq });
+      nw = pr.kg;
+      if (pr.dropSet) { const k = x.log.length - 1; if (k > 0 && !x.log[k].done) { x.log.pop(); x.sets = x.log.length; dropped = true; } }
+      if (pr.kind !== 'keep') probeMsg = progWhyText(pr.kind === 'up' ? 'resume.probe.up' : 'resume.probe.down', { w: pr.kg });
+    }
+    if (nw != null) x.log.forEach((l, m) => { if (m > 0 && !l.done) setW(m, x.rx?.scheme === 'top' ? backoffKg(String(nw), x.rx, e, s.model?.equip) : String(nw).replace('.', ',')); });
     save(); paintFb(); haptic(8); track('set_feedback', { ex: x.id, fb: id });
+    if (probeMsg) toast(probeMsg, { ms: 4500 });
+    if (dropped) refresh();   // the dropped set's row goes
   } }, label)));
   fb.prepend(h('span', { class: 'fb-q' }, 'Як був перший підхід?'));
   // Pain follow-up (engine phase 1): after a set on an exercise that loads a flagged region, one tap says how it felt.
@@ -443,8 +472,9 @@ export function exerciseView(i) {
         ? h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('skip', 18)), h('p', {}, 'Вправу пропущено. Вона збережеться в історії з позначкою «Пропущено».'))
         : h('section', { class: 'sets-card', 'aria-labelledby': 'sets-title' },
           h('div', { class: 'sets-head' },
-            h('h2', { class: 'sets-title', id: 'sets-title' }, `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
+            h('h2', { class: 'sets-title' + (x.rx && !x.rx.legacy ? ' rx' : ''), id: 'sets-title' }, x.rx && !x.rx.legacy ? setsTitle(x, timed) : `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
             x.prefill != null && !e.bw ? h('span', { class: 'memory-chip' }, icon('rotate', 14), `Минулого разу ${fmtKg(x.prefill)} кг`) : count),
+          x.rx && !x.rx.legacy && h('p', { class: 'sets-rx' }, `Відпочинок ${restLabel(restFor(x.rx, { reps: x.reps, index: 1 }, s.settings))}. ${restWhy(x.rx)} Таймер — мінімум: можна почати пізніше.`),
           h('div', { class: 'set-cols' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : term('Повт', 'reps')), h('span', {}, '')),
           h('div', { class: 'sets' }, warmHost, rows),
           painBtn,

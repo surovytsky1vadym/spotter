@@ -72,8 +72,9 @@ test('rebuildActive re-applies set and rep edits to a pain-swapped slot and keep
   s.planEdits = {};
   session.rebuildActive();
   const back = load().active.exercises[0];
-  assert.equal(back.reps, plan.repsFor(plan.exById(back.id), 'gain'));
-  assert.equal(back.sets, 4);
+  assert.equal(back.id, 'chest_press_machine');   // the pain swap of the bench anchor
+  assert.equal(back.reps, 12);   // a gain compound: top of 8–12 (literal, not derived from repsFor)
+  assert.equal(back.sets, 3);   // Batch A: sets follow the exercise class (3 for a main lift), not a flat 4
 });
 
 test('rebuildActive updates reps of prefilled slots too and keeps typed weights', () => {
@@ -145,10 +146,12 @@ test('hasMachine: null/undefined = no catalog exercises; any array (incl. every 
 
 test('editing back to the defaults drops the stored override (BASE_SETS and goal reps, also for added exercises)', () => {
   const ex = plan.EXERCISES.find(e => e.muscle === 'biceps' && e.equip === 'dumbbell');
-  assert.deepEqual(plan.defaultsFor(ex, 'gain'), { sets: plan.BASE_SETS, reps: 10 });
-  assert.deepEqual(plan.defaultsFor(ex, 'cut'), { sets: plan.BASE_SETS, reps: 12 });
+  // Batch A: defaults come from the exercise class (isolation: gain 3 × 10–15, cut 2 × 10–15), not a flat 4 × 10 / 4 × 12
+  const dg = plan.defaultsFor(ex, 'gain'), dc = plan.defaultsFor(ex, 'cut');
+  assert.deepEqual([dg.sets, dg.reps, dc.sets, dc.reps], [3, 15, 2, 15]);
   const p = plan.applyPlanEdits([], { add: [ex.id] }, { location: 'gym', level: 'advanced', injuries: [], equipment: new Set(['dumbbells']), exclude: new Set() }, 'cut');
-  assert.deepEqual(p, [{ id: ex.id, muscle: 'biceps', sets: plan.BASE_SETS, reps: 12 }]);
+  assert.deepEqual([p.length, p[0].id, p[0].muscle, p[0].sets, p[0].reps], [1, ex.id, 'biceps', 2, 15]);
+  assert.deepEqual([p[0].rx.row, p[0].rx.rest, p[0].rx.range, p[0].rx.rir], ['iso', 75, [10, 15], [1, 2]]);   // the full prescription of the added exercise, not only sets x reps
 });
 
 test('planDates: today shows the rotation workout even when today is not a chosen weekday; all records per date', () => {

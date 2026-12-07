@@ -12,6 +12,10 @@ import { GOALS, LEVELS, LOCATIONS, AREAS, EQUIPMENT, defaultEquipment } from '..
 import { MACHINES, MACHINE_IDS } from '../data/machines.js';
 import { gymPicker } from '../ui/gym-picker.js';
 import { gymWarning } from '../domain/gym-audit.js';
+import { bodyWeightField, seedRows, minutesField } from '../ui/loads-form.js';
+import { clampMinutes, DEFAULT_MINUTES } from '../domain/prescribe.js';
+import { normEquip } from '../domain/loads.js';
+import { LOAD_REF } from '../data/exload.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel, splitChoices } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
 import { ctxFor, adaptationLines, enableGymGroups } from '../core/session.js';
@@ -21,17 +25,17 @@ import { injuryMap } from '../ui/bodymap.js';
 
 // Quiz answers survive a reload (sessionStorage), so a refresh mid-quiz never yields a plan without a goal.
 const QUIZ_KEY = 'spotter.quiz';
-const blank = () => ({ goal: null, level: null, location: null, equipment: null, gym: [], days: null, injuries: [], nick: '', gender: null, split: null, _noneTapped: false });
+const blank = () => ({ goal: null, level: null, location: null, equipment: null, gym: [], days: null, injuries: [], nick: '', gender: null, split: null, _noneTapped: false, bw: null, seeds: {}, minutes: DEFAULT_MINUTES });
 const quiz = blank();
 try { Object.assign(quiz, JSON.parse(sessionStorage.getItem(QUIZ_KEY) || '{}')); } catch {}
 const keep = () => { try { sessionStorage.setItem(QUIZ_KEY, JSON.stringify(quiz)); } catch {} };
 export const resetQuiz = () => { Object.assign(quiz, blank()); try { sessionStorage.removeItem(QUIZ_KEY); } catch {} };
 
 // Steps: 1 goal, 2 level, 3 location, 4 equipment (skipped for «У залі»: everything is ticked, a chip on step 3 edits it),
-// 8 «Мій зал» (only for «У залі», skippable; comes after the location), 5 days, 6 injuries, 7 split.
+// 8 «Мій зал» (only for «У залі», skippable; comes after the location), 5 days, 6 injuries, 9 body weight + remembered weights (optional, skippable; engine phase 2), 7 split.
 // Name and gender come after the plan reveal.
 const gymSkips = () => quiz.location === 'gym';
-const stepList = () => (gymSkips() ? [1, 2, 3, 8, 5, 6, 7] : [1, 2, 3, 4, 5, 6, 7]);
+const stepList = () => (gymSkips() ? [1, 2, 3, 8, 5, 6, 9, 7] : [1, 2, 3, 4, 5, 6, 9, 7]);
 const STEPS = 7;
 // Required answers and the step that asks for them.
 const NEEDS = [['goal', 1, 'Спершу обери мету'], ['level', 2, 'Обери свій досвід'], ['location', 3, 'Обери, де тренуєшся'], ['days', 5, 'Обери кількість днів']];
@@ -77,7 +81,7 @@ const nextBtn = (n, ok, msg, label = 'Продовжити') => {
   const b = button(label, { size: 'lg', cls: 'q-next', onClick: () => {
     if (ok()) next(n);
     else {
-      quizError = msg; keep(); refresh(); haptic([20, 40, 20]);
+      quizError = typeof msg === 'function' ? msg() : msg; keep(); refresh(); haptic([20, 40, 20]);
       setTimeout(() => { const o = document.querySelector('.view:not(.leaving) .choices, .view:not(.leaving) .area-grid'); if (o && !reduced()) animate(o, [{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }], { duration: 380, easing: 'ease-out' }); }, 30);
     }
   } });
@@ -126,6 +130,7 @@ export function quizView(n) {
   if (n === 8) return gymStep(err);
   if (n === 5) return daysStep(err);
   if (n === 6) return injuriesStep(err);
+  if (n === 9) return weightStep(err);
   return splitStep(err);
 }
 
@@ -208,8 +213,9 @@ function daysStep(err) {
   const strip = h('div', { class: 'week-strip q-week', 'aria-hidden': 'true' });
   const week = d => { strip.hidden = !d; strip.replaceChildren(...(d ? WEEKDAYS.map((w, k) => h('span', { class: 'ws-day' + (d && WEEK_PATTERN[d].includes(k) ? ' on' : '') }, h('span', { class: 'ws-dot' }), w)) : [])); };
   week(quiz.days);
+  const mins = minutesField({ value: clampMinutes(quiz.minutes) ?? '', onChange: v => { quiz.minutes = v; quizError = null; keep(); } });
   return shell(5, { title: 'Скільки днів на тиждень?', sub: 'Реально, а не в ідеальний тиждень. Змінити можна будь-коли в профілі.', err,
-    content: [wrap, strip], footer: nextBtn(5, () => quiz.days, 'Обери кількість днів') });
+    content: [wrap, strip, mins], footer: nextBtn(5, () => quiz.days && clampMinutes(quiz.minutes) && Number.isInteger(quiz.minutes), () => (quiz.days ? 'Вкажи від 20 до 150 хвилин' : 'Обери кількість днів')) });
 }
 
 function injuriesStep(err) {
@@ -255,6 +261,25 @@ export function splitCard(sp, { selected, userDays, onPick, badge }) {
     h('span', { class: 'split-about' }, sp.about));
 }
 
+// Optional: body weight (starting loads) and, for lifters with a past, the weights they remember. Nothing here is required.
+// Remembered weights from the quiz draft: only for lifters with a past; «returning» ones are flagged so the first load is re-entry-careful.
+function seedsFromQuiz(q) {
+  if (!q.level || q.level === 'beginner') return {};
+  const t = new Date().toISOString();
+  return Object.fromEntries(Object.entries(q.seeds || {}).filter(([id, v]) => id in LOAD_REF && v && v.w > 0 && v.w <= 500 && Number.isInteger(v.r) && v.r >= 1 && v.r <= 30).map(([id, v]) => [id, { w: v.w, r: v.r, stale: q.level === 'returning', t }]));
+}
+
+function weightStep(err) {
+  const past = quiz.level && quiz.level !== 'beginner';
+  const skip = h('button', { type: 'button', class: 'link-btn q-skip', onclick: () => { quiz.bw = null; quiz.seeds = {}; keep(); next(9); } }, 'Пропустити');
+  const content = h('div', { class: 'stack-lg' },
+    bodyWeightField({ value: quiz.bw, onChange: v => { quiz.bw = v; keep(); } }),
+    past && h('div', { class: 'stack' }, h('p', { class: 'kicker' }, 'Пам’ятаєш робочі ваги?'),
+      seedRows({ seeds: quiz.seeds || {}, onChange: v => { quiz.seeds = v; keep(); } }),
+      h('p', { class: 'q-hint' }, 'Вага × повторень, як пам’ятаєш. Можна залишити порожнім: тоді стартуємо обережно й підберемо за першим підходом.')));
+  return shell(9, { title: 'Твоя вага', sub: 'Необов’язково. З нею стартові ваги підбираються точніше. Лишається на цьому телефоні.', err, content, footer: [nextBtn(9, () => true, ''), skip] });
+}
+
 function splitStep(err) {
   const days = quiz.days;
   const { rec, alt, rest } = splitChoices(days, quiz.level);
@@ -285,14 +310,17 @@ function splitStep(err) {
     const sp = splitById(quiz.split);
     const equipment = Array.isArray(quiz.equipment) ? quiz.equipment : defaultEquipment(quiz.location);
     s.profile = { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], equipment, gender: null };
+    const eqNow = normEquip(s.model?.equip);
+    s.model = { ...s.model, equip: normEquip({ ...eqNow, bw: quiz.bw }), seed: seedsFromQuiz(quiz) };
     // «Мій зал»: gym users only; empty = skipped = every machine available (null). A ticked machine switches its equipment group on.
     s.gym = quiz.location === 'gym' && Array.isArray(quiz.gym) && quiz.gym.length ? MACHINE_IDS.filter(id => quiz.gym.includes(id)) : null;
     if (s.gym) enableGymGroups(s.gym, MACHINES);
     s.nick = '';   // name and gender are asked after the plan reveal (optional)
-    s.settings = { ...s.settings, days: quiz.days, split: sp.id, location: quiz.location, weekdays: [...(DEFAULT_WEEKDAYS[quiz.days] || [])] };   // the split preview's weekdays are the starting choice
+    s.settings = { ...s.settings, days: quiz.days, split: sp.id, location: quiz.location, weekdays: [...(DEFAULT_WEEKDAYS[quiz.days] || [])], minutes: clampMinutes(quiz.minutes) };   // the split preview's weekdays are the starting choice
     s.rotation = 0;
     save();
     track('quiz_completed', { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], nick: '' });
+    track('settings_changed', { field: 'minutes', from: null, to: s.settings.minutes });
     track('equipment_set', { items: s.profile.equipment });
     if (s.gym) track('settings_changed', { field: 'gym', from: null, to: s.gym.length });
     track('split_chosen', { split: sp.id, splitDays: sp.days.length, userDays: quiz.days, fits: splitFits(sp, quiz.days), first: true, recommended: sp.id === rec.id });

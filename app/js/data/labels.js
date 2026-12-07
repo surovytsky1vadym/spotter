@@ -32,9 +32,10 @@ export const EQUIPMENT_IDS = EQUIPMENT.map(e => e.id);
 export const defaultEquipment = location => (location === 'home' ? ['dumbbells'] : [...EQUIPMENT_IDS]);
 
 export const GOALS = [
-  { id: 'gain', label: 'Набрати м’язову масу', hint: '10 повторень, більше ваги', photo: 'goal_gain' },
-  { id: 'cut', label: 'Скинути вагу', hint: '12 повторень, вищий темп', photo: 'goal_cut' },
+  { id: 'gain', label: 'Набрати м’язову масу', hint: '6–12 повторень, більше ваги', photo: 'goal_gain' },
+  { id: 'cut', label: 'Скинути вагу', hint: 'Тренуємося важко, щоб зберегти м’язи', photo: 'goal_cut' },
   { id: 'maintain', label: 'Тримати форму', hint: '10 повторень, рівний ритм', photo: 'goal_maintain' },
+  { id: 'strength', label: 'Стати сильнішим', hint: 'Менше повторень, більша вага, довший відпочинок', photo: 'goal_strength' },
 ];
 export const LEVELS = [
   { id: 'beginner', label: 'Тільки починаю', hint: 'Тренуюся менше пів року' },

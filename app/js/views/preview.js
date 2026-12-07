@@ -52,7 +52,7 @@ export function previewView() {
   const CI_DUP = /^(Сон < 5 год|Мало енергії):/;   // restated by the check-in notes, so not repeated
   const swaps = w.exercises.filter(x => x.swappedFrom && x.swapReason === 'pain' && !w.began);
   const lines = [
-    ...(w.notes.length ? [h('p', { class: 'note-sub adapt-line' }, 'Сьогодні по 3 підходи замість 4, вага та сама.')] : []),
+    ...(w.notes.length ? [h('p', { class: 'note-sub adapt-line' }, 'Сьогодні на підхід менше в кожній вправі, вага та сама.')] : []),
     ...(w.adapt || []).filter(n => !(w.notes.length && CI_DUP.test(n))).map(n => h('p', { class: 'note-sub adapt-line' }, n)),
     ...swaps.map(x => h('p', { class: 'note-sub adapt-line' }, `${exName(x.swappedFrom)} → ${exName(x.id)}, бо болить`)),
     ...(w.info || []).map(n => h('p', { class: 'note-sub adapt-line' }, n)),
@@ -71,7 +71,7 @@ export function previewView() {
     doneText: 'Зроблено. Можна братися до вправ', skippedText: 'Пропущено. Перший підхід зроби легшим',
     onState: v => { w.generalWarmup = v; save(); } });
 
-  const elapsed = h('span', { class: 'num' }, began ? clock((Date.now() - new Date(w.began || w.startedAt)) / 1000) : `~${estMinutes(live, s.settings.restSec)}`);
+  const elapsed = h('span', { class: 'num' }, began ? clock((Date.now() - new Date(w.began || w.startedAt)) / 1000) : `~${estMinutes(live, s.settings)}`);
   let tick;
   const node = h('div', { class: `preview c-${fam}` },
     h('div', { class: 'pv-hero' },

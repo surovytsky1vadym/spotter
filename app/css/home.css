@@ -100,3 +100,26 @@ a.plan-row:active { background: var(--surface-2); }
   .wk-rings { align-self: center; }
   .wk-side { flex: none; width: 100%; }
 }
+
+/* Missed sessions: Home card + options sheet */
+.missed-card { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); width: 100%; text-align: left; color: var(--text); margin-bottom: calc(var(--s4) - var(--section)); }
+.mc-main { display: flex; flex-direction: column; gap: 2px; }
+.mc-title { font-size: var(--fs-15); font-weight: 650; }
+.mc-text { font-size: var(--fs-13); line-height: 1.35; color: var(--text-3); }
+.missed-sheet { gap: var(--s3); }
+.missed-list { display: flex; flex-direction: column; gap: var(--s2); }
+.missed-opt { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 64px; padding: var(--s3) var(--s4); text-align: left; color: var(--text); background: var(--surface); border-radius: var(--r-row); box-shadow: var(--shadow-1); }
+.missed-opt:active { background: var(--surface-2); }
+.missed-opt.is-off { opacity: .6; }
+.mo-main { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.mo-title { font-size: var(--fs-15); font-weight: 650; line-height: 1.25; }
+.mo-sub { font-size: var(--fs-13); line-height: 1.35; color: var(--text-2); }
+.mo-chip { height: 22px; padding: 0 8px; font-size: var(--fs-12); margin-top: 2px; }
+.mo-fits { color: var(--success); }
+.mo-over { color: var(--text-2); }
+.mo-back { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 32px; color: var(--text-2); font-size: var(--fs-13); font-weight: 600; }
+.mo-back svg { transform: rotate(180deg); }
+.has-missed .hero:not(.hero-done) { min-height: 392px; }   /* the card above takes its room: the start button stays in view */
+
+.missed-manual { display: flex; justify-content: center; }
+.missed-manual-btn { font-size: var(--fs-13); font-weight: 500; color: var(--text-2); text-decoration-color: var(--text-3); }

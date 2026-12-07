@@ -59,7 +59,9 @@ test('beginners open B days with a guided lift in slot 1 (A day stays the A4 pla
   assert.equal(buildDay('full', beg, 'gain', 1)[0].id, 'leg_press');
   assert.equal(buildDay('upper', beg, 'gain', 1)[0].id, 'chest_press_machine');
   assert.equal(buildDay('push', beg, 'gain', 1)[0].id, 'chest_press_machine');
-  assert.equal(buildDay('full', gym({ level: 'returning' }), 'gain')[0].id, 'leg_press');
+  // Batch A (coach audit C.4 #9): a returning lifter gets the barbell on the A day; the guided opener stays for B/C days
+  assert.equal(buildDay('full', gym({ level: 'returning' }), 'gain')[0].id, 'squat');
+  assert.equal(buildDay('full', gym({ level: 'returning' }), 'gain', 1)[0].id, 'leg_press');
   assert.equal(buildDay('full', gym(), 'gain')[0].id, 'squat');
   assert.equal(buildDay('upper', gym(), 'gain')[0].id, 'bench_press');
 });
@@ -82,11 +84,12 @@ test('S6 guard: beginner Full Body week keeps Bench Press in every workout (A, B
   }
 });
 
-test('beginner A day keeps the A4 plan (Squat first); B/C days open with a guided lift; returners always do', () => {
+test('beginner A day keeps the A4 plan (Squat first); B/C days open with a guided lift; returners too, but only on B/C (Batch A)', () => {
   const day = (lvl, v) => buildDay('full', gym({ level: lvl }), 'gain', v)[0].id;
   assert.equal(day('beginner', 0), 'squat');
   assert.ok(['leg_press', 'goblet_squat'].includes(day('beginner', 1)), day('beginner', 1));
-  assert.ok(['leg_press', 'goblet_squat'].includes(day('returning', 0)), day('returning', 0));
+  assert.equal(day('returning', 0), 'squat');   // Batch A (coach audit C.4 #9): was a guided opener every day
+  assert.ok(['leg_press', 'goblet_squat'].includes(day('returning', 1)), day('returning', 1));
 });
 
 test('plate maths refuses absurd weights instead of allocating huge tables', () => {

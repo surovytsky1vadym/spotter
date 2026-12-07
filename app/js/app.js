@@ -46,7 +46,7 @@ addRoute(/^#\/?$/, () => { go(load().profile ? '#/home' : '#/welcome', { replace
 addRoute(/^#\/welcome$/, () => (load().profile ? (go('#/home', { replace: true }), null) : welcomeView()), { depth: 0, name: 'welcome' });
 addRoute(/^#\/install$/, installView, { depth: 1, name: 'install' });
 addRoute(/^#\/restore$/, restoreView, { depth: 1, name: 'restore' });
-for (let n = 1; n <= 8; n++) addRoute(new RegExp(`^#\\/quiz\\/${n}$`), () => quizView(n), { depth: 1 + n, name: 'quiz' });
+for (let n = 1; n <= 9; n++) addRoute(new RegExp(`^#\\/quiz\\/${n}$`), () => quizView(n), { depth: 1 + n, name: 'quiz' });
 addRoute(/^#\/building$/, buildingView, { depth: 10, name: 'building' });
 addRoute(/^#\/reveal$/, revealView, { depth: 11, auth: true, name: 'reveal' });
 

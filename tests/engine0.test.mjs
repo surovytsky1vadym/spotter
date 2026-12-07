@@ -136,6 +136,10 @@ test('golden plans: A4 contract profile and personas match the committed fixture
   const was = JSON.parse(fs.readFileSync(file, 'utf8'));
   assert.deepEqual(now.contract, was.contract, 'A4 contract profile (gain + beginner + gym, no injuries) must not change');
   assert.deepEqual(now.personas, was.personas);
-  // contract invariants of S1-HAPPY
-  for (const [k, day] of Object.entries(now.contract)) { assert.equal(day.length, 5, k); assert.ok(day.every(x => /:4x(10|30)$/.test(x)), k); }   // 4 x 10; timed holds (plank) 4 x 30 s
+  // contract invariants of S1-HAPPY: the A4 plan (full-body days) is exactly five exercises at 4 x 10; timed holds (plank) 4 x 30 s.
+  // Batch A: the profile's other day types (upper, lower, push, ...) follow the class-based prescription like every other profile (3-7 exercises, 2-4 sets).
+  for (const [k, day] of Object.entries(now.contract)) {
+    if (k.split('/')[1] === 'full') { assert.equal(day.length, 5, k); assert.ok(day.every(x => /:4x(10|30)$/.test(x)), k); }
+    else { assert.ok(day.length >= 3 && day.length <= 7, k); assert.ok(day.every(x => /:[2-4]x\d+$/.test(x)), k); }
+  }
 });

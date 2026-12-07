@@ -15,5 +15,5 @@ test('B9 #3: every day count has a recommended split that fits, up to 2 fitting 
 });
 test('B9 #3: beginners get Full Body ×3 for 3 days, lifters get PPL', () => {
   assert.equal(splitChoices(3, 'beginner').rec.id, 'fb3');
-  assert.equal(splitChoices(3, 'advanced').rec.id, 'ppl');
+  assert.equal(splitChoices(3, 'advanced').rec.id, 'fb3');   // Batch A (coach audit C.4 #14): PPL once a week per muscle is no longer the 3-day recommendation
 });

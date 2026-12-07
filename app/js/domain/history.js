@@ -41,7 +41,7 @@ export function updateRecord(state, wid, draft, now = new Date()) {
     const exNote = cleanNote(d.note, EX_NOTE_MAX);
     if (exNote !== (x.note || '')) { if (exNote) x.note = exNote; else delete x.note; changed.add('exercise_note'); }
     if (x.skipped || !Array.isArray(d.sets)) return;
-    const sets = d.sets.map(st => ({ w: parseWeight(st.w), r: parseReps(st.r) }));
+    const sets = d.sets.map((st, j) => ({ w: parseWeight(st.w), r: parseReps(st.r), ...(Number.isFinite(x.sets?.[j]?.rir) ? { rir: x.sets[j].rir } : {}) }));   // rir (the set-1 tap) survives an edit
     if (JSON.stringify(sets) !== JSON.stringify(x.sets || [])) { x.sets = sets; changed.add('sets'); }
   });
   if (!changed.size) return { record: rec, changed: [] };
@@ -60,7 +60,7 @@ export function deleteRecord(state, wid) {
   const wasLatest = state.history.every((r, k) => k === i || new Date(r.date) <= new Date(state.history[i].date));
   const [rec] = state.history.splice(i, 1);
   // Deleting the latest session steps the split rotation back so the cycle and A/B letter stay in step.
-  if (wasLatest && Number.isInteger(state.rotation)) state.rotation = Math.max(0, state.rotation - 1);
+  if (wasLatest && rec.fromMiss !== 'move' && Number.isInteger(state.rotation)) state.rotation = Math.max(0, state.rotation - 1);
   syncLastWeights(state);
   const still = new Set();
   for (const r of state.history) for (const x of r.exercises || []) if (!x.skipped && (x.sets || []).length) still.add(x.id);
