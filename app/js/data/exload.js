@@ -17,7 +17,7 @@ const R = {
   machine_pullover: 'pulldown .7', db_pullover: 'pulldown .4',
   // shoulders
   overhead_press: 'ohp 1', db_shoulder_press: 'ohp .4', machine_shoulder_press: 'ohp 1.1', smith_shoulder_press: 'ohp 1', landmine_press: 'ohp .8',
-  db_lateral_raise: 'iso .1', cable_lateral_raise: 'iso .08', machine_lateral_raise: 'iso .15', db_upright_row: 'iso .12', cable_upright_row: 'iso .22',
+  db_lateral_raise: 'iso .13', cable_lateral_raise: 'iso .1', machine_lateral_raise: 'iso .2', db_upright_row: 'iso .12', cable_upright_row: 'iso .22',
   cable_y_raise: 'iso .06', face_pull: 'iso .2', reverse_pec_deck: 'iso .22', db_rear_delt_fly: 'iso .07', db_rear_delt_row: 'iso .12', cable_rear_delt_fly: 'iso .12',
   // arms
   barbell_curl: 'iso .3', ez_bar_curl: 'iso .3', cable_curl: 'iso .3', db_curl: 'iso .14', hammer_curl: 'iso .16', preacher_curl: 'iso .25',
@@ -27,7 +27,7 @@ const R = {
   // legs
   squat: 'squat 1', front_squat: 'squat .8', smith_squat: 'squat .9', hack_squat: 'squat 1.1', leg_press: 'squat 1.25', one_leg_press: 'squat .7', belt_squat: 'squat .9',
   goblet_squat: 'squat .47', lunges_db: 'squat .25', bulgarian_split_squat: 'squat .22', db_step_up: 'squat .22',
-  deadlift: 'hinge 1.1', romanian_deadlift: 'hinge .8', trap_bar_deadlift: 'hinge 1', hip_thrust: 'hinge 1', machine_hip_thrust: 'hinge 1', cable_pull_through: 'hinge .35',
+  deadlift: 'hinge 1.1', romanian_deadlift: 'hinge .8', trap_bar_deadlift: 'hinge 1', hip_thrust: 'hinge 1', db_hip_thrust: 'hinge .35', machine_hip_thrust: 'hinge 1', cable_pull_through: 'hinge .35',
   kettlebell_swing: 'hinge .3', db_rdl: 'hinge .35', single_leg_rdl: 'hinge .2',
   leg_extension: 'isoL .5', seated_leg_curl: 'isoL .4', lying_leg_curl: 'isoL .35', hip_abduction_machine: 'isoL .5', hip_adduction_machine: 'isoL .5',
   cable_kickback: 'isoL .15', glute_kickback_machine: 'isoL .25', glute_ham_raise: 'isoL .2', reverse_hyper: 'isoL .3',

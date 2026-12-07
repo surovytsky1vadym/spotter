@@ -63,20 +63,26 @@ test('warm-up ramp: ~50% x 8 then ~70% x 5, 2,5 kg steps, never under the bar', 
 
 const slot = (id, w = '') => ({ id, muscle: 'x', sets: 4, reps: 10, skipped: false, prefill: null, log: Array.from({ length: 4 }, () => ({ w, r: '10', done: false })) });
 
-test('only the first barbell compound gets warm-ups, and they follow its first working weight', () => {
+test('only the first compound of a movement family gets warm-ups (batch 13), and they follow its first working weight', () => {
   const ex = [slot('db_curl'), slot('bench_press', '80'), slot('squat', '100')];
   assert.equal(firstCompoundIndex(ex), 1);
   syncWarmups(ex);
   assert.deepEqual(ex[1].warm.map(r => [r.w, r.r]), [['40', '8'], ['55', '5']]);
   assert.equal(ex[0].warm, undefined);
-  assert.equal(ex[2].warm, undefined);
+  assert.ok(ex[2].warm, 'the squat is a different family (legs) from the press: it keeps its own ramp');
   ex[1].log[0].w = '100'; syncWarmups(ex);
   assert.deepEqual(ex[1].warm.map(r => r.w), ['50', '70']);                 // auto rows follow
   ex[1].warm[0].w = '45'; ex[1].warm[0].auto = false; ex[1].log[0].w = '60'; syncWarmups(ex);
   assert.deepEqual(ex[1].warm.map(r => r.w), ['45', '42.5']);               // edited row stays, auto row follows
-  ex[1].skipped = true; syncWarmups(ex);                                    // skip moves the ramp to the next compound
+  ex[1].skipped = true; syncWarmups(ex);                                    // skip drops that lift's ramp; a later press of the same family would take it over
   assert.equal(ex[1].warm, undefined);
   assert.ok(ex[2].warm);
+  const rows = [slot('bench_press', '80'), slot('overhead_press', '40'), slot('barbell_row', '60')];
+  syncWarmups(rows);
+  assert.ok(rows[0].warm && !rows[1].warm, 'bench is warmed up, the overhead press (same push family) is not');
+  assert.ok(rows[2].warm, 'the row is a pull: its own ramp');
+  rows[0].skipped = true; syncWarmups(rows);
+  assert.equal(rows[0].warm, undefined); assert.ok(rows[1].warm, 'skip hands the push ramp to the overhead press');
 });
 
 test('warm-up sets stay out of volume, PRs and suggestions', () => {
@@ -90,15 +96,15 @@ test('warm-up sets stay out of volume, PRs and suggestions', () => {
   const x = w.exercises[i];
   x.log.forEach(l => { l.w = '80'; l.r = '10'; l.done = true; });
   syncWarmups(w.exercises);
-  // Batch A: a prescribed main lift gets the intensity-keyed ramp (bar x 10, then 45 / 65 %); the frozen A4 plan keeps the old two-step ramp
-  assert.equal(x.warm.length, 3);
+  // Batch A: a prescribed main lift gets the intensity-keyed ramp (bar x 10, then 45 / 65 %); batch 13 keeps at most 2 sets of it (3 only for a very heavy strength lift)
+  assert.equal(x.warm.length, 2);
   x.warm.forEach(l => { l.done = true; });
   const rec = session.commitWorkout();
   const re = rec.exercises[i];
   assert.equal(x.sets, 3, 'an intermediate gain main lift is 3 sets');   // literal, not derived
   assert.equal(re.sets.length, 3, 'only working sets recorded as sets');
   assert.ok(re.sets.every(s => s.w === 80));
-  assert.deepEqual(re.warmups, [{ w: 20, r: 10 }, { w: 35, r: 5 }, { w: 52.5, r: 3 }]);
+  assert.deepEqual(re.warmups, [{ w: 35, r: 5 }, { w: 52.5, r: 3 }]);
   const own = re.sets.reduce((a, s) => a + s.w * s.r, 0);
   const others = rec.exercises.filter((_, k) => k !== i).reduce((a, y) => a + y.sets.reduce((b, s) => b + s.w * s.r, 0), 0);
   assert.equal(volume(rec), own + others, 'volume ignores warm-ups');
@@ -118,16 +124,20 @@ test('light warm-up: one ~50% x 10 set, 2,5 kg steps, nothing for light or missi
   assert.deepEqual(lightWarmup(null), []);
 });
 
-test('first exercise of each new muscle group is warmed up, later ones of the same group are not', () => {
+test('batch 13: only the first compound of each movement family is warmed up; isolation lifts and later presses are not', () => {
   const ex = [mslot('bench_press', 'chest', '80'), mslot('incline_db_press', 'chest', '30'), mslot('overhead_press', 'shoulders', '40'),
     mslot('lateral_raise', 'shoulders', '10'), mslot('triceps_pushdown', 'triceps', '30')];
   syncWarmups(ex);
-  assert.deepEqual(ex[0].warm.map(r => [r.w, r.r]), [['40', '8'], ['55', '5']]);   // chest opener: full ramp
+  assert.deepEqual(ex[0].warm.map(r => [r.w, r.r]), [['40', '8'], ['55', '5']]);   // push opener: two sets
   assert.equal(ex[1].warm, undefined);                                             // same muscle
-  assert.deepEqual(ex[2].warm.map(r => [r.w, r.r]), [['20', '8'], ['27.5', '5']]);   // shoulders opener (compound)
+  assert.equal(ex[2].warm, undefined);                                             // another press: same family, no second ramp
   assert.equal(ex[3].warm, undefined);
-  assert.deepEqual(ex[4].warm.map(r => [r.w, r.r]), [['15', '10']]);               // triceps opener: one light set
+  assert.equal(ex[4].warm, undefined);                                             // no light opener for a pushdown
   assert.ok(ex.every(x => !x.warm || x.warm.every(r => r.auto && !r.done)));
+  // a full-body day: one ramp per family (legs, push, pull), never more than 2 sets each below a very heavy single
+  const fb = [mslot('squat', 'quads', '100'), mslot('bench_press', 'chest', '80'), mslot('barbell_row', 'back', '70'), mslot('romanian_deadlift', 'hamstrings', '90')];
+  syncWarmups(fb);
+  assert.deepEqual(fb.map(x => x.warm?.length || 0), [2, 2, 2, 0], 'RDL follows the squat in the legs family: no ramp');
 });
 
 test('bodyweight openers and skipped exercises: warm-ups skip or move on', () => {
@@ -153,7 +163,7 @@ test('warm-ups on every muscle opener still never count as volume, sets or PRs',
   w.exercises.forEach(x => x.log.forEach(l => { l.w = '40'; l.r = '10'; l.done = true; }));
   syncWarmups(w.exercises);
   const withWarm = w.exercises.filter(x => x.warm);
-  assert.ok(withWarm.length >= 2, 'several muscle groups carry warm-ups');
+  assert.ok(withWarm.length >= 1 && withWarm.length <= 3, 'a push / pull / legs family carries the warm-up, never every muscle');
   withWarm.forEach(x => x.warm.forEach(l => { l.done = true; }));
   const rec = session.commitWorkout();
   assert.ok(rec.exercises.every(e => e.sets.every(s => s.w === 40)), 'only working sets in sets');

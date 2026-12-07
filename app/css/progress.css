@@ -208,8 +208,8 @@
 .b-chart-sub { font-size: var(--fs-13); color: var(--text-3); padding: 0 2px; }
 .b-muscles { padding: var(--s4); display: flex; flex-direction: column; align-items: center; gap: var(--s4); }
 .b-mlist { width: 100%; display: flex; flex-direction: column; gap: 10px; padding: var(--s4) var(--s1) 0; border-top: 0.5px solid var(--line); }
-.b-mlist li { display: grid; grid-template-columns: 112px 1fr 36px; align-items: center; gap: var(--s3); }
-.b-mlist-name { display: flex; align-items: center; gap: 8px; font-size: var(--fs-15); font-weight: 600; white-space: nowrap; overflow: hidden; }
+.b-mlist li { display: grid; grid-template-columns: minmax(124px, 40%) 1fr 32px; align-items: center; gap: var(--s3); }
+.b-mlist-name { display: flex; align-items: center; gap: 8px; font-size: var(--fs-15); font-weight: 600; line-height: 1.2; min-width: 0; } .b-mlist-name i { flex: none; }
 .b-mlist-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .b-mlist-fill { display: block; height: 100%; border-radius: 3px; background: var(--fam, var(--accent)); }
 .b-mlist-v { text-align: right; font-size: var(--fs-13); color: var(--text-2); font-weight: 650; }

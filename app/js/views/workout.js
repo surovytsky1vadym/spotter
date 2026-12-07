@@ -17,7 +17,7 @@ import { adviseFor, adviseBodyweight, repGoal, targetReps, stepFor } from '../do
 import { probeResult, progWhyText } from '../domain/progression.js';
 import { calibrate, implOf, normEquip, whyText, incFor } from '../domain/loads.js';
 import { usesPlates, platesPerSide, syncWarmups, PLATES } from '../domain/barbell.js';
-import { restFor, prescriptionLine, restLabel, restWhy } from '../domain/prescribe.js';
+import { restFor, prescriptionLine, restLabel, restWhy, setsRepsOf, reserveText } from '../domain/prescribe.js';
 import { ctxFor, backoffKg, quickSwap, pickExercise, easierFor, recordPain, regionsFor, painCap, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
 
 const lib = await import('./library.js').catch(() => null);
@@ -63,6 +63,13 @@ export async function saveFlow() {
   }
   const untouched = untouchedSlots(w);
   if (untouched.length === w.exercises.length) { toast('Познач хоча б один виконаний підхід', { tone: 'error' }); return; }
+  // Batch 13: a token session (one set, one minute) is not a workout and must not feed the streak or the week goal: under a third of the planned sets → offer to discard.
+  const t = totals(w);
+  if (t.total > 0 && t.done < Math.ceil(t.total / 3)) {
+    const drop = await confirmSheet({ title: 'Це ще не тренування', text: `Виконано ${t.done} з ${t.total} підходів. Таке не зарахуємо як тренування й не додамо до серії. Скинути його чи продовжити?`, ok: 'Скинути тренування', cancel: 'Продовжити', danger: true, ic: 'info' });
+    if (drop) { stopRest(); cancelWorkout(); go('#/home', { dir: 'down', replace: true }); }
+    return;
+  }
   if (untouched.length) {
     const n = untouched.length;
     const ok = await confirmSheet({ title: `${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} без підходів`, text: 'Вони збережуться як пропущені.', ok: 'Зберегти', cancel: 'Повернутися', ic: 'info' });
@@ -81,24 +88,83 @@ export async function cancelFlow() {
   go('#/home', { dir: 'down', replace: true });
 }
 
-// «3 × 8–10 · запас 2» (a top-set scheme says so: one heavy set, then lighter ones).
+// «3 × 8–10 · ще 2 в запасі» (a top-set scheme says so: one heavy set, then lighter ones).
 function setsTitle(x, timed) {
   const rx = x.rx, unit = timed ? ' с' : '';
-  if (rx.scheme === 'top' && x.sets >= 2) return `1 головний + ${x.sets - 1} ${plural(x.sets - 1, ['легший', 'легші', 'легших'])} по ${rx.range[0]} · запас ${rx.rir[0] === rx.rir[1] ? rx.rir[0] : rx.rir.join('–')}`;
+  if (rx.scheme === 'top' && x.sets >= 2) return `1 головний + ${x.sets - 1} ${plural(x.sets - 1, ['легший', 'легші', 'легших'])} по ${rx.range[0]} · ${reserveText(rx)}`;
   return prescriptionLine({ ...x, rx }) + unit;
 }
 
 // ---------- rest timer (floating pill, survives page changes) ----------
-const rest = { endAt: 0, total: 0, el: null, raf: 0, done: false };
+// Works from an end timestamp, so backgrounding the app cannot stall it. At zero: beep (Web Audio, unlocked on a tap), vibration,
+// a system notification when the app is hidden, and a visible «Час! Наступний підхід» state that stays until tapped or the next set is logged.
+const rest = { endAt: 0, total: 0, el: null, raf: 0, done: false, active: false, key: null, timeout: 0 };
 const R = 15, C = 2 * Math.PI * R;
-export function startRest(sec) {
-  rest.total = sec; rest.endAt = Date.now() + sec * 1000; rest.done = false;
+let audio = null;
+// Call from a user tap (the set check): iOS only lets a context start from a gesture.
+export function unlockAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audio = audio || new AC();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+  } catch { /* no sound: the visual end state still shows */ }
+}
+function beep() {
+  try {
+    if (!audio) return;
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    const t0 = audio.currentTime;
+    [0, 0.28, 0.56].forEach((d, k) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'sine'; o.frequency.value = k === 2 ? 1040 : 784;
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.35, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.22);
+      o.connect(g); g.connect(audio.destination); o.start(t0 + d); o.stop(t0 + d + 0.25);
+    });
+  } catch { /* ignore */ }
+}
+const NOTIF_ASKED = 'spotter-notif-asked';
+// Asked once, politely, from a tap on the toast button; never on load. Only when the browser can still ask.
+export function offerNotifications() {
+  try {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'default' || localStorage.getItem(NOTIF_ASKED)) return;
+    localStorage.setItem(NOTIF_ASKED, '1');
+    toast('Сповістити, коли пауза закінчиться?', { ms: 6000, action: { label: 'Так', onClick: () => { try { Notification.requestPermission(); } catch { /* ignore */ } } } });
+  } catch { /* storage blocked: skip the offer */ }
+}
+export function startRest(sec, key = null) {
+  clearTimeout(rest.timeout);
+  rest.total = sec; rest.endAt = Date.now() + sec * 1000; rest.done = false; rest.active = true; rest.key = key;
+  rest.el?.classList.remove('finished', 'ending');
   track('rest_timer', { action: 'start', sec });
+  rest.timeout = setTimeout(finishRest, sec * 1000 + 30);   // backup for a throttled frame loop
   mountRest();
 }
 export function stopRest() {
-  cancelAnimationFrame(rest.raf); rest.endAt = 0;
+  cancelAnimationFrame(rest.raf); clearTimeout(rest.timeout); rest.endAt = 0; rest.active = false; rest.done = false;
   if (rest.el) { const el = rest.el; rest.el = null; animate(el, [{ opacity: 1, transform: 'translate(-50%,0) scale(1)' }, { opacity: 0, transform: 'translate(-50%,12px) scale(.9)' }], { duration: 220 }).finished.then(() => el.remove(), () => el.remove()); }
+}
+function finishRest() {
+  if (!rest.active || rest.done || Date.now() < rest.endAt - 50) return;
+  rest.done = true;
+  haptic([180, 90, 180]);
+  try { navigator.vibrate?.([200, 100, 200]); } catch { /* ignore */ }
+  beep();
+  track('rest_timer', { action: 'done', sec: rest.total });
+  if (document.hidden) {
+    try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('Час! Наступний підхід', { body: 'Пауза закінчилась', tag: 'spotter-rest', silent: false }); } catch { /* ignore */ }
+  }
+  paintRest();
+}
+function paintRest() {
+  if (!rest.el) return;
+  const left = Math.max(0, (rest.endAt - Date.now()) / 1000);
+  rest.time.textContent = clock(Math.ceil(left));
+  rest.arc.setAttribute('stroke-dashoffset', String(C * (1 - left / Math.max(1, rest.total))));
+  rest.el.classList.toggle('ending', !rest.done && left <= 5);
+  rest.el.classList.toggle('finished', rest.done);
+  rest.el.setAttribute('aria-label', rest.done ? 'Час! Наступний підхід' : 'Пауза між підходами');
+  if (rest.done) rest.time.textContent = '0:00';
 }
 function mountRest() {
   if (!rest.el) {
@@ -108,34 +174,28 @@ function mountRest() {
     rest.el = h('div', { class: 'rest-pill', role: 'timer', 'aria-label': 'Пауза між підходами' },
       h('span', { class: 'rest-ring-wrap' }, ring, icon('timer', 14)),
       h('span', { class: 'rest-text' }, h('span', { class: 'rest-label' }, 'Пауза'), time),
-      h('button', { type: 'button', class: 'rest-btn', 'aria-label': 'Додати 15 секунд', onclick: () => {
+      h('span', { class: 'rest-done-text', 'aria-live': 'polite' }, 'Час! Наступний підхід'),
+      h('button', { type: 'button', class: 'rest-btn rest-plus', 'aria-label': 'Додати 15 секунд', onclick: () => {
         rest.endAt += 15000; rest.total += 15; track('rest_timer', { action: 'extend', sec: 15 }); haptic(6);
+        clearTimeout(rest.timeout); rest.timeout = setTimeout(finishRest, Math.max(0, rest.endAt - Date.now()) + 30);
       } }, '+15'),
-      h('button', { type: 'button', class: 'rest-btn rest-skip', 'aria-label': 'Пропустити відпочинок', onclick: () => { track('rest_timer', { action: 'skip', sec: Math.round((rest.endAt - Date.now()) / 1000) }); stopRest(); } }, 'Пропустити'));
+      h('button', { type: 'button', class: 'rest-btn rest-skip', 'aria-label': 'Пропустити відпочинок', onclick: () => { track('rest_timer', { action: 'skip', sec: Math.round((rest.endAt - Date.now()) / 1000) }); stopRest(); } }, 'Пропустити'),
+      h('button', { type: 'button', class: 'rest-btn rest-ok', 'aria-label': 'Закрити нагадування', onclick: () => stopRest() }, 'Ок'));
     rest.arc = arc; rest.time = time;
     document.getElementById('app').append(rest.el);
     animate(rest.el, [{ opacity: 0, transform: 'translate(-50%,14px) scale(.86)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 520, easing: EASE.spring, fill: 'none' });
   }
   const loop = () => {
     if (!rest.el) return;
-    const left = Math.max(0, (rest.endAt - Date.now()) / 1000);
-    rest.time.textContent = clock(Math.ceil(left));
-    rest.arc.setAttribute('stroke-dashoffset', String(C * (1 - left / Math.max(1, rest.total))));
-    rest.el.classList.toggle('ending', left <= 5);
-    if (left <= 0 && !rest.done) {
-      rest.done = true;
-      haptic([180, 90, 180]);
-      track('rest_timer', { action: 'done', sec: rest.total });
-      rest.el.classList.add('finished');
-      rest.time.textContent = 'Час!';
-      setTimeout(stopRest, 1600);
-      return;
-    }
-    rest.raf = requestAnimationFrame(loop);
+    if (Date.now() >= rest.endAt) finishRest();
+    paintRest();
+    if (!rest.done) rest.raf = requestAnimationFrame(loop);
   };
   cancelAnimationFrame(rest.raf);
   loop();
 }
+// Back from the background: the frame loop may have been paused; catch up at once.
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && rest.active) { if (Date.now() >= rest.endAt) finishRest(); if (rest.el) mountRest(); } });
 
 // ---------- plate calculator (F12) ----------
 const PLATE_CLS = { 25: 'p25', 20: 'p20', 15: 'p15', 10: 'p10', 5: 'p5', 2.5: 'p2', 1.25: 'p1' };
@@ -195,9 +255,19 @@ function player(e) {
 
 // ---------- page ----------
 // Kept English on purpose: acceptance S1-EDGE asserts /dumbbells|bodyweight/ on this line (A4 spec), so it cannot be translated yet.
-const EQ_LABEL = { barbell: 'Barbell', dumbbells: 'Dumbbells', bench: 'Bench', pullup_bar: 'Pull-up bar', machines: 'Machines', cables: 'Cables' };
-const equipText = e => { const n = needsOf(e); return n.length ? n.map(x => EQ_LABEL[x] || x).join(' + ') : 'Bodyweight'; };
+const EQ_LABEL = { barbell: 'Штанга', dumbbells: 'Гантелі', bench: 'Лава', pullup_bar: 'Турнік', machines: 'Тренажери', cables: 'Блоки' };
+const equipText = e => { const n = needsOf(e); return n.length ? n.map(x => EQ_LABEL[x] || x).join(' + ') : 'Власна вага'; };
 const REASON_TEXT = { easier: 'легша версія', pain: 'болить', busy: 'тренажер зайнятий', no_equipment: 'немає обладнання', dislike: 'за твоїм вибором', manual: 'за твоїм вибором' };
+
+// Batch 13: the long rest / progression explanation sits behind a «Чому так» toggle (collapsed on every exercise).
+function whyBlock(text) {
+  const p = h('p', { class: 'sets-rx', id: 'sets-why', hidden: true }, text);
+  const b = h('button', { type: 'button', class: 'why-toggle', 'aria-expanded': 'false', 'aria-controls': 'sets-why', onclick: () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(open)); p.hidden = !open; haptic(6);
+  } }, 'Чому так', icon('chevron', 14));
+  return h('div', { class: 'why-wrap' }, b, p);
+}
 
 export function exerciseView(i) {
   const s = load(); const w = s.active;
@@ -252,8 +322,11 @@ export function exerciseView(i) {
     (x.warm || []).forEach((l, m) => { const v = String(l.w).replace('.', ','); if (warmIns[m] && warmIns[m].value !== v) warmIns[m].value = v; });
   };
   const errFns = [];
-  const setW = (j, val) => {
-    const l = x.log[j], prev = l.w; l.w = val; inputs[j] && (inputs[j].value = val); errFns[j]?.(false);
+  // Batch 13: the start-weight chip and its why-line go away once the user answers (Легко/Якраз/Важко), types a weight or ticks set 1.
+  const hintEls = [];
+  const dropHints = () => { hintEls.splice(0).forEach(el => el?.remove()); };
+  const setW = (j, val, byUser = false) => {
+    const l = x.log[j], prev = l.w; l.w = val; if (j === 0 && byUser) dropHints(); inputs[j] && (inputs[j].value = val); errFns[j]?.(false);
     // Carry the new weight to later sets that still hold the old value.
     // Top-set scheme: the back-off sets follow the top set at -10 %.
     x.log.forEach((k, m) => { if (m > j && !k.done && (k.w === '' || k.w === prev || (j === 0 && x.rx?.scheme === 'top' && k.w === backoffKg(prev, x.rx, e, s.model?.equip)))) { k.w = j === 0 && m > 0 ? backoffKg(val, x.rx, e, s.model?.equip) : val; if (inputs[m]) inputs[m].value = k.w; } });
@@ -284,7 +357,7 @@ export function exerciseView(i) {
   function fillWarm() {
     warmIns.length = 0;
     const rs = warmRows();
-    warmHost.replaceChildren(...(rs.length ? [h('div', { class: 'warm-block' }, h('p', { class: 'warm-cap' }, h('span', { class: 'tag-warm' }, 'Розминка'), 'не входить у підсумок'), rs), h('p', { class: 'warm-cap work' }, 'Робочі підходи')] : []));
+    warmHost.replaceChildren(...(rs.length ? [h('div', { class: 'warm-block' }, h('p', { class: 'warm-cap' }, h('span', { class: 'tag-warm' }, 'Розминка'), 'за бажанням · не входить у підсумок'), rs), h('p', { class: 'warm-cap work' }, 'Робочі підходи')] : []));
   }
   fillWarm();
   const rows = x.log.map((l, j) => {
@@ -294,7 +367,7 @@ export function exerciseView(i) {
     errFns[j] = setErr;
     const wIn = e.bw ? null : h('input', { class: 'set-input num' + (invalid ? ' invalid' : ''), id: `w-${j}`, name: `weight-${j}`, inputmode: 'decimal', autocomplete: 'off',
       enterkeyhint: 'done', value: l.w, placeholder: j > 0 && x.log[j - 1].w ? x.log[j - 1].w : sug ? String(sug.kg).replace('.', ',') : '—', 'aria-label': `Вага, підхід ${j + 1}, кг`, 'aria-invalid': invalid ? 'true' : null, 'aria-describedby': `err-${j}`,
-      onfocus: selectAll, oninput: ev => { setW(j, ev.target.value); setErr(false); } });
+      onfocus: selectAll, oninput: ev => { setW(j, ev.target.value, true); setErr(false); } });
     inputs[j] = wIn;
     const rIn = h('input', { class: 'set-input num', id: `r-${j}`, name: `reps-${j}`, inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', value: l.r,
       'aria-label': timed ? `Секунди, підхід ${j + 1}` : `Повторення, підхід ${j + 1}`, onfocus: selectAll, oninput: ev => { l.r = ev.target.value; save(); } });
@@ -314,13 +387,17 @@ export function exerciseView(i) {
         if (e.bw) l.w = '0';
         setErr(false);
         l.done = !l.done; check.classList.toggle('on', l.done); check.setAttribute('aria-pressed', String(l.done));
+        if (j === 0 && l.done) dropHints();
         row.classList.toggle('done', l.done); save(); refreshBar(); paintSegs(); paintCount(); paintCurrent();
         if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
         if (l.done) {
           haptic(14);
           if (!reduced()) animate(check, [{ transform: 'scale(.7)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 420, easing: EASE.out, fill: 'none' });
           const wholeDone = totals(w).done === totals(w).total;
-          if (!wholeDone) startRest(restFor(x.rx, { reps: parseInt(l.r, 10), index: j }, s.settings));
+          unlockAudio();
+          if (wholeDone) stopRest();
+          if (!wholeDone) { startRest(restFor(x.rx, { reps: parseInt(l.r, 10), index: j }, s.settings), i); offerNotifications(); }
+          nextRowIntoView(j);
           if (doneSets(x) === x.sets) toast(last ? 'Остання вправа готова' : `${exName(e)} — готово`, { tone: 'ok', ms: 1600 });
         }
       } }, icon('check', 22, { stroke: 2.6 }));
@@ -336,15 +413,35 @@ export function exerciseView(i) {
     const steps = h('div', { class: 'set-steps' }, h('span', {}),
       e.bw ? h('span', {}) : h('div', { class: 'step-pair' }, stepper(`−${kgLabel}`, `Мінус ${kgLabel} кг`, () => bumpW(-wStep)), stepper(`+${kgLabel}`, `Плюс ${kgLabel} кг`, () => bumpW(wStep))),
       h('div', { class: 'step-pair' }, stepper(`−${rdelta}`, `Мінус ${rdelta}`, () => bumpR(-rdelta)), stepper(`+${rdelta}`, `Плюс ${rdelta}`, () => bumpR(rdelta))), h('span', {}));
-    const chipSlot = j === 0 && sug ? h('button', { type: 'button', class: 'sug-chip', onclick: () => {
+    const chipSlot = j === 0 && sug && !x.fb && !x.log[0].done ? h('button', { type: 'button', class: 'sug-chip', onclick: () => {
       setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
     } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
     const bwText = bwAdv && bwAdv.kind !== 'hold' ? `${whyOf(bwAdv.why)}${bwAdv.to ? ` ${exName(exById(bwAdv.to))}.` : ''}` : '';
     const goalText = goalReps ? `Ціль: щонайменше ${goalReps} ${plural(goalReps, ['повтор', 'повтори', 'повторів'])} у кожному підході` : '';
-    const hintLine = j === 0 && (sug?.why || bwText || goalText) ? h('p', { class: `sug-why${goalText && !sug?.why && !bwText ? ' goal-reps' : ''}` }, sug?.why ? whyOf(sug.why) : bwText || goalText) : null;
+    const hintLine = j === 0 && !x.fb && !x.log[0].done && (sug?.why || bwText || goalText) ? h('p', { class: `sug-why${goalText && !sug?.why && !bwText ? ' goal-reps' : ''}` }, sug?.why ? whyOf(sug.why) : bwText || goalText) : null;
+    if (j === 0) hintEls.push(chipSlot, hintLine);
     return h('div', { class: 'set-wrap' }, row, chipSlot, hintLine, steps, err);
   });
   const wraps = rows;
+  // After a ✓ the next set row (or, after set 1, the «Легко / Якраз / Важко» question when it is close) scrolls into view above the rest pill.
+  const nextRowIntoView = j => {
+    const next = wraps[x.log.findIndex((l, m) => m > j && !l.done)] || wraps[x.log.findIndex(l => !l.done)];
+    if (!next) return;
+    requestAnimationFrame(() => {
+      try {
+        let sc = next.parentElement;
+        while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+        const nr = next.getBoundingClientRect(), H = window.innerHeight;
+        const pill = rest.el?.getBoundingClientRect(), limit = (pill && pill.height ? pill.top : H - 150) - 12;
+        // next row 150px under the header; if the Легко / Якраз / Важко question is up, move far enough that it clears the pill, but keep the next row on screen
+        const d1 = nr.top - 150, d2 = !fb.hidden ? fb.getBoundingClientRect().bottom - limit : -Infinity;
+        const dy = Math.min(Math.max(d1, d2), nr.top - 100);
+        if (Math.abs(dy) < 2) return;
+        const beh = reduced() ? 'auto' : 'smooth';
+        if (sc) sc.scrollBy({ top: dy, behavior: beh }); else window.scrollBy({ top: dy, behavior: beh });
+      } catch { /* old engine: no scroll */ }
+    });
+  };
   const paintCurrent = () => {
     const cur = x.log.findIndex(l => !l.done);
     wraps.forEach((wr, j) => wr.classList.toggle('current', j === cur));
@@ -357,7 +454,7 @@ export function exerciseView(i) {
     fb.hidden = !show;
   };
   [['easy', 'Легко'], ['ok', 'Якраз'], ['hard', 'Важко']].forEach(([id, label]) => fb.append(h('button', { type: 'button', class: 'fb-btn', onclick: () => {
-    x.fb = id;
+    x.fb = id; dropHints();
     const w0 = kgOk(x.log[0].w) > 0 ? kgOk(x.log[0].w) : null, reps0 = parseInt(x.log[0].r, 10);
     // First time on the lift: calibrate. First session after a break: the probe decides (coach audit D.3). Otherwise the tap only records the RIR for progression.
     let nw = null, probeMsg = '', dropped = false;
@@ -419,7 +516,7 @@ export function exerciseView(i) {
       refresh();
     };
     close = sheet(h('div', { class: 'sheet-body' },
-      sheetHead('Чому замінюємо?', { sub: `Буде інша вправа на ${MUSCLE[x.muscle]} з тими ж ${x.sets}×${x.reps}.` }),
+      sheetHead('Чому замінюємо?', { sub: `Буде інша вправа на ${MUSCLE[x.muscle]} з тими ж ${setsRepsOf(x)}.` }),
       h('div', { class: 'reason-list' },
         easy && h('button', { type: 'button', class: 'reason', onclick: takeEasier },
           h('span', { class: 'reason-ic' }, icon('rotate', 20)), h('span', { class: 'grow' }, `Легша версія: ${exName(easy)}`), icon('chevron', 16)),
@@ -474,7 +571,7 @@ export function exerciseView(i) {
           h('div', { class: 'sets-head' },
             h('h2', { class: 'sets-title' + (x.rx && !x.rx.legacy ? ' rx' : ''), id: 'sets-title' }, x.rx && !x.rx.legacy ? setsTitle(x, timed) : `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
             x.prefill != null && !e.bw ? h('span', { class: 'memory-chip' }, icon('rotate', 14), `Минулого разу ${fmtKg(x.prefill)} кг`) : count),
-          x.rx && !x.rx.legacy && h('p', { class: 'sets-rx' }, `Відпочинок ${restLabel(restFor(x.rx, { reps: x.reps, index: 1 }, s.settings))}. ${restWhy(x.rx)} Таймер — мінімум: можна почати пізніше.`),
+          x.rx && !x.rx.legacy && whyBlock(`Відпочинок ${restLabel(restFor(x.rx, { reps: x.reps, index: 1 }, s.settings))}. ${restWhy(x.rx)} Таймер — мінімум: можна почати пізніше.`),
           h('div', { class: 'set-cols' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : term('Повт', 'reps')), h('span', {}, '')),
           h('div', { class: 'sets' }, warmHost, rows),
           painBtn,
@@ -499,7 +596,7 @@ export function exerciseView(i) {
     title: `Вправа ${i + 1} з ${n}`, chrome: 'none', className: 'view-live', node, footer,
     onMount: el => {
       tick = setInterval(() => { elapsed.textContent = clock((Date.now() - new Date(w.began)) / 1000); }, 1000);
-      if (rest.endAt > Date.now()) mountRest();
+      if (rest.active && rest.key === i) mountRest(); else if (rest.active) stopRest();
       if (errorAt) { const inp = el.querySelector(`#w-${errorAt[1]}`); inp?.scrollIntoView({ block: 'center' }); }
       swipe(el, i, n);
     },

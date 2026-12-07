@@ -5,6 +5,7 @@
 // Every `video` id was verified via YouTube oEmbed (2026-11-29) and is a vertical
 // Short of ≤60 s; the comment shows the oEmbed title | channel (author_name). Human review list: docs/videos-review.md
 // v6b: `machine` = id from data/machines.js (my-gym picker); `catalog: true` = hidden from plans until the user picks their gym (state.gym array).
+// `swapOnly: true` = a stand-in offered only when a swap is for a busy machine or missing equipment (plans and pickers never list it, so existing plans stay as they were).
 // `gentle: true` = pain-friendly variant (engine phase 1): offered only while a region is flagged, so plans of users without pain stay as they were.
 // Rules: home:true only if needs ⊆ [dumbbells]; calves keep EXACTLY ONE home:true option (spec S4 negative case).
 
@@ -576,6 +577,15 @@ export const EXERCISES = [
     bw: false,
   },
   {
+    id: 'db_hip_thrust', name: 'Хіп-траст з гантелею', muscle: 'glutes', equip: 'dumbbell', home: false, level: 1,
+    nameEn: 'Dumbbell Hip Thrust', secondary: ['hamstrings', 'quads'], needs: ['dumbbells', 'bench'],
+    loads: ['hip', 'lower_back'],
+    cues: ['Лопатки на краю лави, гантеля на тазі', 'Підборіддя притиснуте, погляд уперед', 'Вгорі стисни сідниці, не прогинайся'],
+    swapOnly: true,
+    video: null,
+    bw: false,
+  },
+  {
     id: 'cable_kickback', name: 'Відведення ноги назад на нижньому блоці', muscle: 'glutes', equip: 'cable', home: false, level: 1,
     nameEn: 'Cable Glute Kickback', secondary: ['hamstrings'], needs: ['cables'],
     loads: ['hip'],
@@ -1017,7 +1027,7 @@ export const EXERCISES = [
     nameEn: 'Landmine Press', secondary: ['chest', 'triceps'], needs: ['barbell'],
     loads: ['shoulder', 'elbow'],
     cues: ['Кінець грифа біля плеча, лікоть вперед', 'Тисни вгору й трохи вперед', 'Корпус стабільний, прес напружений'],
-    machine: 'landmine', catalog: true,
+    gentle: true,
     video: null,
     bw: false,
   },

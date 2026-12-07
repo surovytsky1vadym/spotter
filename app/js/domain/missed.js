@@ -4,7 +4,7 @@
 import { splitById } from '../data/splits.js';
 import { effectiveWeekdays, isoWeekday, dateKey } from './calendar.js';
 import { exById } from './plan.js';
-import { roleOf, dayMinutes, roundUp5, DEFAULT_MINUTES } from './prescribe.js';
+import { roleOf, dayMinutes, DEFAULT_MINUTES } from './prescribe.js';
 import { secondaryOf } from './recovery.js';
 
 export const MAX_GAP_DAYS = 14;      // a longer break is the return-after-a-break path, not a missed day
@@ -20,7 +20,8 @@ const startOfDay = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return 
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const rank = x => (x.rx?.anchor || x.rx?.role === 'main' ? 0 : x.rx?.role === 'compound' ? 1 : x.rx?.role === 'iso' ? 2 : 3);
 const roleName = x => x.rx?.role || roleOf(exById(x.id));
-export const minutesOf = (items, settings) => roundUp5(dayMinutes(items, exById, settings || {}));
+// One duration estimate everywhere (batch 13): the same rounding as Home, the preview and the check-in (nearest 5 minutes).
+export const minutesOf = (items, settings) => Math.max(5, Math.round(dayMinutes(items, exById, settings || {}) / 5) * 5);
 export const budgetOf = settings => settings?.minutes || DEFAULT_MINUTES;
 
 // The occurrence index of days[i] among equal day types before it (A/B/C variant).

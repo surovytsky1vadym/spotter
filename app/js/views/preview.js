@@ -10,13 +10,14 @@ import { MUSCLE, EQUIPMENT } from '../data/labels.js';
 import { splitById, splitLabel } from '../data/splits.js';
 import { exById, exName, dayTitle, dayColor, estMinutes, timedSec } from '../domain/plan.js';
 import { routineCard } from './routine.js';
+import { setsRepsOf } from '../domain/prescribe.js';
 import { generalWarmup } from '../domain/warmup.js';
 import { planEditHref } from './plan-edit.js';
 import { saveFlow, cancelFlow, openPicker, totals, doneSets } from './workout.js';
 
 // «4 × 10» for a uniform plan; «3–4 × 8–10» when exercises differ. Timed holds (seconds) are left out of the reps part.
 export const setsReps = list => {
-  const reps = rangeLabel(list.filter(x => !timedSec(exById(x.id))).map(x => x.reps));
+  const reps = rangeLabel(list.filter(x => !timedSec(exById(x.id))).flatMap(x => (x.rx?.range && x.rx.row !== 'hold' && !x.rx.legacy ? x.rx.range : [x.reps])));
   return `${rangeLabel(list.map(x => x.sets))}${reps ? ` × ${reps}` : ''}`;
 };
 
@@ -26,12 +27,13 @@ export function previewView() {
   const fam = dayColor(w.dayType);
   const { done, total } = totals(w);
   const hasMemory = Object.keys(s.lastWeights).length > 0;
+  const hasSeeds = Object.keys(s.model?.seed || {}).length > 0;   // working weights typed in the quiz count as saved results
   const began = !!w.began || done > 0;
   const live = w.exercises.filter(x => !x.skipped);
 
   const rows = w.exercises.map((x, i) => {
     const e = exById(x.id); const d = doneSets(x);
-    const state = x.skipped ? 'Пропущено' : d === x.sets ? 'Готово' : d ? `${d} з ${x.sets}` : `${x.sets}×${x.reps}`;
+    const state = x.skipped ? 'Пропущено' : d === x.sets ? 'Готово' : d ? `${d} з ${x.sets}` : setsRepsOf(x);
     const sub = x.prefill != null && !e.bw ? `Минулого разу ${fmtKg(x.prefill)} кг` : MUSCLE[x.muscle];
     const pct = x.skipped ? 0 : d / x.sets;
     const row = h('button', { type: 'button', class: 'ex-row' + (x.skipped ? ' skipped' : d === x.sets ? ' complete' : ''),
@@ -87,9 +89,11 @@ export function previewView() {
           h('span', { class: 'pv-stat workout-count' }, h('span', { class: 'pv-stat-v display num' }, String(done)), h('span', { class: 'pv-stat-l' }, ` з ${ofSets(total)}`)),
           h('span', { class: 'pv-stat' }, h('span', { class: 'pv-stat-v display num pv-time' }, elapsed), h('span', { class: 'pv-stat-l' }, began ? 'минуло' : 'хвилин'))))),
     h('div', { class: 'page pv-page' },
-      (changes || !hasMemory) ? h('div', { class: 'stack' },
+      (changes || !hasMemory || hasSeeds) ? h('div', { class: 'stack' },
         changes,
-        !hasMemory && h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('sparkle', 18)), h('p', {},
+        hasSeeds && !hasMemory && h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('sparkle', 18)), h('p', {},
+          h('strong', {}, 'Стартові ваги з твоїх робочих. '), 'Для вправ, яких ти не вказував, вага розрахована за схожою вправою (жим у тренажері, гантелі) і трохи нижча, щоб почати обережно.')),
+        !hasMemory && !hasSeeds && h('div', { class: 'callout' }, h('span', { class: 'note-ic' }, icon('sparkle', 18)), h('p', {},
           h('strong', {}, 'Ще немає збережених результатів. '), 'План складено за твоєю метою, досвідом і обладнанням. Ваги запам’ятаються після цього тренування.'))) : null,
       warmCard || null,
       h('section', { class: 'sect' },

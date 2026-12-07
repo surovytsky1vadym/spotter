@@ -79,9 +79,8 @@ async function quiz(page, { goal = 'Набрати м’язову масу', le
   await hashIs(page, /quiz\/2$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + level) }).click(); await footerBtn(page).click();
   await hashIs(page, /quiz\/3$/); await page.locator(V).getByRole('radio', { name: new RegExp('^' + location) }).click(); await footerBtn(page).click();
   // Batch 9: «У залі» skips the equipment step (all ticked; chip «Обладнання: усе · Змінити»); home/both still see it.
-  // Engine phase 0: «У залі» instead gets the skippable «Мій зал» step (#/quiz/8): «Продовжити» with nothing ticked keeps every machine.
+  // Batch 13: «У залі» goes straight to the days step (the «Мій зал» step is gone; the full gym is the default).
   if (!/^У залі/.test(location)) { await hashIs(page, /quiz\/4$/); await footerBtn(page).click(); } // equipment: keep the defaults for the location
-  else { await hashIs(page, /quiz\/8$/); await footerBtn(page).click(); }
   await hashIs(page, /quiz\/5$/); await page.locator(V).getByRole('radio', { name: days, exact: true }).click(); await footerBtn(page).click();
   await hashIs(page, /quiz\/6$/); await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
   // Engine phase 2: optional body-weight step (#/quiz/9): nothing required, «Продовжити» skips it.
@@ -228,7 +227,7 @@ const TESTS = [
     for (let i = 0; i < rows.length; i++) {
       await openEx(page, i);
       const label = (await page.locator(V + '.ex-muscle').innerText()).toLowerCase();
-      assert.ok(/dumbbells|bodyweight/.test(label), `exercise ${i + 1} equipment label "${label}" is not dumbbell/bodyweight`);
+      assert.ok(/гантел|власна вага/.test(label), `exercise ${i + 1} equipment label "${label}" is not dumbbell/bodyweight`);   // batch 13 part 2: the label is Ukrainian (Гантелі / Власна вага), same meaning
       await backToWorkout(page);
     }
   }],
@@ -262,11 +261,10 @@ const TESTS = [
     await page.locator(V).getByRole('radio', { name: /^Набрати/ }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/2$/);
     await page.locator(V).getByRole('radio', { name: /^Тільки починаю/ }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/3$/);
     await page.locator(V).getByRole('radio', { name: /^У залі/ }).click(); await footerBtn(page).click();
-    await hashIs(page, /quiz\/8$/); // gym: equipment step skipped, «Мій зал» step next (engine phase 0)
+    await hashIs(page, /quiz\/5$/); // gym: the equipment and «Мій зал» steps are gone (batch 13), days come next
     await page.reload();
     await page.waitForTimeout(200);
-    if (/quiz\/8$/.test(await page.evaluate(() => location.hash))) {
-      await footerBtn(page).click(); await hashIs(page, /quiz\/5$/);
+    if (/quiz\/5$/.test(await page.evaluate(() => location.hash))) {
       await page.locator(V).getByRole('radio', { name: '3 дні', exact: true }).click(); await footerBtn(page).click(); await hashIs(page, /quiz\/6$/);
       await page.locator(V).getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await footerBtn(page).click();
       await hashIs(page, /quiz\/9$/); await footerBtn(page).click();   // engine phase 2: optional body-weight step
@@ -338,14 +336,13 @@ const TESTS = [
     assert.equal(rows.filter(r => !/Пропущено/.test(r.state)).length, 5, 'none skipped');
   }],
 
-  ['S2-NEG', 'Energy empty → "Start workout" → workout does not start; "Оціни енергію від 1 до 5"', async ({ page }) => {
+  ['S2-NEG', 'Energy untouched → «Start workout» starts at the default 3 (batch 13: no red error); the workout is active', async ({ page }) => {
     await quiz(page);
     await checkin(page, { sleep: 8 });
-    const err = page.locator('#energy-error');
-    await err.waitFor({ timeout: T });
-    assert.equal((await err.innerText()).trim(), MSG.energy);
-    assert.match(await page.evaluate(() => location.hash), /#\/checkin$/, 'still on check-in');
-    assert.equal((await readState(page)).active, null, 'no workout started');
+    await hashIs(page, /#\/workout$/);   // no red «Оціни енергію» block: the check-in left
+    const st = await readState(page);
+    assert.ok(st.active, 'workout started');
+    assert.equal(st.active.checkin.energy, 3, 'default energy 3');
   }],
 
   // ===== S3 =====
@@ -501,7 +498,7 @@ const TESTS = [
     await hashIs(page, /#\/workout$/);
     // Batch A: sets follow the exercise class (calves 3, not the old flat 4), so the total is no longer the constant 16. It is computed here from the rows' own
     // «N×R» labels (a different code path from the «з N підходів» counter) and the spec value for calves (3 sets), never read back from the counter under test.
-    const setsOf = r => { const m = /^(\d+)×\d+$/.exec(r.state); assert.ok(m, `row state «${r.state}» is N×R before any set is done`); return Number(m[1]); };
+    const setsOf = r => { const m = /^(\d+)×\d+(–\d+)?$/.exec(r.state); /* batch 13 part 2: the row shows the prescribed range (3×10–20), as the exercise screen does */ assert.ok(m, `row state «${r.state}» is N×R before any set is done`); return Number(m[1]); };
     const calvesSets = setsOf(rows[i]);
     assert.equal(calvesSets, 3, 'spec C.2: calves are 3 sets');
     const expected = rows.reduce((a, r, k) => a + (k === i ? 0 : setsOf(r)), 0);

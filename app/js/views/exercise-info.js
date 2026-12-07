@@ -55,8 +55,8 @@ function videoHero(e) {
 
 const METRICS = [
   { id: 'w', label: 'Вага', key: 'y', unit: 'кг', name: 'Робоча вага' },
-  { id: 'e', label: '1ПМ', key: 'e1rm', unit: 'кг', name: 'Розрахунковий максимум' },
-  { id: 'v', label: 'Обсяг', key: 'volume', unit: 'кг', name: 'Обсяг за тренування' },
+  { id: 'e', label: '1ПМ', key: 'e1rm', unit: 'кг', name: 'Розрахунковий максимум на 1 повтор (1ПМ)' },
+  { id: 'v', label: 'Обсяг', key: 'volume', unit: 'кг', name: 'Обсяг: усього піднято за тренування (кг × повторів)' },
 ];
 let metric = 'w';
 
@@ -93,7 +93,7 @@ function historyBlock(s, e) {
     chartBox,
     h('div', { class: 'b-ehist-facts' },
       pr && !bw && h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, 'Рекорд'), h('span', { class: 'b-fact-v num' }, `${fmtKg(pr.weight.w)} кг × ${pr.weight.r}`)),
-      pr?.e1rm && !bw && h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, term('1ПМ', 'e1rm'), ' ≈'), h('span', { class: 'b-fact-v num' }, `${fmtKg(Math.round(pr.e1rm.value))} кг`)),
+      pr?.e1rm && !bw && h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, term('Максимум на 1 повтор (1ПМ)', 'e1rm'), ' ≈'), h('span', { class: 'b-fact-v num' }, `${fmtKg(Math.round(pr.e1rm.value))} кг`)),
       h('div', { class: 'b-fact' }, h('span', { class: 'b-fact-l' }, 'Тренувань'), h('span', { class: 'b-fact-v num' }, String(series.length)))),
     h('div', { class: 'b-lastsets' },
       h('p', { class: 'b-lastsets-h' }, `Останній раз, ${fmtDate(last.x.toISOString())}`),

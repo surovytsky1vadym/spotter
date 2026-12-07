@@ -393,3 +393,16 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .b-delta.down { color: #8A6500; } :root:not([data-theme="dark"]) .cal-state.ok { color: #0B7D5B; } }
 :root[data-theme="light"] .b-delta.down { color: #8A6500; }
 :root[data-theme="light"] .cal-state.ok { color: #0B7D5B; }
+
+/* ---- batch 13 part 2 ---- */
+/* labels on photos: more opaque plus a soft shadow so they read over a barbell or a hand */
+.kicker-light { color: rgba(255,255,255,.94); text-shadow: 0 1px 8px rgba(0,0,0,.6), 0 0 2px rgba(0,0,0,.35); }
+.reveal-meta, .hero-done-meta { color: rgba(255,255,255,.88); text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+.hero .chip-glass, .pv-hero .chip-glass { text-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.reveal-ex-sr { margin-left: 6px; font-weight: 700; color: rgba(255,255,255,.7); white-space: nowrap; }
+.reveal-more { font-size: var(--fs-13); font-weight: 600; color: rgba(255,255,255,.75); padding-left: 38px; }
+.wk-note { flex: 1 0 100%; margin: 0; }
+/* the hero titles no longer use a negative margin: the italic display font crossed the 16px margin on «ВСЕ ТІЛО A» */
+/* light theme: the chosen split card reads as chosen (a warm tint and an accent ring), not as a grey, dull card */
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .split.on, :root:not([data-theme="dark"]) .b-split.on { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-1); } }
+:root[data-theme="light"] .split.on, :root[data-theme="light"] .b-split.on { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-1); }
