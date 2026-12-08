@@ -13,11 +13,11 @@ import { planPreview, defaultWhere, trainingLocation, startWorkout, recordPain, 
 import { ZONE_NOTE, RETURN_FACTOR, currentZone } from '../domain/pain.js';
 import { AREAS } from '../data/labels.js';
 
-// Batch 13: energy starts at 3 («Нормально»): nobody gets a red error for not picking it; sleep keeps its ghost default («Сон у нормі»).
+// Batch 13: energy starts at 3 («Нормально»): nobody gets a red error for not picking it; sleep stays unanswered until moved (a dash, saved as «не вказано» in the history, counted as a normal night). Batch 20: the screen never shows a number that is not saved.
 const DEFAULT_ENERGY = 3;
 const ci = { sleep: null, energy: DEFAULT_ENERGY, pains: [], where: null, error: null };
 const SLEEP_MIN = 4, SLEEP_MAX = 10;
-const sleepText = v => (v == null ? '7,5' : v <= SLEEP_MIN ? `≤${SLEEP_MIN}` : v >= SLEEP_MAX ? `${SLEEP_MAX}+` : fmtKg(v));
+const sleepText = v => (v == null ? '—' : v <= SLEEP_MIN ? `≤${SLEEP_MIN}` : v >= SLEEP_MAX ? `${SLEEP_MAX}+` : fmtKg(v));
 
 export function checkinView() {
   const s = load();
@@ -39,7 +39,7 @@ export function checkinView() {
     range.classList.toggle('untouched', ci.sleep == null);
     big.textContent = sleepText(ci.sleep);
     big.classList.toggle('ghost', ci.sleep == null);
-    sleepNote.textContent = ci.sleep == null ? 'Сон у нормі' : ci.sleep < 5 ? 'Мало сну: сьогодні на підхід менше' : ci.sleep >= 7 ? 'Сон у нормі' : 'Нормально';
+    sleepNote.textContent = ci.sleep == null ? 'Не обрано: рахуємо як норму' : ci.sleep < 5 ? 'Мало сну: сьогодні на підхід менше' : ci.sleep >= 7 ? 'Сон у нормі' : 'Нормально';
     sleepNote.classList.toggle('warn', ci.sleep != null && ci.sleep < 5);
   };
   let lastInt = null;

@@ -147,6 +147,14 @@ export function newPRs(state, record) {
   return out;
 }
 
+// Records in the strict sense, the one definition the workout detail, Home and the finish screen already use (newPRs): a best that beat an earlier result.
+// A first attempt is a starting point, not a record. → the prs() rows whose best weight or best e1RM came in a session that newPRs flags for that exercise.
+export function records(state) {
+  const flagged = new Map();                                   // wid -> Set of exercise ids that session set a record on
+  for (const r of history(state)) flagged.set(r.wid, new Set(newPRs(state, r).map(p => p.id)));
+  return prs(state).filter(p => flagged.get(p.weight.wid)?.has(p.id) || (p.e1rm && flagged.get(p.e1rm.wid)?.has(p.id)));
+}
+
 // One point per session where the exercise was done: top-set weight and best e1RM.
 export function exerciseSeries(state, id) {
   const out = [];

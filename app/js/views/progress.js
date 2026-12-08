@@ -7,7 +7,7 @@ import { track } from '../core/events.js';
 import { fmtKg, plural, fmtDate, fmtVolume, volParts } from '../core/format.js';
 import { MUSCLE, MUSCLE_FAMILY } from '../data/labels.js';
 import { exById } from '../domain/plan.js';
-import { weekSummary, streak, prs, weeklyVolume, activityDays, muscleSets, exerciseIndex, totals, weekStart, weekOverWeek } from '../domain/progress.js';
+import { weekSummary, streak, prs, records, weeklyVolume, activityDays, muscleSets, exerciseIndex, totals, weekStart, weekOverWeek } from '../domain/progress.js';
 import { secondaryOf } from '../domain/recovery.js';
 import { barChart, heatmap, sparkline, countUp, fmtNum } from '../ui/charts.js';
 import { bodyMap, heatLegend } from '../ui/bodymap.js';
@@ -92,7 +92,7 @@ function musclesCard(s) {
 }
 
 function prList(s) {
-  const list = prs(s).slice(0, 5);
+  const list = records(s).slice(0, 5);   // the same records as «Рекорди» in a workout's detail (first attempts are not records)
   if (!list.length) return null;
   return h('ol', { class: 'b-card b-list' }, list.map((p, i) => {
     const e = exById(p.id);
@@ -119,7 +119,7 @@ function exerciseList(s) {
     return h('li', {}, h('a', { class: 'b-row', href: `#/exercise/${x.id}`, onclick: ev => { ev.preventDefault(); go(`#/exercise/${x.id}`); } },
       e ? exTile(e, 48) : null,
       h('span', { class: 'b-row-main' },
-        h('span', { class: 'b-row-title two' }, e?.name || x.name),
+        h('span', { class: 'b-row-title' }, e?.name || x.name),
         h('span', { class: 'b-row-sub' }, `${x.sessions} ${plural(x.sessions, ['раз', 'рази', 'разів'])}`,
           d !== 0 && h('span', { class: 'b-row-delta' + (d > 0 ? ' up' : ' down') }, `${d > 0 ? '+' : '−'}${fmtKg(Math.abs(d))} кг`))),
       sparkline(x.tops, { color: ACCENT, width: 56, height: 24 }),
@@ -146,7 +146,7 @@ function overview(s) {
       h('p', { class: 'b-chart-sub' }, `${active} ${plural(active, ['тренування', 'тренування', 'тренувань'])} за 12 тижнів`),
       heatmap(days))),
     sec('М’язи за 7 днів', musclesCard(s)),
-    sec('Особисті рекорди', prList(s)),
+    (rl => rl && sec('Особисті рекорди', rl))(prList(s)),
     sec('Вправи', exerciseList(s), { action: h('span', { class: 'b-sec-hint' }, 'Робоча вага') }),
   ];
 }
