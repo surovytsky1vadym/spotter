@@ -152,8 +152,8 @@ Owner: «роби як пропонуєш, запускай роботу». Sour
 Research for the coach: ~/spotter-preview/research/apps-2026.md (popularity, UX, lessons) and programming-2026.md (sets/reps/rest/warm-up/progression/deload of top apps, top-15 changes with numbers).
 
 ### Batch 20b — Flaky set logging (runs now)
-- [ ] S5-HAPPY sometimes logs 3 of 4 sets («3 sets instead of 4», seen before and after Batch 20); S5-NEG / S5-EDGE / B20-DESIGN hit 6 s waitFor timeouts in logAllSets, even alone on a quiet machine (about 1 in 2 on some viewports). Find out whether the app drops a set on a fast ✓ (a real user bug) or the test races the render; fix the cause, never loosen timeouts or assertions. Proof: each S5 scenario 10× per viewport, 0 failures.
-- [ ] tests/b9-check.mjs still targets the removed .sug-chip: update or retire it.
+- [x] S5-HAPPY sometimes logs 3 of 4 sets («3 sets instead of 4», seen before and after Batch 20); S5-NEG / S5-EDGE / B20-DESIGN hit 6 s waitFor timeouts in logAllSets, even alone on a quiet machine (about 1 in 2 on some viewports). Find out whether the app drops a set on a fast ✓ (a real user bug) or the test races the render; fix the cause, never loosen timeouts or assertions. Proof: each S5 scenario 10× per viewport, 0 failures.
+- [x] tests/b9-check.mjs still targets the removed .sug-chip: update or retire it.
 
 ### Engine phase 4 (after the coach audit)
 - From ~/spotter-preview/review-experts/coach.md: the ranked engine changes the coach accepts from programming-2026.md (mesocycle volume ramp + deload for «Маса», per-lift reactive deload, RP soreness/pump feedback, rep ladder, −7 % second lift per muscle, e1RM transfer/caps, break decay, beginner intro week …). Owner decides on anything that changes the A4 beginner plan (e.g. 3×10 vs 4×10).

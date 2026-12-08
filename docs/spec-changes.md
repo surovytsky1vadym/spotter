@@ -165,3 +165,12 @@ No saved-data shape change: no migration, schema unchanged.
 | 74 | Copy | «44 підходів» in the reveal lead, «Вони збережуться» for one exercise | `plural()`; singular «Вона збережеться як пропущена»; a source scan guards «N підходів / вправ / хвилин» | design-a #25, design-b #36 | `batch20.test.mjs` |
 
 No saved-data shape change: no migration. Service worker: `spotter-v34`.
+
+## Batch 20b: flaky set logging (2026-12-08)
+
+| # | Area | Was | Now | Reason | Test change |
+|---|------|-----|-----|--------|-------------|
+| 75 | Set ✓ | After a ✓ the next row scrolled into view with a smooth animation, so the next tap could land on moving content (pointer down on ✓, up on another element: no click, set not logged). A fast second tap on a just-logged ✓ un-logged it | The scroll is instant; a tap on a set logged in the last 500 ms is ignored (undo needs a deliberate tap) | Real user bug found by instrumenting the S5 timeouts (pointerdown on the ✓, pointerup 1 ms later on a row 290 px away); the double-tap un-log came from the code audit | `doWorkout1` now waits for `.on` after each ✓ (as `logAllSets` already did); `tests/batch20.test.mjs` guards the instant scroll and the undo guard |
+| 76 | Tests | `tests/b9-check.mjs` looked for the removed `.sug-chip`, 6 quiz segments and no body-weight step | Asserts no chip, 7 segments, skips the body-weight step | Stale since Batch 13/20 | `b9-check` runs green again |
+
+Service worker: `spotter-v35`.

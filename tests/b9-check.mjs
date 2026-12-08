@@ -20,11 +20,12 @@ await page.getByRole('radio', { name: /^Набрати/ }).click(); await next()
 await page.getByRole('radio', { name: /^Тільки починаю/ }).click(); await next();
 await page.getByRole('radio', { name: /^У залі/ }).click();
 assert.ok(await page.locator(V + '.eq-chip').innerText().then(t => /Обладнання: усе/.test(t) && /Змінити/.test(t)), 'gym chip on the location step');
-assert.equal(await page.locator(V + '.q-seg').count(), 6, 'gym: 6 progress segments');
+assert.equal(await page.locator(V + '.q-seg').count(), 7, 'gym: 7 progress segments');
 await next(); await wait(400);
 assert.match(await page.evaluate(() => location.hash), /quiz\/5$/, 'gym skips equipment');
 await page.getByRole('radio', { name: '3 дні', exact: true }).click(); await next();
 await page.getByRole('checkbox', { name: 'Нічого не турбує' }).click(); await next(); await wait(400);
+await next(); await wait(400); // optional body-weight step (engine phase 2): skip
 assert.equal(await page.locator(V + '.split.on').count(), 1, 'a split is preselected');
 assert.ok(await page.locator(V + '.split-badge').innerText().then(t => /Рекомендуємо/.test(t)));
 await page.getByRole('button', { name: 'Створити план' }).click();
@@ -41,10 +42,8 @@ await page.getByRole('radio', { name: /^4 з 5/ }).click();
 await page.getByRole('button', { name: 'Почати тренування', exact: true }).click(); await wait(600);
 await page.getByRole('button', { name: 'Поїхали', exact: true }).click(); await wait(700);
 
-// first exercise (a machine for a gym beginner): hint chip, ✓ accepts it
-const chip = page.locator(V + '.sug-chip');
-const chipText = (await chip.count()) ? await chip.innerText() : '';
-console.log('first exercise chip:', chipText || '(none)');
+// first exercise (a machine for a gym beginner): no chip (Batch 20), ✓ accepts the prefilled target
+assert.equal(await page.locator(V + '.sug-chip').count(), 0, 'Batch 20: no weight chip (the target sits in the field)');
 const w0 = page.locator(V + '#w-0');
 await page.locator(V + '.set-check').nth(0).click(); await wait(300);   // empty field
 const v0 = await w0.inputValue();
