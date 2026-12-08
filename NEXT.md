@@ -166,7 +166,7 @@ Later: notifications on mobile → Batch 15; save cost per tap and the refactor 
 
 ### Engine phase 4 (after the coach audit)
 Split by the coach's ranking (coach.md §4А). A4 decisions taken by product quality: beginner 4×10 = +step (no 40→35→30), vertical pull alternates with the shoulder press slot, ≤40 min = 3 exercises × 3 with a superset, sex asked before the first workout, beginners only reactive deloads for 8–12 weeks.
-- E4a — progression + selection + pain: coach items 1, 2, 5.
+- [x] E4a — progression + selection + pain: coach items 1, 2, 5. Done on batch-e4a-progression (spec-changes rows 98–112).
 - E4b — time model + weekly volume balancer, warm-up to 80–85 %, cold start (−7/−10 % 2nd/3rd lift per muscle): items 3, 6, 8.
 - E4c — mesocycle 4+1 for muscle/cut/maintenance, «Сила» advanced, sets report per muscle: items 4, 7, 9. Then the coach re-audits.
 - From ~/spotter-preview/review-experts/coach.md: the ranked engine changes the coach accepts from programming-2026.md (mesocycle volume ramp + deload for «Маса», per-lift reactive deload, RP soreness/pump feedback, rep ladder, −7 % second lift per muscle, e1RM transfer/caps, break decay, beginner intro week …). Owner decides on anything that changes the A4 beginner plan (e.g. 3×10 vs 4×10).
