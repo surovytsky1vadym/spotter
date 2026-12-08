@@ -244,7 +244,7 @@ export async function runLayoutLint(browser, base, { log = () => {} } = {}) {
       const lintHere = async (route, label) => {
         screens++;
         for (const m of errs.splice(0)) fails.push(`${vp.key} ${label}: ${m}`);
-        await page.evaluate(() => { const v = document.querySelector('.view:not(.leaving)'); if (v) v.scrollTop = 0; });
+        await page.evaluate(() => { const v = document.querySelector('.view:not(.leaving)'); if (v) { v.scrollTop = 0; if (v.classList.contains('view-live') && v.firstElementChild) v.firstElementChild.scrollTop = 0; } });   // the live workout scrolls inside its first child (Batch 19)
         const res = await page.evaluate(lintInPage, { gutter: GUTTER, cardSel: CARD_SEL, allow: CARD_PADDING_ALLOW.map(a => a[0]), tapAllow: TAP_ALLOW.map(a => a[0]) });
         for (const m of res.out) fails.push(`${vp.key} ${label}: ${m}`);
         if (res.hdr) hdr[route] = res.hdr;
@@ -277,6 +277,29 @@ export async function runLayoutLint(browser, base, { log = () => {} } = {}) {
           await lintHere('#/ex/0', '#/ex/0 (set card)');
           await page.locator('.set-check').nth(0).click(); await wait(900);
           await lintHere('#/ex/0', '#/ex/0 (rest)');
+          // Batch 19: floating things (rest pill, toast, sticky CTA band) never cover a field, a button or the pain toggle of the set card, at any scroll position
+          const cover = await page.evaluate(async () => {
+            const sc = document.querySelector('.view:not(.leaving) > :first-child'); if (!sc) return ['no live scroller'];
+            const out = [], seen = new Set();
+            const over = () => [...document.querySelectorAll('.rest-pill, #toast.show, .view:not(.leaving) .footer-bar')].map(e => [e.className || e.id, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+            const things = () => [...sc.querySelectorAll('input, button, summary, [role="switch"], [role="checkbox"], .toggle, .ex-note-in')].filter(e => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width && r.height && c.visibility !== 'hidden' && c.display !== 'none'; });
+            const steps = [0, .25, .5, .75, 1];
+            for (const f of steps) {
+              sc.scrollTop = (sc.scrollHeight - sc.clientHeight) * f; await new Promise(r => setTimeout(r, 120));
+              const vp = sc.getBoundingClientRect();
+              for (const e of things()) {
+                const q = e.getBoundingClientRect();
+                if (q.bottom <= vp.top + 2 || q.top >= vp.bottom - 2 || e.closest('.wk-top')) continue;   // not on screen in the scroller (or in the header itself)
+                const r = { left: q.left, right: q.right, top: Math.max(q.top, vp.top), bottom: Math.min(q.bottom, vp.bottom) };   // only the part the scroller shows
+                for (const [n, o] of over()) {
+                  const w = Math.min(r.right, o.right) - Math.max(r.left, o.left), h = Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top);
+                  if (w > 2 && h > 2 && !e.closest('.rest-pill, #toast, .footer-bar')) { const k = (e.className || e.tagName) + '|' + n; if (!seen.has(k)) { seen.add(k); out.push(`${n.toString().split(' ')[0]} covers ${(e.className || e.tagName).toString().split(' ')[0]} "${(e.textContent || e.value || '').trim().slice(0, 16)}" at scroll ${f}`); } }
+                }
+              }
+            }
+            return out;
+          });
+          for (const m of cover) fails.push(`${vp.key} #/ex/0 (rest): ${m}`);
         } catch (e) { fails.push(`${vp.key} workout journey could not run: ${String(e).split('\n')[0]}`); }
       }
       if (seeded) { const ref = hdr['#/home']; for (const r of TABS.slice(1)) { const h = hdr[r]; if (ref && h && !(Math.abs(h.th[0] - ref.th[0]) < 1 && Math.abs(h.th[1] - ref.th[1]) < 1 && h.tk && ref.tk && Math.abs(h.tk[0] - ref.tk[0]) < 1 && Math.abs(h.tk[1] - ref.tk[1]) < 1)) fails.push(`${vp.key} ${r}: header at ${JSON.stringify(h)} vs home ${JSON.stringify(ref)}`); } }

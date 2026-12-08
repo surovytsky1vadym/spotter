@@ -9,7 +9,7 @@ import { track } from '../core/events.js';
 import { fmtKg, plural, clock } from '../core/format.js';
 import { haptic, animate, EASE, reduced } from '../core/motion.js';
 import { reasonsFor, acceptSub } from '../domain/swapmemory.js';
-import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT, AREAS } from '../data/labels.js';
+import { MUSCLE, MUSCLE_ACC, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT, AREAS } from '../data/labels.js';
 import { followUpLevel } from '../domain/pain.js';
 import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
 import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
@@ -516,7 +516,7 @@ export function exerciseView(i) {
       refresh();
     };
     close = sheet(h('div', { class: 'sheet-body' },
-      sheetHead('Чому замінюємо?', { sub: `Буде інша вправа на ${MUSCLE[x.muscle]} з тими ж ${setsRepsOf(x)}.` }),
+      sheetHead('Чому замінюємо?', { sub: `Буде інша вправа на ${MUSCLE_ACC[x.muscle] || MUSCLE[x.muscle].toLowerCase()} з тими ж ${setsRepsOf(x)}.` }),
       h('div', { class: 'reason-list' },
         easy && h('button', { type: 'button', class: 'reason', onclick: takeEasier },
           h('span', { class: 'reason-ic' }, icon('rotate', 20)), h('span', { class: 'grow' }, `Легша версія: ${exName(easy)}`), icon('chevron', 16)),

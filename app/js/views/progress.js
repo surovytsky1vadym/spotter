@@ -64,7 +64,7 @@ function heroStats(s) {
     h('div', { class: 'b-minis' },
       mini('тренування', w.workouts, w.workoutsTarget),
       mini(plural(w.sets, ['підхід', 'підходи', 'підходів']), w.sets),
-      mini('хвилин', w.minutes)));
+      mini(plural(w.minutes, ['хвилина', 'хвилини', 'хвилин']), w.minutes)));
 }
 
 function musclesCard(s) {

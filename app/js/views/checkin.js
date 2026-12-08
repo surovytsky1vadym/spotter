@@ -5,7 +5,7 @@ import { button, segmented, fieldError, muscleDot, cover } from '../ui/component
 import { go, refresh } from '../core/router.js';
 import { load } from '../core/state.js';
 import { track } from '../core/events.js';
-import { fmtKg } from '../core/format.js';
+import { fmtKg, plural } from '../core/format.js';
 import { haptic, animate, EASE } from '../core/motion.js';
 import { ENERGY } from '../data/labels.js';
 import { exById, exName, dayTitle, dayColor, checkinRules } from '../domain/plan.js';
@@ -149,7 +149,7 @@ export function checkinView() {
       h('div', { class: 'ci-top' },
         h('button', { class: 'icon-btn icon-btn-glass', type: 'button', 'aria-label': 'Закрити', onclick: () => go('#/home', { dir: 'down', replace: true }) }, icon('close', 20))),
       h('div', { class: 'ci-hero-body' },
-        h('p', { class: 'kicker kicker-light' }, `${dayTitle(dayType, variant)} · ${exercises.length} вправ`),
+        h('p', { class: 'kicker kicker-light' }, `${dayTitle(dayType, variant)} · ${exercises.length} ${plural(exercises.length, ['вправа', 'вправи', 'вправ'])}`),
         h('h1', { class: 'ci-title' }, 'Як ти сьогодні?'),
         h('p', { class: 'ci-sub' }, 'Три питання, щоб підлаштувати план.'))),
     h('div', { class: 'page ci-page' },

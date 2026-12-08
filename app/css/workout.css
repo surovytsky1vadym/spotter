@@ -353,11 +353,18 @@
 .fin-page .rt-card { margin: 0; }
 
 /* Batch 9: rest pill docked above the CTA; set rows scroll clear of it (the list gets the pill's height as padding). */
-:root:has(.rest-pill) .view-live .live-page { padding-bottom: calc(var(--s5) + 140px); }
+/* Batch 19: the live screen scrolls above its footer instead of under it: the CTA band (and the pill docked in it) never covers a field, the note, Техніка or the pain toggle. */
+.view.view-live { overflow: hidden; }
+.view.view-live > :first-child { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+.view.view-live .footer-bar { position: static; flex: none; padding-top: var(--s3); background: var(--bg); box-shadow: 0 -.5px 0 var(--line); }
+.view.view-live .live-page { padding-bottom: var(--s5); }
+/* a toast on this screen (e.g. «Сповістити…») sits in the footer band above the CTA / pill: the band grows while it shows, so it never covers the set card */
+:root:has(.view-live:not(.leaving)):has(.toast.show) .view.view-live .footer-bar { padding-top: calc(var(--s3) + 78px); }
+:root:has(.view-live:not(.leaving)):has(.rest-pill):has(.toast.show) .view.view-live .footer-bar { padding-top: calc(var(--s3) + 72px + 68px); }
 .rest-skip { font-size: var(--fs-13); font-weight: 600; color: #D4D4D8; background: transparent; padding: 0 12px 0 6px; min-width: 0; }
 :root:not(.is-dark) .rest-skip { color: var(--text-2); background: transparent; }
 .sug-why { margin: 4px 0 0 52px; font-size: var(--fs-13); color: var(--text-2); line-height: 1.35; }
-:root:has(.rest-pill) .view-live .footer-bar { padding-top: calc(var(--s6) + 72px); }
+:root:has(.rest-pill) .view.view-live .footer-bar { padding-top: calc(var(--s3) + 72px); }   /* the band the fixed pill sits in */
 
 /* Batch 9: finish — label under the number, praise line, share strip in the hero, share + done side by side */
 .fin-hero-label { position: relative; margin-top: -10px; font-size: var(--fs-15); font-weight: 600; color: var(--text-2); }
