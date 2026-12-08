@@ -167,6 +167,7 @@ async function doWorkout1(page, { weights = {}, def = 20, pain = [], energy = 4,
     for (let j = 0; j < n; j++) {
       if (!e.bw) await page.fill(V + `#w-${j}`, String(weights[e.id] ?? def));
       await page.locator(V + '.set-check').nth(j).click();
+      await page.locator(V + '.set-check').nth(j).and(page.locator('.on')).waitFor({ timeout: T });
     }
     if (pain.includes(e.id)) await btn(page, 'Болить під час вправи').click();
     await backToWorkout(page);
