@@ -17,7 +17,7 @@ import { LOAD_REF } from '../data/exload.js';
 import { SPLITS, DAY_TYPES, splitById, splitFits, splitLabel, splitChoices } from '../data/splits.js';
 import { buildDay, exName, dayColor, dayTitle, exById } from '../domain/plan.js';
 import { setsRepsOf } from '../domain/prescribe.js';
-import { ctxFor, adaptationLines, enableGymGroups, splitWeek as planWeek, weekPlanSets } from '../core/session.js';
+import { ctxFor, weekAdaptationLines, enableGymGroups, splitWeek as planWeek, weekPlanSets } from '../core/session.js';
 import { DEFAULT_WEEKDAYS } from '../domain/calendar.js';
 import { muscleTile } from '../ui/components.js';
 import { injuryMap } from '../ui/bodymap.js';
@@ -399,7 +399,7 @@ export function revealView() {
         h('p', { class: 'reveal-meta num' }, `${ex.length} ${plural(ex.length, ['вправа', 'вправи', 'вправ'])} · ${sets} ${plural(sets, ['підхід', 'підходи', 'підходів'])} · ~${minutes} хв`)));
   });
   const rail = h('div', { class: 'reveal-rail' }, cards);
-  const removed = [...new Set(sp.days.flatMap(dt => adaptationLines(where, dt)))];
+  const removed = weekAdaptationLines(where);
   const inj = (s.profile.injuries || []).map(id => AREAS.find(a => a.id === id)?.label.toLowerCase()).filter(Boolean);
   const locLbl = { home: 'вдома', gym: 'у залі', both: 'вдома й у залі' }[s.settings.location] || '';
   const echo = removed.length ? `${pl(s.settings.days, ['день', 'дні', 'днів'])} · ${locLbl} · бережемо ${inj.join(', ')} → ось що прибрали з плану` : '';
@@ -410,7 +410,7 @@ export function revealView() {
         h('p', { class: 'kicker accent-text' }, 'План готовий'),
         h('h1', { class: 'display reveal-h1' }, splitLabel(sp)),
         echo && h('p', { class: 'reveal-echo' }, echo),
-        h('p', { class: 'lead' }, `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень, ${weekPlanSets()} підходів разом. Перед кожним спитаємо про сон і енергію.`)),
+        h('p', { class: 'lead' }, `${pl(s.settings.days, ['тренування', 'тренування', 'тренувань'])} на тиждень, ${pl(weekPlanSets(), ['підхід', 'підходи', 'підходів'])} разом. Перед кожним спитаємо про сон і енергію.`)),
       removed.length > 0 && h('ul', { class: 'reveal-adapt' }, removed.map(n => h('li', {}, n))),
       rail,
       nameCard(),

@@ -72,7 +72,7 @@ export async function saveFlow() {
   }
   if (untouched.length) {
     const n = untouched.length;
-    const ok = await confirmSheet({ title: `${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} без підходів`, text: 'Вони збережуться як пропущені.', ok: 'Зберегти', cancel: 'Повернутися', ic: 'info' });
+    const ok = await confirmSheet({ title: `${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} без підходів`, text: n === 1 ? 'Вона збережеться як пропущена.' : 'Вони збережуться як пропущені.', ok: 'Зберегти', cancel: 'Повернутися', ic: 'info' });
     if (!ok) return;
   }
   stopRest();

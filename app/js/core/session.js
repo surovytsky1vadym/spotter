@@ -182,23 +182,32 @@ export function shortNote(n) {
   return `${why} ${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} замість 5.`;
 }
 
+// Injury adaptations of one day: [{ from, to, line }] (to = null when the slot is left empty).
+function injuryPairs(where, dayType, variant) {
+  const s = S(), inj = s.profile?.injuries || [];
+  if (!inj.length || !dayType) return [];
+  return adaptationPairs(dayType, ctxFor(where), s.profile.goal, variant).map(({ from, to }) => {
+    const hit = (from.loads || []).find(a => inj.includes(a)) || inj[0];
+    const label = AREAS.find(a => a.id === hit)?.label || '';
+    return { from, to, line: to ? `${label}: ${from.name} → ${to.name}` : `${label}: прибрали ${from.name}` };
+  });
+}
 // One line per adaptation: injuries (what left the plan and what replaced it) and check-in cuts.
 export function adaptationLines(where = defaultWhere(), dayType = nextDayType(), ci = null, variant = variantFor(dayType)) {
-  const s = S(); const lines = [];
-  const inj = s.profile?.injuries || [];
-  if (inj.length && dayType) {
-    const ctx = ctxFor(where);
-    adaptationPairs(dayType, ctx, s.profile.goal, variant).forEach(({ from, to }) => {
-      const hit = (from.loads || []).find(a => inj.includes(a)) || inj[0];
-      const label = AREAS.find(a => a.id === hit)?.label || '';
-      lines.push(to ? `${label}: ${from.name} → ${to.name}` : `${label}: прибрали ${from.name}`);
-    });
-  }
+  const lines = injuryPairs(where, dayType, variant).map(p => p.line);
   if (ci) {
     if (ci.sleep != null && ci.sleep < 5) lines.push('Сон < 5 год: на підхід менше');
     if (ci.energy != null && ci.energy <= 2) lines.push('Мало енергії: на підхід менше');
   }
   return lines;
+}
+
+// What the pain flags changed across the whole split, for the plan reveal. One source with the plan itself: every day with its own A/B variant,
+// and a lift counts as replaced only when no day of the week still holds it (a line must never contradict a day card).
+export function weekAdaptationLines(where = defaultWhere()) {
+  const week = splitWeek(where);
+  const held = new Set(week.flatMap(d => d.exercises.map(x => x.id)));
+  return [...new Set(week.flatMap(d => injuryPairs(where, d.dayType, d.variant).filter(p => !held.has(p.from.id)).map(p => p.line)))];
 }
 
 // Weight of set j under a top-set scheme: set 0 is the top set, the rest are back-offs at -pct (snapped down to a loadable).
