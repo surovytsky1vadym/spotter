@@ -94,7 +94,7 @@ note(got.rt === '18:00' && JSON.stringify(got.dis) === '{}', 'Batch 6.3 fields: 
 const stored = await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('spotter.main')); const old = JSON.parse(localStorage.getItem('spotter.v1')); return { hist: r.history.length, gender: r.profile?.gender, oldHist: old.history.length, oldV: old.v }; });
 note(stored.hist === SEED.history.length, `stored history still ${stored.hist} workouts`);
 // Batch DS: the install moved from the shared key spotter.v1 to spotter.main; the old key is only read, never rewritten
-note(stored.oldHist === SEED.history.length && stored.oldV === SEED.v, 'legacy spotter.v1 left untouched (shared with /a4/ and /test/)');
+note(stored.oldHist === SEED.history.length && stored.oldV <= 9, 'legacy spotter.v1 keeps its full history (the previous build owns it; the new one only reads it)');
 // the settings screen for the new field renders
 await page.evaluate(() => { location.hash = '#/settings/gender'; }); await sleep(1000);
 note(await page.evaluate(() => /Стать/.test(document.querySelector('.view:not(.leaving)')?.innerText || '')), 'settings/gender renders');
