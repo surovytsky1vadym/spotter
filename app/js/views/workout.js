@@ -129,6 +129,7 @@ export function offerNotifications() {
   try {
     if (typeof Notification === 'undefined' || Notification.permission !== 'default' || localStorage.getItem(NOTIF_ASKED)) return;
     localStorage.setItem(NOTIF_ASKED, '1');
+    document.documentElement.classList.add('rest-ask');
     toast('Сповістити, коли пауза закінчиться?', { ms: 6000, action: { label: 'Так', onClick: () => { try { Notification.requestPermission(); } catch { /* ignore */ } } } });
   } catch { /* storage blocked: skip the offer */ }
 }
@@ -141,6 +142,7 @@ export function startRest(sec, key = null) {
   mountRest();
 }
 export function stopRest() {
+  document.documentElement.classList.remove('rest-ask');
   cancelAnimationFrame(rest.raf); clearTimeout(rest.timeout); rest.endAt = 0; rest.active = false; rest.done = false;
   if (rest.el) { const el = rest.el; rest.el = null; animate(el, [{ opacity: 1, transform: 'translate(-50%,0) scale(1)' }, { opacity: 0, transform: 'translate(-50%,12px) scale(.9)' }], { duration: 220 }).finished.then(() => el.remove(), () => el.remove()); }
 }

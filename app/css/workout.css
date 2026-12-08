@@ -358,9 +358,8 @@
 .view.view-live > :first-child { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
 .view.view-live .footer-bar { position: static; flex: none; padding-top: var(--s3); background: var(--bg); box-shadow: 0 -.5px 0 var(--line); }
 .view.view-live .live-page { padding-bottom: var(--s5); }
-/* a toast on this screen (e.g. «Сповістити…») sits in the footer band above the CTA / pill: the band grows while it shows, so it never covers the set card */
-:root:has(.view-live:not(.leaving)):has(.toast.show) .view.view-live .footer-bar { padding-top: calc(var(--s3) + 78px); }
-:root:has(.view-live:not(.leaving)):has(.rest-pill):has(.toast.show) .view.view-live .footer-bar { padding-top: calc(var(--s3) + 72px + 68px); }
+/* the one-time «Сповістити…» toast sits in the band above the pill; the band keeps that room from the moment the pill appears until it goes (no mid-set layout jump) */
+:root.rest-ask:has(.view-live:not(.leaving)):has(.rest-pill) .view.view-live .footer-bar { padding-top: calc(var(--s3) + 72px + 68px); }
 .rest-skip { font-size: var(--fs-13); font-weight: 600; color: #D4D4D8; background: transparent; padding: 0 12px 0 6px; min-width: 0; }
 :root:not(.is-dark) .rest-skip { color: var(--text-2); background: transparent; }
 .sug-why { margin: 4px 0 0 52px; font-size: var(--fs-13); color: var(--text-2); line-height: 1.35; }
