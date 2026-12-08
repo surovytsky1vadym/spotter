@@ -214,3 +214,26 @@ test('amber zone, a lift with history: 85 % of the recent best, no progression; 
   const free = adviseLoad({ ex, history: [rec(10, 30), rec(3, 30)], plannedReps: '8–12', level: 'intermediate', zones: {}, now, rx: { range: [8, 12], role: 'compound', row: 'compound' } });
   assert.equal(free, null, 'without the flag 10/10/10 is a hold inside 8-12');
 });
+
+// ---------- code-review round ----------
+test('review: at the lightest load a real stall keeps the weight and still halves the sets', () => {
+  const now = Date.UTC(2026, 11, 1);
+  const rec = d => ({ date: new Date(now - d * DAY).toISOString(), exercises: [{ id: 'db_lateral_raise', sets: [5, 4, 4].map(r => ({ w: 2.5, r })) }] });
+  const a = adviseLoad({ ex: plan.exById('db_lateral_raise'), history: [rec(10), rec(5)], plannedReps: '10–15', level: 'intermediate', now, rx: { range: [10, 15], role: 'iso', row: 'iso' } });
+  assert.deepEqual([a.kind, a.kg, a.deload, a.setsMult], ['hold', 2.5, true, 0.5]);
+});
+test('review: a red zone doses like amber, and the pain cut wins over the «Сила» wave', () => {
+  const now = Date.UTC(2026, 11, 1);
+  const rec = d => ({ date: new Date(now - d * DAY).toISOString(), exercises: [{ id: 'incline_db_press', sets: [10, 10, 10].map(r => ({ w: 30, r, rir: 2 })) }] });
+  const rx = { range: [8, 12], role: 'compound', row: 'compound' };
+  const red = adviseLoad({ ex: plan.exById('incline_db_press'), history: [rec(10), rec(3)], plannedReps: '8–12', level: 'intermediate', zones: { shoulder: 'red' }, now, rx });
+  assert.deepEqual([red.kind, red.kg, red.pain], ['down', 25, true]);
+  const wave = adviseLoad({ ex: plan.exById('incline_db_press'), history: [rec(10), rec(3)], plannedReps: '5', level: 'intermediate', zones: { shoulder: 'amber' }, now, rx: { ...rx, scheme: 'top', wave: true, week: 2, range: [5, 5], rir: [2, 2], sets: 4, back: 3 } });
+  assert.equal(wave.pain, true, 'not the wave load');
+});
+test('review: the press cap on a top-set lift keeps back-off sets in step', () => {
+  const ctx = gymCtx({ level: 'advanced', injuries: ['shoulder'], zones: { shoulder: 'amber' }, splitDays: ['push'], minutes: 90 });
+  const items = plan.doseForPain([{ id: 'bench_press', sets: 4, reps: 5, rx: { ...prescribe(plan.exById('bench_press'), { goal: 'strength', level: 'advanced', anchor: true }) } }], ctx);
+  const x = items[0];
+  assert.equal(x.sets, x.rx.sets); if (x.rx.scheme === 'top') assert.equal(x.rx.back, x.sets - 1);
+});

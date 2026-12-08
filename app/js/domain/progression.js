@@ -46,8 +46,7 @@ export function earned(e, { lo, hi, linear = false }) {
   if (!(e.work.length > 0) || !rirOk(e)) return false;
   const reps = repsOf(e);
   if (linear) return Math.min(...reps) >= lo;
-  const n = reps.length;
-  return reps[0] >= hi && Math.min(...reps) >= hi - 1 && reps.reduce((a, b) => a + b, 0) >= n * hi - (n - 1);
+  return reps[0] >= hi && Math.min(...reps) >= hi - 1;   // 12/12/11 counts; the total is implied
 }
 // A miss: not earned and the load is really too heavy: the first (fresh) set is under the floor of the range, or a later set is more than two reps under it
 // (one or two reps of fatigue between sets are normal at a fixed load and rest).
@@ -80,6 +79,8 @@ export function stepUp(W, { impl, eq, inc = null }) {
   if (kg <= W + eps) kg = snap(W + 1e-6, impl, eq, 'up');
   return kg > W + eps ? kg : W;   // the top of the rack: nothing heavier exists
 }
+// The longest rep target a hold may ask for: three above the top of the range, at most 15 (20 for isolation).
+const repCap = (hi, role) => Math.max(hi, Math.min(hi + 3, role === 'iso' ? 20 : 15));
 // Reps expected at load `kg` from what the last session showed (Epley, the logged RIR or 2 in reserve), aiming PRED_RIR in reserve.
 export function predictReps(e, kg) {
   const n = e.work.length || 1;
@@ -105,7 +106,7 @@ export function progressStep({ ex, exps, rx, level = 'beginner', role = 'compoun
   if (earned(last, cfg)) {
     const kg = stepUp(W, { impl, eq, inc: linear ? linearInc(W, { ex, impl, eq }) : null });
     if (!(kg > W + eps)) return { kg: W, kind: 'hold', reps: hi, stalls: 0, linear };
-    const cap = Math.max(hi, Math.min(hi + 3, role === 'iso' ? 20 : 15));
+    const cap = repCap(hi, role);
     if (!isBarImpl(impl) && (kg - W) / W > JUMP_MAX + eps && predictReps(last, kg) < floor - 3 && weakest < cap) {
       // Dumbbell and stack steps can be 25-33 %: the predicted reps at the next load would fall far under the range. Same weight, more reps first
       // (once the lifter is at the rep cap the step is taken anyway: there is no other way up).
@@ -114,7 +115,7 @@ export function progressStep({ ex, exps, rx, level = 'beginner', role = 'compoun
     // A load that already failed twice not long ago is not taken again until the reps say the lifter outgrew it (2 above the top of the range).
     const recent = exps.slice(-8);
     const failedHere = recent.some((e, i) => same(e.w, kg) && missed(e, cfg) && recent[i + 1] && same(recent[i + 1].w, kg) && missed(recent[i + 1], cfg));
-    if (failedHere && weakest < hi + 2) return { kg: W, kind: 'hold', reps: Math.min(Math.max(hi, Math.min(hi + 3, role === 'iso' ? 20 : 15)), Math.max(hi, weakest + 1)), stalls: 0, linear, long: true };
+    if (failedHere && weakest < hi + 2) return { kg: W, kind: 'hold', reps: Math.min(cap, Math.max(hi, weakest + 1)), stalls: 0, linear, long: true };
     return { kg, kind: 'up', reps: lo, stalls: 0, linear };
   }
   if (stalls >= STALL_DELOAD) {
@@ -285,6 +286,7 @@ export function returnClimb({ last, prev, impl, eq }) {
 export const PROG_WHY = {
   'prog.up': 'Усі підходи вдалися із запасом, тож додаємо вагу.',
   'prog.deload': 'Два тренування поспіль нижче діапазону: розвантаження. Вага на {p}% легша й удвічі менше підходів, а далі знову ростемо.',
+  'prog.deload.floor': 'Два тренування поспіль нижче діапазону, а легшої ваги вже немає: цього разу вдвічі менше підходів.',
   'prog.pain': 'Болить, тож вага на {p}% легша, а підходів менше. Рахуємо це безпечною дозою, а не провалом.',
   'prog.wave': 'Тиждень {k} з 4: щотижня трохи важче, а 4-й легкий, щоб сила «проявилась».',
   'prog.bw.harder': 'Усі підходи на {r} повторів: час перейти на складніший варіант.',

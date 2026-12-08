@@ -205,6 +205,15 @@ const slotsFor = (day, variant, goal, level) => (goal === 'strength' && variant 
 // Loaded barbell lower-body main lifts (squat, deadlift, hip thrust, front squat): a day holds at most 2; the Romanian deadlift is an accessory and does not count.
 export const isHeavyLower = e => e.equip === 'barbell' && regionOf(e.muscle) === 'lower' && roleOf(e) === 'main';
 
+// The pain-free run of a day, kept per ctx object (buildDayReport, assemble and adaptationPairs ask for it repeatedly).
+const PAIN_FREE = new WeakMap();
+function painFreeDay(dayType, ctx0, goal, variant) {
+  let m = PAIN_FREE.get(ctx0); if (!m) PAIN_FREE.set(ctx0, m = new Map());
+  const k = `${dayType}|${goal}|${variant}`;
+  if (!m.has(k)) m.set(k, runDay(dayType, { ...ctx0, injuries: [], zones: null, allow: null }, goal, variant));
+  return m.get(k);
+}
+
 // Picks for a day type's slots (the slot list of the final variant; an unfilled slot is { e: null }).
 function runDay(dayType, ctx0, goal, variant = 0) {
   let day = dayDefFor(dayType, ctx0.splitDays);
@@ -221,7 +230,7 @@ function runDay(dayType, ctx0, goal, variant = 0) {
   const avoid = new Set();
   let out = [];
   // The pain-free day of the same slots: what a flagged slot would hold without the flag (for the family rules in pick()).
-  const painFree = (ctx0.injuries || []).length ? runDay(dayType, { ...ctx0, injuries: [], zones: null, allow: null }, goal, variant) : null;
+  const painFree = (ctx0.injuries || []).length ? painFreeDay(dayType, ctx0, goal, variant) : null;
   for (let v = 0; v <= variant; v++) {
     const used = new Set();
     let heavyLower = 0, hinges = 0;
@@ -248,6 +257,8 @@ const itemFor = (e, ctx, goal, anchor, legacy) => {
 
 // Pain dose (coach F6) and the pressing cap under a shoulder flag: per session at most 8 pressing sets in the caution zone, 4 in amber, 2 in red.
 const PRESS_CAP = { caution: 8, amber: 4, red: 2 };
+// One set fewer or more on an item; a top-set scheme keeps its back-off count in step (1 top set + back-offs).
+const withSets = (x, n) => ({ ...x, sets: n, rx: x.rx ? { ...x.rx, sets: n, ...(x.rx.scheme === 'top' ? { back: Math.max(0, n - 1) } : {}) } : x.rx });
 export function doseForPain(items, ctx) {
   const injuries = ctx.injuries || [];
   if (!injuries.length) return items;
@@ -265,7 +276,7 @@ export function doseForPain(items, ctx) {
     for (const floor of [2, 1]) {
       for (let k = press.length - 1; k >= 0 && total() > cap; k--) {
         const i = press[k];
-        while (out[i].sets > floor && total() > cap) out[i] = { ...out[i], sets: out[i].sets - 1, rx: out[i].rx ? { ...out[i].rx, sets: out[i].sets - 1 } : out[i].rx };
+        while (out[i].sets > floor && total() > cap) out[i] = withSets(out[i], out[i].sets - 1);
       }
     }
   }
