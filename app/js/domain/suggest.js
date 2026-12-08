@@ -1,6 +1,7 @@
 // Weight suggestions (critique F1/F2; engine phase 2 adds the cold-start prior, e1RM, rails: loads.js). Pure functions: no DOM, no state access.
 // F1 progressive overload from history, F2 conservative first-session start + «Легко / Якраз / Важко».
 
+import { fmtKg, pl } from '../core/format.js';
 import { LOAD_REF } from '../data/exload.js';
 import { EXMETA } from '../data/exmeta.js';
 import { zonesOf } from './pain.js';
@@ -194,4 +195,31 @@ export function adjustAfterFeedback(weight, feedback, ex) {
   const d = stepFor(ex);
   const delta = feedback === 'easy' ? d : feedback === 'hard' ? -d : 0;
   return Math.max(minWeight(ex), round1(w + delta));
+}
+
+// Batch 19: what changes next time for a lift, in one plain line (shown on the finish screen). `state.history` already holds the finished session.
+// → { kind: 'up'|'down'|'reps'|'harder'|'hold', text } | null (no data / nothing loadable). rx: the lift's prescription (range, role, scheme).
+export function nextTime(state, ex, rx = null, isBw = () => false) {
+  if (!ex) return null;
+  const range = rx?.range || [8, 12];
+  const planned = `${range[0]}–${range[1]}`;
+  if (ex.timed) return null;
+  if (ex.bw) {
+    const a = adviseBodyweight({ ex, history: state.history || [], rx, isBw });
+    if (!a) return null;
+    if (a.kind === 'harder') return { kind: 'harder', text: 'Наступного разу: час пробувати складніший варіант' };
+    if (a.kind === 'reps' && a.reps) return { kind: 'reps', text: `Наступного разу: ціль ${pl(a.reps, ['повтор', 'повтори', 'повторів'])} у кожному підході` };
+    return null;
+  }
+  const adv = adviseFor(state, ex, planned, null, rx);
+  if (adv && (adv.kind === 'up' || adv.kind === 'down') && adv.from > 0) {
+    const d = Math.round((adv.kg - adv.from) * 10) / 10;
+    return adv.kind === 'up'
+      ? { kind: 'up', text: `Наступного разу: ${fmtKg(adv.kg)} кг (+${fmtKg(d)})` }
+      : { kind: 'down', text: `Наступного разу: легше, ${fmtKg(adv.kg)} кг` };
+  }
+  if (adv) return null;
+  const g = repGoal(state, ex, planned, rx);
+  if (g) return { kind: 'reps', text: `Наступного разу: та сама вага, ціль ${pl(g, ['повтор', 'повтори', 'повторів'])} у кожному підході` };
+  return { kind: 'hold', text: `Наступного разу: та сама вага, спробуй додати повтор` };
 }

@@ -59,3 +59,23 @@ test('accessories and rep ranges scale with the class: no 2 × 30 s plank for an
   assert.notDeepEqual(r('lat_pulldown', 'advanced'), r('cable_pushdown', 'advanced'));
   assert.deepEqual(r('bench_press', 'beginner', true), [8, 10]);   // untouched
 });
+
+// ---------- visible progression ----------
+const { nextTime } = await import('../app/js/domain/suggest.js');
+const { fresh } = await import('../app/js/core/state.js');
+const rec = (id, sets, daysAgo = 1) => ({ wid: 'w' + daysAgo, date: new Date(Date.now() - daysAgo * 864e5).toISOString(), dayType: 'full', exercises: [{ id, sets: sets.map(([w, r]) => ({ w, r })) }] });
+const stateWith = history => { const s = fresh(); s.profile = { goal: 'gain', level: 'intermediate', location: 'gym', injuries: [], equipment: FULL }; s.history = history; return s; };
+
+test('next time: every set at the top of the range → a heavier load; short of the top → same weight and a rep goal', () => {
+  const ex = plan.exById('bench_press');
+  const rx = prescribe(ex, { goal: 'gain', level: 'intermediate', anchor: true });
+  const top = rx.range[1];
+  const up = nextTime(stateWith([rec('bench_press', [[60, top], [60, top], [60, top]], 3)]), ex, rx);
+  assert.equal(up.kind, 'up');
+  assert.match(up.text, /^Наступного разу: 6\d(,\d)? кг \(\+\d(,\d)?\)$/);
+  const hold = nextTime(stateWith([rec('bench_press', [[60, rx.range[0]], [60, rx.range[0]], [60, rx.range[0]]], 3)]), ex, rx);
+  assert.ok(['reps', 'hold'].includes(hold.kind), hold.kind);
+  assert.match(hold.text, /та сама вага/);
+  assert.equal(nextTime(stateWith([]), ex, rx), null);
+  assert.equal(nextTime(stateWith([rec('plank', [[0, 30]])]), plan.exById('plank'), null), null);
+});

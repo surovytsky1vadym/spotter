@@ -9,7 +9,9 @@ import { fmtKg, fmtDate, plural, fmtInt, volParts, ofSets } from '../core/format
 import { countUp, confetti, stagger, haptic } from '../core/motion.js';
 import { FAMILY_COLOR } from '../data/labels.js';
 import { splitById, splitLabel } from '../data/splits.js';
-import { exName, dayTitle, dayColor, dayLabel } from '../domain/plan.js';
+import { exName, dayTitle, dayColor, dayLabel, exById } from '../domain/plan.js';
+import { prescribe } from '../domain/prescribe.js';
+import { nextTime } from '../domain/suggest.js';
 import { routineCard } from './routine.js';
 import { coolDown } from '../domain/warmup.js';
 import { setWorkoutNote, NOTE_MAX } from '../domain/history.js';
@@ -37,6 +39,12 @@ export function finishView(wid) {
   const remembered = done.filter(x => x.sets.length && x.sets[x.sets.length - 1].w > 0);
   // Weight PRs first, then estimated-1RM PRs.
   const prs = (progress?.newPRs ? progress.newPRs(s, rec) : []).sort((a, b) => (a.kind === 'weight' ? 0 : 1) - (b.kind === 'weight' ? 0 : 1));
+  // What changes for this lift next time (double progression: the weight goes up when every set reaches the top of the range).
+  const nextUp = x => {
+    const e = exById(x.id); if (!e) return null;
+    const rx = prescribe(e, { goal: s.profile?.goal || 'gain', level: s.profile?.level || 'beginner', anchor: done[0] === x });
+    return nextTime(s, e, rx, id => !!exById(id)?.bw);
+  };
   const fam = dayColor(rec.dayType);
   const color = FAMILY_COLOR[fam];
 
@@ -100,8 +108,11 @@ export function finishView(wid) {
           h('div', { class: 'min0 grow' }, h('p', { class: 'pr-name' }, exName(p.id) || p.name), h('p', { class: 'pr-sub' }, p.kind === 'weight' ? `Було ${fmtKg(p.prev)} кг` : `Розрахунковий максимум на 1 повтор, було ${fmtKg(p.prev)} кг`)),
           h('span', { class: 'pr-val display num' }, `${fmtKg(p.kind === 'weight' ? p.value : Math.round(p.value))}`, h('small', {}, ' кг')))))),
       remembered.some(x => x.sets.length >= 3) && h('section', { class: 'sect' }, h('div', { class: 'sect-head' }, h('h2', { class: 'sect-title' }, 'Запам’ятали ваги для наступного разу')),
-        h('ul', { class: 'card card-list mem-list' }, remembered.map(x => h('li', {}, h('span', { class: 'mem-ic' }, icon('rotate', 16)), h('span', { class: 'min0 grow ellip' }, exName(x.id) || x.name),
-          h('span', { class: 'num mem-w' }, `${fmtKg(x.sets[x.sets.length - 1].w)} кг`))))),
+        h('ul', { class: 'card card-list mem-list' }, remembered.map(x => {
+          const nt = nextUp(x);
+          return h('li', {}, h('span', { class: 'mem-ic' }, icon('rotate', 16)), h('span', { class: 'min0 grow' }, h('span', { class: 'ellip mem-n' }, exName(x.id) || x.name), nt && h('span', { class: 'mem-next' }, nt.text)),
+            h('span', { class: 'num mem-w' }, `${fmtKg(x.sets[x.sets.length - 1].w)} кг`));
+        }))),
       routineCard({ title: 'Заминка', minutes: cd.minutes, moves: cd.moves, spared: cd.spared, state: rec.coolDown, hint: 'спокійна розтяжка', ok: 'Зроблено', doneText: 'Зроблено. Гарна робота', skippedText: 'Пропущено',
         onState: v => { rec.coolDown = v; save(); } }),
       h('section', { class: 'card rate-card' },
