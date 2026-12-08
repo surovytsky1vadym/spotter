@@ -189,11 +189,11 @@ export const isHeavyLower = e => e.equip === 'barbell' && regionOf(e.muscle) ===
 
 // Picks for a day type's slots (the slot list of the final variant; an unfilled slot is { e: null }).
 function runDay(dayType, ctx0, goal, variant = 0) {
-  const day = dayDefFor(dayType, ctx0.splitDays);
+  let day = dayDefFor(dayType, ctx0.splitDays);
   if (!day) return [];
   const slots = slotsFor(day, variant, goal, ctx0.level);
   // Batch 19: where Верх + Жими share a week, a trained lifter's Верх opens with the barbell bench (not the machine press the beginner prefers); its triceps lean overhead so the bench is the only shared lift.
-  if (day.prefer && isTrained(ctx0.level) && dayType === 'upper') day.prefer = { ...day.prefer, 0: ['bench_press'], 5: ['overhead_db_extension', 'cable_overhead_extension'] };   // the triceps work differs from Жими's pushdown
+  if (day.prefer && isTrained(ctx0.level) && dayType === 'upper') day = { ...day, prefer: { ...day.prefer, 0: ['bench_press'], 5: ['overhead_db_extension', 'cable_overhead_extension'] } };   // a copy: dayDefFor may return the shared DAY_TYPES entry; the triceps work differs from Жими's pushdown
   const ctx = { ...ctx0, goal, hingeFirst: slots[0] === 'hamstrings' };
   const avoid = new Set();
   let out = [];
