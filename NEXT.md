@@ -82,6 +82,7 @@ Open: illness/injury question UI after a break; ×0.8 second week after 36+ days
 Owner verdict: lots still to do; cheap agents miss what an expert sees. Next reviews are by EXPERTS (Opus, with vetted skills), blind to owner hints.
 
 ### Batch 14 — Expert audits (no code)
+- Design audit DONE 2026-12-08 (two Opus designers, blind): ~/spotter-preview/review-experts/design-a.md (onboarding → plan, Home, Profile) and design-b/design-b.md (workout → finish, Progress); both scored visual 7, UX 6, IA 5, copy 6, consistency 6. Findings mapped to Batches 16, 17, 18, 20, 21, 22 below. Still open: code review expert and coach expert.
 - Skills: candidates found and security-scanned in ~/spotter-preview/skill-scan/REPORT.md; install only SAFE ones after owner OK.
 - Three Opus experts, each blind to the owner's list below, walk the app on 8780 (ip15 dark + SE light) and read the code where relevant:
   1. Graphic/UI/UX designer: hierarchy, consistency of components, text density, navigation and information architecture, motion.
@@ -90,6 +91,7 @@ Owner verdict: lots still to do; cheap agents miss what an expert sees. Next rev
 - Output: ~/spotter-preview/review-experts/{design,code,coach}.md → one ranked backlog. Then compare with the owner list below (what the experts missed = calibration note).
 
 ### Batch 15 — Rest timer motion (owner spec)
+- ORDER (owner OK 2026-12-08): runs AFTER Batch 18, because the timer moves into the bottom dock there.
 - At 0:00 the pill shrinks back, with a gooey/droplet (metaball) effect, into a green circle with the timer in the middle.
 - The circle travels up to the middle of the screen, then expands into a card «Таймер вийшов» with buttons «Почати» (next set) and «+15 с».
 - Built with an SVG goo filter plus transforms; 60 fps; prefers-reduced-motion → simple fade; sound/vibration as now.
@@ -99,6 +101,7 @@ Owner verdict: lots still to do; cheap agents miss what an expert sees. Next rev
 - Day variants: «Тяга А / Тяга Б» reads as one word («тягаа»). Use a separator/number or focus names (e.g. «Тяги · 1», «Тяги — важкий»); designer decides, applied everywhere.
 - «Спліт» and «цикл 1–6 днів» are not understood by the owner. Replace with plain «Розклад тижня»: pick days per week → show what each day trains. Remove or explain the cycle-length notion.
 
+- Design audit (A): drop the «Спліт» quiz step; the reveal recommends the week with «Змінити» (pairs with «Розклад тижня» above). Reveal: one badge instead of the substitution lines, no photo cards. Copy/grammar quick wins from design-a.md items 10, 24, 30, 49.
 ### Batch 17 — Information architecture and navigation
 - Merge scattered user data (body weight, gym/equipment, weights and plates, goal, days, minutes, level, pain) into one «Профіль» hub with clear edit rows.
 - Remove useless sticky headers on scroll (e.g. «Сьогодні», which is always today).
@@ -106,11 +109,14 @@ Owner verdict: lots still to do; cheap agents miss what an expert sees. Next rev
 - Navigation is not intuitive: redo the tab set and back behaviour per the designer audit.
 - UI consistency pass: one button system, one card system, one list-row pattern, one spacing scale.
 
+- Design audit (A): «Про мене» in Профіль (name, goal, level, pain zones + pain threshold, body weight, sex) — changing goal/pain rebuilds the plan like a split change, history and weights kept. One «Розклад» (days, minutes, split, reminders; redirect #/settings/days, #/splits). Equipment group starts with «Де тренуєшся». Profile stats/achievements card → Progress.
+- Design audit (A, B): Home week 1 hides empty «Відновлення» / «Активність»; «Цей тиждень» ring + Календар link + «Я пропустив» → one week strip with a Пропустив / Календар menu; «Уточни тренажери» card → Профіль → Зал; centre tab-bar button becomes a contextual «Продовжити» or goes away.
 ### Batch 18 — Workout screen
 - Warm-up collapsed by default («Розминка · 2 підходи» row that expands).
 - Adding an exercise to the workout: redesign (clear «+ Додати вправу», search and filters by muscle and equipment, where it lands in the order).
 - Apply the expert coach's findings on workout and warm-up content (owner: «про зміст тренувань і розминки поки помовчу» — expects the expert to find them).
 
+- Design audit (B): one bottom dock (rest timer replaces the CTA; Легко/Якраз/Важко lives there during the first rest; toasts above it). Live header on SE: name + muscle on one line, «Чому так» → «i», start-weight explanation once. Steppers labelled, 44 px. Four «болить» entries → two (swap sheet «Болить» + set toggle). One «Техніка» heading, ▶ next to the name. Swap sheet shows alternatives first, reason optional. Tap a preview row = swap; «Редагувати план» into «⋯».
 ### Batch 19 — Blind testers round 2 (2026-12-08; runs now, before 14)
 Owner wish (verbatim): «вперед виправляти усе».
 Testers (Sonnet, blind, WebKit; reports ~/spotter-preview/review-r2/tester-{1,2,3}.md + t1–t3 shots): beginner home dumbbells 76 (Оля 66), woman 27 lower-back 68 (Ірина 72), lifter 30 shoulder 74 (Макс 72). UI 8/8/8, UX 7/7/7, logic 8/5/6.
@@ -131,5 +137,23 @@ Already planned elsewhere (not duplicated here):
 - No explicit pain-zone row in Профіль; name/sex asked after the plan → Batch 17 (profile hub).
 - «Я пропустив тренування» visibility → Batch 17. Timer end motion → Batch 15. Deeper plan content → Batch 14 coach audit + Batch 18.
 
+
+### Batch 20 — Design audit bugs (2026-12-08; runs now)
+Owner: «роби як пропонуєш, запускай роботу». Source: design-a.md, design-b/design-b.md.
+- [ ] One weight in the field: prefill the progression target; «Минулого разу» + «Сьогодні спробуй» → one grey caption («+2,5 до минулого»); a placeholder is never saved as a real weight (✓ on an untouched field logs the shown target).
+- [ ] One source for the next-session date: Home, Календар, #/next and «Сьогодні в плані» agree (today vs tomorrow).
+- [ ] Data agrees everywhere: finish volume = Home = Progress (3 233 vs 3 250); a shown sleep value is saved (not «не вказано»), or the default is shown as unanswered; workout detail «Рекорди» counts the same PRs as Progress.
+- [ ] Lower-back reveal promises to replace «Жим ногами» but Day 2 still holds it: substitutions apply to every day.
+- [ ] Progress exercise list: long names overlap «1 раз» (SE).
+- [ ] Plurals «44/73/91 підходів» → підходи / підхід; sweep the same pattern.
+
+### Batch 21 — Shorter paths (design audit)
+- Onboarding 11 → 6 screens: install tip after the first workout (with the recovery-code note); place + equipment in one step; body weight and remembered weights out of the quiz (Про мене; optional block on reveal for trained lifters); sex out (Профіль); auto-advance on single-choice steps; days step with tappable weekdays writing settings.weekdays; building ≤ 2.5 s. Keep the «untouched» check-in/quiz defaults rule (research data).
+- Workout start 3 → 1–2 screens: Home «Почати» → compact one-screen check-in (pain row expands) → exercise 1; «Продовжити» opens the current exercise; the preview becomes an overview behind a list icon; «Що змінено під тебе» as a banner. Move w.began to the check-in submit.
+
+### Batch 22 — Progress and finish (design audit)
+- Progress: «Особисті рекорди» merged into «Вправи» (cup on the row); 12-week charts and heat map hidden under 3 weeks of data; one hero period; one streak element.
+- Finish: «Наступного разу» on top, volume lower, «16/20» once, one «Поділитися» with the story card inside, rating 1–5 → Легко/Якраз/Важко words, cool-down before finishing.
+- Skips: «Пропущено · Повернути» toast; skipped exercises and sessions visible in summary/Activity; missed banner merged into the Home hero; history card simplified.
 ### Also still open
 Full 3-viewport acceptance run; trivial-session «save without counting»; 75-min request lands 65–70 min; weekly-ring sets after check-in cuts; #/reveal and #/settings/body missing from the lint routes; plus the older «Open» list above.
