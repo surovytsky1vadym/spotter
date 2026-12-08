@@ -148,14 +148,27 @@ Owner: «роби як пропонуєш, запускай роботу». Sour
 - [x] Plurals «44/73/91 підходів» → підходи / підхід; sweep the same pattern.
 
 ### Order from here (owner «плануй і вперед», 2026-12-08)
-20b → 18 → 15 → 16 → 17 → 21 → 22 → Engine phase 4. Batch 14 coach + code audits run in parallel with 20b on a frozen worktree (~/spotter-preview/audit, port 8781).
+20b → DS → E4a → E4b → E4c → coach re-audit → 18 → 15 → 16 → 17 → 21 → 22 (owner 2026-12-08: engine first, full phase 4, «забий на правила а4 вже. треба гарний продукт» — A4 limits no longer apply; log test changes). Audits done: ~/spotter-preview/review-experts/coach.md (5.7/10) and code.md (data safety 4/10). Batch 14 coach + code audits run in parallel with 20b on a frozen worktree (~/spotter-preview/audit, port 8781).
 Research for the coach: ~/spotter-preview/research/apps-2026.md (popularity, UX, lessons) and programming-2026.md (sets/reps/rest/warm-up/progression/deload of top apps, top-15 changes with numbers).
 
 ### Batch 20b — Flaky set logging (runs now)
 - [x] S5-HAPPY sometimes logs 3 of 4 sets («3 sets instead of 4», seen before and after Batch 20); S5-NEG / S5-EDGE / B20-DESIGN hit 6 s waitFor timeouts in logAllSets, even alone on a quiet machine (about 1 in 2 on some viewports). Find out whether the app drops a set on a fast ✓ (a real user bug) or the test races the render; fix the cause, never loosen timeouts or assertions. Proof: each S5 scenario 10× per viewport, 0 failures.
 - [x] tests/b9-check.mjs still targets the removed .sug-chip: update or retire it.
 
+### Batch DS — Data safety (code audit, runs now)
+- [ ] A failed migrate / JSON.parse never overwrites stored data: keep the raw blob (backup key), start read-only or with a recovery screen, never save() over it (state.js:152-160).
+- [ ] /a4/ and /test/ share the origin and key `spotter.v1` (pages.yml): the main app must not be downgraded or wiped by them. Change only the main app (branch a4 and tag tester-2026-11-29 stay frozen).
+- [ ] State from a newer version: migrate never lowers the version or drops unknown fields; old code meeting newer state goes read-only and asks to update (SW per-file caching, sw.js:22-26).
+- [ ] save() failures are shown; the analytics queue is capped sanely while endpoint is empty; backup import next to export; navigator.storage.persist().
+- [ ] lastWeights after deleting/editing a session matches session.js (top-set scheme), history.js:84-97.
+- [ ] Two tabs don't overwrite each other (storage event / lock).
+Later: notifications on mobile → Batch 15; save cost per tap and the refactor roadmap in code.md → after E4c.
+
 ### Engine phase 4 (after the coach audit)
+Split by the coach's ranking (coach.md §4А). A4 decisions taken by product quality: beginner 4×10 = +step (no 40→35→30), vertical pull alternates with the shoulder press slot, ≤40 min = 3 exercises × 3 with a superset, sex asked before the first workout, beginners only reactive deloads for 8–12 weeks.
+- E4a — progression + selection + pain: coach items 1, 2, 5.
+- E4b — time model + weekly volume balancer, warm-up to 80–85 %, cold start (−7/−10 % 2nd/3rd lift per muscle): items 3, 6, 8.
+- E4c — mesocycle 4+1 for muscle/cut/maintenance, «Сила» advanced, sets report per muscle: items 4, 7, 9. Then the coach re-audits.
 - From ~/spotter-preview/review-experts/coach.md: the ranked engine changes the coach accepts from programming-2026.md (mesocycle volume ramp + deload for «Маса», per-lift reactive deload, RP soreness/pump feedback, rep ladder, −7 % second lift per muscle, e1RM transfer/caps, break decay, beginner intro week …). Owner decides on anything that changes the A4 beginner plan (e.g. 3×10 vs 4×10).
 
 ### Batch 21 — Shorter paths (design audit)
