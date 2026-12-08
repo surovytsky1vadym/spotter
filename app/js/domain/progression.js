@@ -2,7 +2,7 @@
 // (coach audit A.9, A.10 #4, C.2, C.3, C.4 #4, Part D). Pure: no DOM, no state access.
 import { LOAD_REF } from '../data/exload.js';
 import { chainOf } from '../data/exmeta.js';
-import { implOf, minLoad, incFor, snap, loadAt, observe, TAP_RIR, normEquip } from './loads.js';
+import { implOf, isBarImpl, minLoad, incFor, snap, loadAt, observe, TAP_RIR, normEquip } from './loads.js';
 
 const DAY = 864e5, WEEK = 7 * DAY;
 const eps = 1e-9;
@@ -27,33 +27,44 @@ export function exposures(history, id) {
 export const tapRir = tap => (Object.prototype.hasOwnProperty.call(TAP_RIR, tap) ? TAP_RIR[tap] : null);
 
 // ---------- ladder ----------
-const STALL_RESET = 3;          // exposures at one load without progress before the -10% reset
-export const RESET_PCT = 0.10;
-const MICRO_MAX = 0.10;         // a step bigger than 10% is not taken as a "micro" step
+// Engine phase 4a (coach audit F1-F3): a miss is a set under the FLOOR of the range, not a rep that was not added. Two misses in a row at one load = a reactive
+// deload (-10 % load, half the sets, one session). Staying inside the range is a hold, never a cut. A step up is predicted first: a jump above 10 % that would
+// drop the reps far under the range is replaced by a longer rep target at the same weight.
+const STALL_DELOAD = 2;         // consecutive exposures at one load with the weakest set under the floor before the reactive deload
+export const RESET_PCT = 0.10;  // the deload takes 10 % off the load
+export const DELOAD_SETS = 0.5; // ... and half of the sets
+const JUMP_MAX = 0.10;          // a step bigger than 10 % must be backed by a predicted rep count
+const PRED_RIR = 2;             // reps in reserve assumed when predicting the reps at the next load
 
 const repsOf = e => e.work.map(s => s.r);
 const lowestRep = e => Math.min(...repsOf(e));
 const rirOk = e => e.work.every(s => !Number.isFinite(s.rir) || s.rir >= 1);
 
-// Did this exposure earn a step up? double: every working set at the top of the range; linear: every set at least the bottom. Both need RIR >= 1.
-export const earned = (e, { lo, hi, linear = false }) => e.work.length > 0 && lowestRep(e) >= (linear ? lo : hi) && rirOk(e);
+// Did this exposure earn a step up? linear: every working set at least `lo`; double: the first set at the top of the range and the rest within one rep of it
+// (12/12/11 counts, 12/10/10 does not). Both need RIR >= 1.
+export function earned(e, { lo, hi, linear = false }) {
+  if (!(e.work.length > 0) || !rirOk(e)) return false;
+  const reps = repsOf(e);
+  if (linear) return Math.min(...reps) >= lo;
+  const n = reps.length;
+  return reps[0] >= hi && Math.min(...reps) >= hi - 1 && reps.reduce((a, b) => a + b, 0) >= n * hi - (n - 1);
+}
+// A miss: not earned and the load is really too heavy: the first (fresh) set is under the floor of the range, or a later set is more than two reps under it
+// (one or two reps of fatigue between sets are normal at a fixed load and rest).
+const FATIGUE_SLACK = 2;
+const missed = (e, cfg) => {
+  if (earned(e, cfg)) return false;
+  const floor = cfg.floor ?? cfg.lo, reps = repsOf(e);
+  return reps[0] < floor || Math.min(...reps) < floor - FATIGUE_SLACK;
+};
 
-// Consecutive trailing exposures at the same load that brought no progress (a hit resets; more total reps than last time counts as 1).
+// Consecutive trailing exposures at the current load that were misses (a hit or a hold inside the range resets the count: no rep added is not a stall).
 export function stallCount(exps, cfg) {
   if (!exps.length) return 0;
   const W = exps[exps.length - 1].w;
-  let run = exps.length - 1;
-  while (run > 0 && same(exps[run - 1].w, W)) run--;
-  let stalls = 0, prev = null;
-  for (let i = run; i < exps.length; i++) {
-    const e = exps[i], total = repsOf(e).reduce((a, b) => a + b, 0);
-    if (earned(e, cfg)) stalls = 0;
-    else if (lowestRep(e) >= (cfg.linear ? cfg.lo : cfg.hi)) { /* top reps at 0 in reserve: no reps missing, not a stall */ }
-    else if (prev == null || total <= prev) stalls += 1;
-    else stalls = 1;
-    prev = total;
-  }
-  return stalls;
+  let n = 0;
+  for (let i = exps.length - 1; i >= 0 && same(exps[i].w, W); i--) { if (missed(exps[i], cfg)) n++; else break; }
+  return n;
 }
 
 // Linear increment for beginners (audit C.3): 2.5% (upper body) or 4% (lower body) of the load, between the smallest step and 2.5 / 5 kg.
@@ -69,33 +80,48 @@ export function stepUp(W, { impl, eq, inc = null }) {
   if (kg <= W + eps) kg = snap(W + 1e-6, impl, eq, 'up');
   return kg > W + eps ? kg : W;   // the top of the rack: nothing heavier exists
 }
+// Reps expected at load `kg` from what the last session showed (Epley, the logged RIR or 2 in reserve), aiming PRED_RIR in reserve.
+export function predictReps(e, kg) {
+  const n = e.work.length || 1;
+  const mean = repsOf(e).reduce((a, b) => a + b, 0) / n;
+  const rir = e.work.reduce((a, s) => a + (Number.isFinite(s.rir) ? s.rir : 2), 0) / n;
+  const e1 = e.w * (1 + (mean + rir) / 30);
+  return 30 * (e1 / kg - 1) - PRED_RIR;
+}
 
-// → { kg, kind: 'up'|'hold'|'micro'|'reset', reps, stalls }. exps: oldest first; rx: { range:[lo,hi] }; role/level pick linear progression.
+// → { kg, kind: 'up'|'hold'|'deload', reps, stalls, setsMult? }. exps: oldest first; rx: { range:[lo,hi], floor?, legacy? }; role/level pick linear progression.
 export function progressStep({ ex, exps, rx, level = 'beginner', role = 'compound', eq = null }) {
   const impl = implOf(ex);
   eq = eq || normEquip(null);
   const last = exps[exps.length - 1];
   const [lo, hi] = rx?.range || [8, 10];
-  const linear = (level === 'beginner') && role === 'main' && lo !== hi && !rx?.scheme;
-  const cfg = { lo, hi, linear };
+  const floor = Math.min(lo, rx?.floor ?? lo);
+  const linear = (level === 'beginner') && !rx?.scheme && ((role === 'main' && lo !== hi) || !!rx?.legacy);
+  const cfg = { lo, hi, linear, floor };
   const W = last.w;
   const stalls = stallCount(exps, cfg);
   const weakest = lowestRep(last);
   const goalReps = Math.min(hi, Math.max(lo, weakest + 1));
   if (earned(last, cfg)) {
     const kg = stepUp(W, { impl, eq, inc: linear ? linearInc(W, { ex, impl, eq }) : null });
-    return kg > W + eps ? { kg, kind: 'up', reps: linear ? lo : lo, stalls: 0, linear } : { kg: W, kind: 'hold', reps: hi, stalls: 0, linear };
+    if (!(kg > W + eps)) return { kg: W, kind: 'hold', reps: hi, stalls: 0, linear };
+    const cap = Math.max(hi, Math.min(hi + 3, role === 'iso' ? 20 : 15));
+    if (!isBarImpl(impl) && (kg - W) / W > JUMP_MAX + eps && predictReps(last, kg) < floor - 3 && weakest < cap) {
+      // Dumbbell and stack steps can be 25-33 %: the predicted reps at the next load would fall far under the range. Same weight, more reps first
+      // (once the lifter is at the rep cap the step is taken anyway: there is no other way up).
+      return { kg: W, kind: 'hold', reps: Math.min(cap, Math.max(hi, weakest + 1)), stalls: 0, linear, long: true };
+    }
+    // A load that already failed twice not long ago is not taken again until the reps say the lifter outgrew it (2 above the top of the range).
+    const recent = exps.slice(-8);
+    const failedHere = recent.some((e, i) => same(e.w, kg) && missed(e, cfg) && recent[i + 1] && same(recent[i + 1].w, kg) && missed(recent[i + 1], cfg));
+    if (failedHere && weakest < hi + 2) return { kg: W, kind: 'hold', reps: Math.min(Math.max(hi, Math.min(hi + 3, role === 'iso' ? 20 : 15)), Math.max(hi, weakest + 1)), stalls: 0, linear, long: true };
+    return { kg, kind: 'up', reps: lo, stalls: 0, linear };
   }
-  if (stalls >= STALL_RESET) {
+  if (stalls >= STALL_DELOAD) {
     let kg = Math.max(minLoad(impl, eq), snap(W * (1 - RESET_PCT), impl, eq, 'down'));
     if ((W - kg) / W > 0.15) kg = Math.max(minLoad(impl, eq), snap(W * (1 - RESET_PCT), impl, eq, 'up'));   // coarse rack: the nearest weight above, never a cut of 15 %+
-    if (kg < W - eps) return { kg, kind: 'reset', reps: hi, stalls, linear };
-    return { kg: W, kind: 'hold', reps: goalReps, stalls, linear };
-  }
-  if (stalls === 2 && !linear && weakest >= lo && rirOk(last)) {
-    // Every set is inside the range: a step up with the rep target back at the bottom (a rep drop), unless one step is too big a jump.
-    const kg = stepUp(W, { impl, eq });
-    if (kg > W + eps && (kg - W) / W <= MICRO_MAX + eps) return { kg, kind: 'micro', reps: lo, stalls, linear };
+    if (kg < W - eps) return { kg, kind: 'deload', reps: hi, stalls, linear, setsMult: DELOAD_SETS };
+    return { kg: W, kind: 'hold', reps: goalReps, stalls, linear, setsMult: DELOAD_SETS };   // the lightest load already: half the sets only
   }
   return { kg: W, kind: 'hold', reps: goalReps, stalls, linear };
 }
@@ -258,8 +284,8 @@ export function returnClimb({ last, prev, impl, eq }) {
 // ---------- Ukrainian copy ----------
 export const PROG_WHY = {
   'prog.up': 'Усі підходи вдалися із запасом, тож додаємо вагу.',
-  'prog.micro': 'Кілька тренувань на одній вазі: беремо крок угору і знову цілимось у {r} повторів.',
-  'prog.reset': 'Кілька тренувань без росту: повертаємось на {p}% легше, щоб знову набрати хід.',
+  'prog.deload': 'Два тренування поспіль нижче діапазону: розвантаження. Вага на {p}% легша й удвічі менше підходів, а далі знову ростемо.',
+  'prog.pain': 'Болить, тож вага на {p}% легша, а підходів менше. Рахуємо це безпечною дозою, а не провалом.',
   'prog.wave': 'Тиждень {k} з 4: щотижня трохи важче, а 4-й легкий, щоб сила «проявилась».',
   'prog.bw.harder': 'Усі підходи на {r} повторів: час перейти на складніший варіант.',
   'prog.bw.load': 'Усі підходи на {r} повторів: додай трохи ваги (пояс або рюкзак) і знову цілься в {lo}.',

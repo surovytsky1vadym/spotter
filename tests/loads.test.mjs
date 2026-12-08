@@ -203,8 +203,10 @@ const hist = (id, daysAgo, w, reps = [10, 10, 10]) => ({ date: new Date(NOW - da
 test('progression keeps the old rule, now stepped by implement and railed', () => {
   const r = advise('bench_press', { history: [hist('bench_press', 3, 40)], now: NOW });
   assert.equal(r.kg, 42.5); assert.equal(r.kind, 'up');
-  const lp = adviseLoad({ ex: { id: 'leg_press', equip: 'machine', secondary: [] }, plannedReps: 10, history: [hist('leg_press', 3, 40)], now: NOW });
-  assert.equal(lp.kg, 45);
+  const lp = adviseLoad({ ex: { id: 'leg_press', equip: 'machine', secondary: [] }, plannedReps: 10, history: [hist('leg_press', 3, 80)], now: NOW });
+  assert.equal(lp.kg, 85);
+  // phase 4a: a 5 kg pin on 40 kg is +12.5 %: the reps are predicted first, and the lifter is asked for more reps at the same weight
+  assert.equal(adviseLoad({ ex: { id: 'leg_press', equip: 'machine', secondary: [] }, plannedReps: 10, history: [hist('leg_press', 3, 40)], now: NOW }), null);
   assert.equal(advise('bench_press', { history: [hist('bench_press', 3, 40, [10, 8, 7])], now: NOW }), null, 'missed reps: hold, nothing to suggest');
   const tired = advise('bench_press', { history: [hist('bench_press', 3, 40)], energy: 2, now: NOW });
   assert.equal(tired.kind, 'down'); assert.equal(tired.kg, 35); assert.equal(tired.why.key, 'load.down.energy');

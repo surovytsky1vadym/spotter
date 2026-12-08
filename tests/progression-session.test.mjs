@@ -61,3 +61,13 @@ test('the mesocycle restarts after a break of more than 8 weeks', () => {
   session.commitWorkout();
   assert.ok(Date.parse(load().model.meso.start) > Date.now() - day, 'week 1 again');
 });
+test('engine 4a: two real misses in a row give the deload session: the load -10 % and half the sets', () => {
+  const st = base('gain', 'intermediate');
+  st.lastWeights.bench_press = { w: 60, r: 5, date: iso(3) };
+  st.history = [past(7, 'bench_press', 60, [5, 4, 3]), past(3, 'bench_press', 60, [5, 4, 3])];
+  replace(st);
+  const x = session.startWorkout({ sleep: 8, energy: 4, pains: [], where: 'gym' }).exercises.find(y => y.id === 'bench_press');
+  assert.ok(x, 'bench in the day');
+  assert.equal(x.log[0].w, '52,5');
+  assert.equal(x.sets, 2); assert.equal(x.log.length, 2);   // 3 sets halved and rounded up
+});

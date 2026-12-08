@@ -25,7 +25,9 @@ test('double progression: top of the range on every set at RIR >= 1 adds one loa
   const r = step('bench_press', [rec('bench_press', 7, 60, [10, 10, 10], 2)]);
   assert.deepEqual([r.kind, r.kg], ['up', 62.5]);
   assert.equal(step('bench_press', [rec('bench_press', 7, 60, [10, 10, 10], 0)]).kind, 'hold', 'hit the top but the tap said no reps left');
-  assert.equal(step('bench_press', [rec('bench_press', 7, 60, [10, 10, 9], 2)]).kind, 'hold', 'one set short of the top');
+  assert.equal(step('bench_press', [rec('bench_press', 7, 60, [10, 10, 8], 2)]).kind, 'hold', 'a set two reps short of the top');
+  assert.equal(step('bench_press', [rec('bench_press', 7, 60, [10, 10, 9], 2)]).kind, 'up', 'phase 4a: 10/10/9 counts (one rep of fatigue between sets is not a miss)');
+  assert.equal(step('bench_press', [rec('bench_press', 7, 60, [9, 10, 10], 2)]).kind, 'hold', 'the first set must reach the top');
   assert.equal(step('bench_press', [rec('bench_press', 7, 60, [10, 10, 10])]).kind, 'up', 'no tap counts as fine');
 });
 test('top reps at 0 in reserve is a hold, never a stall: it cannot trigger the reset', () => {
@@ -35,32 +37,51 @@ test('top reps at 0 in reserve is a hold, never a stall: it cannot trigger the r
 test('hold sets the rep goal one above the weakest set, inside the range', () => {
   const r = step('bench_press', [rec('bench_press', 7, 60, [9, 8, 8])]);
   assert.deepEqual([r.kind, r.reps], ['hold', 9]);
-  assert.equal(step('bench_press', [rec('bench_press', 7, 60, [10, 10, 9])]).reps, 10);
+  assert.equal(step('bench_press', [rec('bench_press', 7, 60, [10, 10, 8])]).reps, 9);
 });
-test('stall ladder: 10,10,9,8 repeated holds, then holds, then resets 10 % (snapped down) instead of freezing', () => {
-  const rx = { range: [10, 10] };
-  const one = [rec('bench_press', 21, 60, [10, 10, 9, 8])];
-  const two = [...one, rec('bench_press', 14, 60, [10, 10, 9, 8])];
-  const three = [...two, rec('bench_press', 7, 60, [10, 10, 9, 8])];
-  assert.deepEqual([step('bench_press', one, { rx }).kind, step('bench_press', two, { rx }).kind], ['hold', 'hold']);
-  const r = step('bench_press', three, { rx });
-  assert.deepEqual([r.kind, r.kg], ['reset', 52.5]);   // 54 snapped down to the 2.5 kg grid
-  assert.equal(stallCount(exposures(three, 'bench_press'), { lo: 10, hi: 10 }), 3);
+test('stall ladder (phase 4a): inside the range a missed extra rep is a hold forever; two real misses in a row deload (-10 %, half the sets), once', () => {
+  const inRange = [rec('bench_press', 21, 60, [9, 8, 8]), rec('bench_press', 14, 60, [9, 8, 8]), rec('bench_press', 7, 60, [9, 8, 8])];
+  for (let n = 1; n <= 3; n++) assert.equal(step('bench_press', inRange.slice(0, n)).kind, 'hold', `${n} sessions inside the range`);
+  assert.equal(stallCount(exposures(inRange, 'bench_press'), { lo: 8, hi: 10 }), 0, 'no rep added is not a stall');
+  const miss = d => rec('bench_press', d, 60, [7, 6, 5]);
+  assert.equal(step('bench_press', [miss(7)]).kind, 'hold', 'one miss');
+  const r = step('bench_press', [miss(14), miss(7)]);
+  assert.deepEqual([r.kind, r.kg, r.setsMult], ['deload', 52.5, 0.5]);   // 54 snapped down to the 2.5 kg grid
+  assert.equal(stallCount(exposures([miss(14), miss(7)], 'bench_press'), { lo: 8, hi: 10 }), 2);
+  // the session after the deload (lighter, fewer sets) starts a clean count
+  assert.equal(step('bench_press', [miss(21), miss(14), rec('bench_press', 7, 52.5, [8, 8])]).kind, 'hold');
 });
-test('stall ladder in a range: second stall inside the range steps up with the rep target back at the bottom (a micro step); more reps than last time is not a stall', () => {
-  const two = [rec('bench_press', 14, 60, [10, 10, 9, 8]), rec('bench_press', 7, 60, [10, 9, 9, 8])];
-  const r = step('bench_press', two);
-  assert.deepEqual([r.kind, r.kg, r.reps], ['micro', 62.5, 8]);
-  const improving = [rec('bench_press', 14, 60, [8, 8, 8]), rec('bench_press', 7, 60, [9, 8, 8])];
-  assert.deepEqual([step('bench_press', improving).kind, stallCount(exposures(improving, 'bench_press'), { lo: 8, hi: 10 })], ['hold', 1]);
-});
-test('a micro step that is a big jump (isolation dumbbell) is not taken; the ladder goes on to the reset', () => {
+test('a stall at the lightest load keeps the weight and still halves the sets', () => {
   const eq = normEquip({ dbStep: 2.5 });
-  const h = [rec('db_lateral_raise', 14, 8, [10, 9, 9]), rec('db_lateral_raise', 7, 8, [10, 9, 8])];
-  assert.equal(progressStep({ ex: ex('db_lateral_raise'), exps: exposures(h, 'db_lateral_raise'), rx: RX, level: 'intermediate', role: 'iso', eq }).kind, 'hold', '2.5 on 8 kg is 31 %');
-  const h3 = [rec('db_lateral_raise', 21, 8, [10, 9, 8]), rec('db_lateral_raise', 14, 8, [10, 9, 8]), rec('db_lateral_raise', 7, 8, [10, 9, 8])];
-  const r = progressStep({ ex: ex('db_lateral_raise'), exps: exposures(h3, 'db_lateral_raise'), rx: RX, level: 'intermediate', role: 'iso', eq });
-  assert.deepEqual([r.kind, r.kg], ['reset', 7.5]);   // 7.2 snapped down to the 2.5 rack
+  const m = d => rec('db_lateral_raise', d, 2.5, [5, 4, 4]);
+  const r = progressStep({ ex: ex('db_lateral_raise'), exps: exposures([m(14), m(7)], 'db_lateral_raise'), rx: RX, level: 'intermediate', role: 'iso', eq });
+  assert.deepEqual([r.kind, r.kg, r.setsMult], ['hold', 2.5, 0.5]);
+});
+test('a big jump (isolation dumbbell, +25-33 %) is not taken: same weight and a longer rep target; the deload never fires inside the range', () => {
+  const eq = normEquip({ dbStep: 2.5 });
+  const rx = { range: [10, 15] };
+  const go = h => progressStep({ ex: ex('db_lateral_raise'), exps: exposures(h, 'db_lateral_raise'), rx, level: 'intermediate', role: 'iso', eq });
+  const r = go([rec('db_lateral_raise', 7, 7.5, [15, 15, 15], 2)]);
+  assert.deepEqual([r.kind, r.kg, r.reps], ['hold', 7.5, 16], '2.5 on 7.5 kg is 33 %: one more rep first');
+  assert.equal(go([rec('db_lateral_raise', 7, 7.5, [17, 17, 17], 2)]).reps, 18, 'the rep target stops at the cap (hi + 3, at most 20)');
+  const r2 = go([rec('db_lateral_raise', 7, 7.5, [18, 18, 18], 2)]);
+  assert.deepEqual([r2.kind, r2.kg], ['up', 10], 'at the cap there is no other way up: the step is taken');
+  assert.equal(go([rec('db_lateral_raise', 14, 7.5, [15, 15, 15], 2), rec('db_lateral_raise', 7, 7.5, [15, 15, 15], 2)]).kind, 'hold');
+  // a step of 10 % or less (a 25 kg dumbbell +2.5) needs no prediction
+  assert.equal(progressStep({ ex: ex('db_shoulder_press'), exps: exposures([rec('db_shoulder_press', 7, 25, [12, 12, 12], 2)], 'db_shoulder_press'), rx: { range: [8, 12] }, level: 'intermediate', role: 'compound', eq }).kind, 'up');
+});
+test('the A4 plan shows 4 x 10: a beginner who does it every time climbs, never 40 -> 35 -> 30', () => {
+  const eq = normEquip(null);
+  const h = [];
+  let w = 40;
+  for (let i = 0; i < 12; i++) {
+    h.push(rec('seated_cable_row', (12 - i) * 3, w, [10, 10, 10, 10], 2));
+    const r = progressStep({ ex: ex('seated_cable_row'), exps: exposures(h, 'seated_cable_row'), rx: { range: [10, 10], floor: 8, legacy: true }, level: 'beginner', role: 'compound', eq });
+    assert.ok(r.kg >= w, `${i}: ${w} -> ${r.kg}`);
+    assert.notEqual(r.kind, 'deload');
+    w = r.kg;
+  }
+  assert.ok(w > 40);
 });
 test('every step lands on a loadable weight for the implement (dumbbell 2 kg rack, pin 5 kg, barbell 1.25 plates)', () => {
   const cases = [['db_shoulder_press', 'db', { dbStep: 2 }, 22], ['leg_extension', 'stack', { stackStep: 5 }, 40], ['bench_press', 'bar', { plate: 1.25 }, 62.5]];
@@ -79,13 +100,13 @@ test('linear progression: a beginner main lift adds a step when every set reache
   const r = step('squat', [rec('squat', 7, 40, [8, 8, 8], 2)], { level: 'beginner', role: 'main', rx });
   assert.deepEqual([r.kind, r.kg], ['up', 42.5]);   // 4 % of 40 = 1.6 kg: the smallest barbell step, 2.5, applies
 });
-test('linear progression: the increment is 4 % (lower body) or 2.5 % (upper) between the smallest step and 5 / 2.5 kg; three misses reset', () => {
+test('linear progression: the increment is 4 % (lower body) or 2.5 % (upper) between the smallest step and 5 / 2.5 kg; two misses deload', () => {
   const q = (id, w) => linearInc(w, { ex: ex(id), impl: 'bar', eq: normEquip(null) });
   assert.equal(q('squat', 120), 4.8); assert.equal(q('squat', 200), 5); assert.equal(q('bench_press', 60), 2.5); assert.equal(q('bench_press', 100), 2.5);
   const rx = { range: [8, 10] };
-  const miss = d => rec('squat', d, 60, [8, 7, 6]);
-  assert.equal(step('squat', [miss(14), miss(7)], { level: 'beginner', role: 'main', rx }).kind, 'hold');
-  assert.deepEqual(['kind', 'kg'].map(k => step('squat', [miss(21), miss(14), miss(7)], { level: 'beginner', role: 'main', rx })[k]), ['reset', 52.5]);
+  const miss = d => rec('squat', d, 60, [7, 6, 5]);
+  assert.equal(step('squat', [miss(7)], { level: 'beginner', role: 'main', rx }).kind, 'hold');
+  assert.deepEqual(['kind', 'kg'].map(k => step('squat', [miss(14), miss(7)], { level: 'beginner', role: 'main', rx })[k]), ['deload', 52.5]);   // phase 4a: two misses, not three
   assert.equal(step('squat', [rec('squat', 7, 60, [8, 8, 8], 0)], { level: 'beginner', role: 'main', rx }).kind, 'hold', 'Важко: no step');
   // the same data on a compound (not main) beginner needs the top of the range
   assert.equal(step('leg_press', [rec('leg_press', 7, 100, [8, 8, 8])], { level: 'beginner', role: 'compound', rx }).kind, 'hold');
@@ -243,11 +264,25 @@ test('12-week replay, intermediate: double progression keeps moving (slower), st
   assert.ok(safe(out));
   assert.ok(out[out.length - 1].W > out[0].W, `${out[0].W} -> ${out[out.length - 1].W}`);
 });
-test('12-week replay, stalled lifter: never frozen at one weight; ladder holds then resets, always under the rails', () => {
+test('12-week replay, stalled lifter inside the range: the weight holds, never cut and never a sawtooth (phase 4a)', () => {
   const out = replay({ id: 'bench_press', level: 'intermediate', e1: 80, g: 0, weeks: 12, rx: { range: [8, 10], role: 'main', row: 'main', rir: [2, 2] }, fatigue: [0, 0, 1, 2], rir: 1, start: 0.78 });
   assert.ok(safe(out));
-  assert.ok(new Set(out.map(s => s.W)).size >= 2, 'the weight must move');
-  assert.ok(out.some(s => s.a && s.a.why?.key === 'prog.reset') || out.some(s => s.a?.why?.key === 'prog.micro'), 'the ladder fired');
-  const run = out.reduce((m, s, i) => { m.cur = i && s.W === out[i - 1].W ? m.cur + 1 : 1; m.max = Math.max(m.max, m.cur); return m; }, { cur: 0, max: 0 });
-  assert.ok(run.max <= 5, `same load for ${run.max} sessions in a row`);
+  assert.ok(out.every((s, i) => !i || s.W >= out[i - 1].W), 'the load never drops while the lifter stays inside the range');
+  assert.ok(!out.some(s => s.a?.why?.key === 'prog.deload'), 'no deload inside the range');
+});
+test('12-week replay, a load that is really too heavy: one reactive deload, then no sawtooth', () => {
+  const out = replay({ id: 'bench_press', level: 'intermediate', e1: 80, g: 0.01, weeks: 12, rx: { range: [8, 10], role: 'main', row: 'main', rir: [2, 2] }, fatigue: [0, 0, 1, 2], rir: 1, start: 0.93 });
+  assert.ok(safe(out));
+  const drops = out.filter((s, i) => i && s.W < out[i - 1].W).length;
+  assert.ok(out.some(s => s.a?.why?.key === 'prog.deload'), 'the reactive deload fired');
+  assert.ok(drops <= 2, `${drops} drops: ${out.map(s => s.W).join(' ')}`);
+  assert.ok(out.slice(-8).every((s, i, a) => !i || s.W >= a[i - 1].W), 'it settles: the last weeks never drop again');
+});
+test('12-week replays: the weight never falls for a lifter who keeps growing (monotonic, no sawtooth); a fast beginner meets the wall once', () => {
+  const beg = replay({ id: 'bench_press', level: 'beginner', e1: 50, g: 0.04, weeks: 12, perWeek: 3, rx: { range: [8, 10], role: 'main', row: 'main', rir: [3, 3] } });
+  assert.ok(beg.filter((s, i) => i && s.W < beg[i - 1].W).length <= 1, beg.map(s => s.W).join(' '));
+  for (const [id, level, e1, g, rx] of [['bench_press', 'intermediate', 90, 0.012, { range: [6, 10], role: 'main', row: 'main', rir: [2, 2] }], ['leg_extension', 'intermediate', 60, 0.01, { range: [10, 15], role: 'iso', row: 'iso', rir: [1, 2] }]]) {
+    const out = replay({ id, level, e1, g, weeks: 12, perWeek: 3, rx });
+    assert.ok(out.every((s, i) => !i || s.W >= out[i - 1].W), `${id}: ${out.map(s => s.W).join(' ')}`);
+  }
 });

@@ -5,6 +5,7 @@ import { fmtKg, pl } from '../core/format.js';
 import { LOAD_REF } from '../data/exload.js';
 import { EXMETA } from '../data/exmeta.js';
 import { zonesOf } from './pain.js';
+import { provokedZone } from './stress.js';
 import { exposures, progressStep, bodyweightStep, topSetE1rm, waveTopLoad, returnPlan, returnLoad, returnClimb } from './progression.js';
 import { implOf, isBarImpl, normEquip, minLoad, incFor, snap, epley, loadAt, e1rmGuess, startFromE1rm, estimateFromHistory, applyRails, painFactor } from './loads.js';
 
@@ -60,6 +61,8 @@ export function suggestWeight({ ex, last, plannedReps, energy, eq = null }) {   
 }
 
 // ---------- engine phase 2: the load to suggest today ----------
+export const A4_REPS = 10;          // the beginner plan shows 4 x 10: that is its target
+export const AMBER_LOAD = 0.85;    // amber zone: the load of a lift that provokes the flagged region
 export const STALE_DAYS = 56;      // a break this long = re-entry load (P2)
 const STALE_FACTOR = 0.95;         // [H] caution on top of the e1RM-based start after a long break
 const lowest = reps => { const n = String(reps ?? '').match(/\d+/g); return n ? Math.min(...n.map(Number)) : 8; };
@@ -128,13 +131,22 @@ export function adviseLoad(ctx) {
         return { kg, kind: kg > lastE.w ? 'up' : 'down', from: lastE.w, why: { key: 'prog.wave', vars: { k: rx.week } } };
       }
     }
-    const range = rx?.range && rx.range[0] !== rx.range[1] ? rx.range : [bottom, top];
-    const st = progressStep({ ex, exps, rx: { range, scheme: rx?.scheme }, level, role: rx?.role, eq });
+    // Amber zone on a region this lift provokes: 85 % of the recent best, no progression while it lasts (coach audit F6). Not a failure, so no deload.
+    if (provokedZone(ex, zones) === 'amber') {
+      const recent = exps.filter(e => now - Date.parse(e.date) <= 28 * 864e5);
+      const peak = Math.max(lastE.w, ...recent.map(e => e.w));
+      const kg = Math.max(minLoad(impl, eq), Math.min(lastE.w, snap(peak * AMBER_LOAD, impl, eq, 'down')));
+      if (kg < lastE.w - 1e-9) return { kg, kind: 'down', from: lastE.w, pain: true, why: { key: 'prog.pain', vars: { p: Math.round((1 - kg / lastE.w) * 100) } } };
+      return null;
+    }
+    const range = rx?.legacy ? [A4_REPS, A4_REPS] : rx?.range && rx.range[0] !== rx.range[1] ? rx.range : [bottom, top];   // the A4 plan shows 4 x 10: that is the target, not 8-12
+    const floor = rx?.legacy ? Math.min(rx.range?.[0] ?? A4_REPS, A4_REPS) : null;
+    const st = progressStep({ ex, exps, rx: { range, floor, scheme: rx?.scheme, legacy: !!rx?.legacy }, level, role: rx?.role, eq });
     if (st.kind === 'hold') return null;
-    if (st.kind === 'reset') return { kg: st.kg, kind: 'down', from: lastE.w, why: { key: 'prog.reset', vars: { p: Math.round((1 - st.kg / lastE.w) * 100) } } };
+    if (st.kind === 'deload') return { kg: st.kg, kind: 'down', from: lastE.w, deload: true, setsMult: st.setsMult, why: { key: 'prog.deload', vars: { p: Math.round((1 - st.kg / lastE.w) * 100) } } };
     const rail = applyRails({ kg: st.kg, last: lastE.w, e1rm: est?.mu ?? null, rangeBottom: bottom, impl, eq });
     if (rail.kg <= lastE.w + 1e-9) return null;
-    return { kg: rail.kg, kind: 'up', from: lastE.w, why: rail.clipped ? { key: 'load.rail', vars: { p: rail.pct } } : st.kind === 'micro' ? { key: 'prog.micro', vars: { r: st.reps } } : null };
+    return { kg: rail.kg, kind: 'up', from: lastE.w, why: rail.clipped ? { key: 'load.rail', vars: { p: rail.pct } } : null };
   }
 
   // No history of this exercise: remembered weight, a related lift, else the body-weight prior.
@@ -170,8 +182,10 @@ export function repGoal(state, ex, plannedReps, rx = null) {
   if (!ex || ex.bw || !implOf(ex) || rx?.scheme === 'top') return null;
   const exps = exposures(state.history || [], ex.id);
   if (!exps.length) return null;
-  const range = rx?.range && rx.range[0] !== rx.range[1] ? rx.range : [lowest(plannedReps), targetReps(plannedReps) || 10];
-  const st = progressStep({ ex, exps, rx: { range, scheme: rx?.scheme }, level: state.profile?.level, role: rx?.role, eq: normEquip(state.model?.equip) });
+  const top = targetReps(plannedReps) || 10;
+  const range = rx?.legacy ? [A4_REPS, A4_REPS] : rx?.range && rx.range[0] !== rx.range[1] ? rx.range : [lowest(plannedReps), top];
+  const floor = rx?.legacy ? Math.min(rx.range?.[0] ?? A4_REPS, A4_REPS) : null;
+  const st = progressStep({ ex, exps, rx: { range, floor, scheme: rx?.scheme, legacy: !!rx?.legacy }, level: state.profile?.level, role: rx?.role, eq: normEquip(state.model?.equip) });
   return st.kind === 'hold' && Number.isFinite(st.reps) && st.reps > 0 ? st.reps : null;
 }
 
