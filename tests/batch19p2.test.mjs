@@ -1,0 +1,61 @@
+// Batch 19 part 2: plan logic for trained lifters (week coverage, bench rotation, one hinge a day, scaling), home context, visible progression, missed-session wording.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const store = {};
+globalThis.addEventListener = () => {};
+globalThis.document = { addEventListener() {}, visibilityState: 'visible' };
+globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
+const plan = await import('../app/js/domain/plan.js');
+const { splitById, SPLITS } = await import('../app/js/data/splits.js');
+const { prescribe } = await import('../app/js/domain/prescribe.js');
+
+const FULL = ['barbell', 'dumbbells', 'bench', 'pullup_bar', 'machines', 'cables'];
+const week = (sid, goal = 'gain', level = 'intermediate', over = {}) => {
+  const sp = splitById(sid);
+  const ctx = { splitDays: sp.days, location: 'gym', level, injuries: [], zones: {}, equipment: new Set(FULL), gym: null, minutes: 60, week: 1, exclude: new Set(), prefs: {}, subs: {}, rest: {}, ...over };
+  return sp.days.map((dt, i) => ({ dt, plan: plan.buildDay(dt, ctx, goal, sp.days.slice(0, i).filter(d => d === dt).length) }));
+};
+const pat = x => plan.movementOf(x.id);
+
+test('intermediate 3-day: bench is not on all 3 days; the week holds a hinge and a vertical pull', () => {
+  for (const level of ['intermediate', 'advanced']) for (const goal of ['gain', 'maintain', 'cut']) for (const minutes of [45, 60, 75]) for (const sid of ['fb3', 'fbul']) {
+    const w = week(sid, goal, level, { minutes });
+    const bench = w.filter(d => d.plan.some(x => x.id === 'bench_press')).length;
+    assert.ok(bench < 3, `${sid} ${level} ${goal} ${minutes}: bench on ${bench} days`);
+    const all = w.flatMap(d => d.plan);
+    assert.ok(all.some(x => pat(x) === 'hinge'), `${sid} ${level} ${goal} ${minutes}: no hinge`);
+    assert.ok(all.some(x => pat(x) === 'vpull'), `${sid} ${level} ${goal} ${minutes}: no vertical pull`);
+  }
+});
+
+test('beginners keep their whole-body week (bench stays the anchor, no rotation)', () => {
+  const a = plan.buildDay('full', { location: 'gym', level: 'beginner', injuries: [], equipment: new Set(FULL), exclude: new Set() }, 'gain', 0);
+  assert.deepEqual(a.map(x => x.id).slice(0, 2), ['squat', 'bench_press']);
+});
+
+test('advanced full gym: barbell bench on Верх, never two loaded hinges in one day, in every split and variant', () => {
+  for (const level of ['intermediate', 'advanced']) for (const sp of SPLITS) {
+    const seen = {};
+    for (const [i, dt] of sp.days.entries()) {
+      const v = seen[dt] = (seen[dt] ?? -1) + 1;
+      const ctx = { splitDays: sp.days, location: 'gym', level, injuries: [], equipment: new Set(FULL), exclude: new Set(), minutes: 75 };
+      const day = plan.buildDay(dt, ctx, 'gain', v);
+      const hinges = day.filter(x => pat(x) === 'hinge' && !/hip_thrust|glute_bridge/.test(x.id));
+      assert.ok(hinges.length <= 1, `${level} ${sp.id} ${dt}${v}: ${hinges.map(x => x.id)}`);
+      if (sp.id === 'ulppl' && dt === 'upper') assert.equal(day[0].id, 'bench_press', `${level} Верх opens with the barbell bench`);
+    }
+  }
+});
+
+test('accessories and rep ranges scale with the class: no 2 × 30 s plank for an advanced lifter, ranges differ by class', () => {
+  const ex = id => plan.exById(id);
+  const plank = lvl => prescribe(ex('plank'), { goal: 'gain', level: lvl });
+  assert.deepEqual([plank('beginner').sets, plank('beginner').reps], [2, 30]);
+  assert.ok(plank('advanced').sets >= 3 && plank('advanced').reps >= 50);
+  const r = (id, lvl, anchor = false) => prescribe(ex(id), { goal: 'gain', level: lvl, anchor }).range;
+  assert.notDeepEqual(r('bench_press', 'advanced', true), r('bench_press', 'intermediate', true));
+  assert.notDeepEqual(r('lat_pulldown', 'advanced'), r('lat_pulldown', 'intermediate'));
+  assert.notDeepEqual(r('lat_pulldown', 'advanced'), r('cable_pushdown', 'advanced'));
+  assert.deepEqual(r('bench_press', 'beginner', true), [8, 10]);   // untouched
+});
