@@ -1,6 +1,7 @@
 // Day types: which muscles fill the slots (in priority order: the first is the day's main lift, the last goes first when the time budget is short; 5 are used without a budget, up to 7 with one), plus colour family. altFirst: the «Сила» variant B order. Names are Ukrainian display labels (the ids are the stable keys).
 export const DAY_TYPES = {
-  full:      { code: 'ВТ', name: 'Все тіло', title: 'Все тіло', short: 'Все тіло',    color: 'full', slots: ['quads', 'chest', 'back', 'hamstrings', 'shoulders', 'lats', 'triceps'], altFirst: ['hamstrings', 'chest', 'back', 'quads', 'shoulders', 'lats', 'triceps'] },
+  full:      { code: 'ВТ', name: 'Все тіло', title: 'Все тіло', short: 'Все тіло',    color: 'full', slots: ['quads', 'chest', 'back', 'hamstrings', 'shoulders', 'lats', 'triceps'], altFirst: ['hamstrings', 'chest', 'back', 'quads', 'shoulders', 'lats', 'triceps'],
+    varSlots: [null, ['quads', 'chest', 'lats', 'hamstrings', 'shoulders', 'back', 'triceps'], null] },
   upper:     { code: 'ВР', name: 'Верх', title: 'Верх', short: 'Верх',    color: 'pull', slots: ['chest', 'back', 'shoulders', 'lats', 'triceps', 'biceps', 'side_delts'], altFirst: ['shoulders', 'chest', 'back', 'lats', 'triceps', 'biceps', 'side_delts'] },
   lower:     { code: 'НЗ', name: 'Низ', title: 'Низ', short: 'Низ',   color: 'legs', slots: ['quads', 'hamstrings', 'glutes', 'calves', 'core', 'quads', 'hamstrings'], altFirst: ['hamstrings', 'quads', 'glutes', 'calves', 'core', 'quads', 'hamstrings'] },
   push:      { code: 'ЖМ', name: 'Жими', title: 'Жими', short: 'Жими',  color: 'push', slots: ['chest', 'shoulders', 'chest', 'side_delts', 'triceps', 'triceps', 'side_delts'] },

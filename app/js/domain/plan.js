@@ -123,9 +123,14 @@ const PRESS = new Set(['hpush', 'vpush', 'iso_delt', 'iso_chest', 'iso_arm']);
 const family = p => (p === 'lunge' ? 'squat' : p);
 const COMPOUND = new Set(['hpush', 'vpush', 'hpull', 'vpull', 'squat', 'hinge']);
 
-function pick(muscle, ctx, used, dayMuscles, avoid, first = false, noBarbell = false, prefer = null) {
+// A «hinge» for the one-per-day rule: the loaded hip-hinge lifts (deadlift, Romanian deadlift and its dumbbell / single-leg forms). Hip thrusts and bridges
+// load the glutes, not the lower back, so they stay available next to a hinge.
+const isHipHinge = id => movementOf(id) === 'hinge' && !/hip_thrust|glute_bridge/.test(id);
+function pick(muscle, ctx, used, dayMuscles, avoid, first = false, noBarbell = false, prefer = null, noHinge = false) {
   const free = m => candidates(m, ctx).filter(e => !used.has(e.id));
   let list = free(muscle);
+  // Batch 19: a day holds one hinge (deadlift, Romanian deadlift, hip thrust, bridge): the second hinge slot becomes another lift when one exists.
+  if (noHinge) { const other = list.filter(e => !isHipHinge(e.id)); if (other.length) list = other; }
   // A third loaded barbell lower-body lift in a row is a fatigue choice, not a programme: the third one becomes a machine or dumbbell lift when one exists.
   if (noBarbell) { const lighter = list.filter(e => e.equip !== 'barbell' && !e.bw); const any = lighter.length ? lighter : list.filter(e => e.equip !== 'barbell'); if (any.length) list = any; }
   // B20: slot 1 for returners always; for beginners only on B/C days (variant >= 1, avoid is non-empty),
@@ -168,14 +173,17 @@ function pick(muscle, ctx, used, dayMuscles, avoid, first = false, noBarbell = f
 // The A4 contract plan: gain + beginner + gym + full-body day. It keeps its golden 4 × 10 (and its slots) exactly; every other profile gets the class-based prescription.
 export const isLegacyPlan = (dayType, ctx, goal) => dayType === 'full' && goal === 'gain' && ctx.level === 'beginner' && ctx.location === 'gym';
 // Reps a (swapped-in or added) exercise starts with.
-export const repsFor = (e, goal, level = 'beginner', legacy = false) => timedSec(e) || (legacy ? 10 : prescribe(e, { goal, level }).reps);
+export const repsFor = (e, goal, level = 'beginner', legacy = false) => (legacy ? timedSec(e) || 10 : prescribe(e, { goal, level }).reps);   // a hold's start scales with the level too (Batch 19)
 const LEGACY_SLACK_MIN = 2.5;                         // the A4 day is shown as «60 хв» at 60.3 raw minutes
 const LEGACY_N = 5;                                   // exercises per day when no time budget is set
 const MAX_N = { beginner: 5, returning: 7, intermediate: 7, advanced: 7 };   // batch 13: the minutes budget decides (a 75-minute day fills with accessories)
 const maxN = ctx => (ctx.level === 'beginner' ? (ctx.minutes > 60 ? 6 : 5) : MAX_N[ctx.level] || 7);   // a novice keeps the A4 five up to 60 minutes, six beyond
 
 // Slots of a day for a variant. «Сила»: every second variant opens with the other main lift (shoulders / hinge first), so each lift is anchor once a week.
-const slotsFor = (day, variant, goal) => (goal === 'strength' && variant % 2 === 1 && day.altFirst ? day.altFirst : day.slots);
+// Batch 19: a repeated whole-body day of an experienced lifter rotates its slots so a week of 3 holds a hinge and a vertical pull (day.varSlots[variant]).
+// Batch 19 plan rules apply to intermediate and advanced lifters only: the beginner plans (the A4 contract) and returning lifters keep their shape.
+const isTrained = level => level === 'intermediate' || level === 'advanced';
+const slotsFor = (day, variant, goal, level) => (goal === 'strength' && variant % 2 === 1 && day.altFirst ? day.altFirst : isTrained(level) && day.varSlots?.[variant] || day.slots);
 // Loaded barbell lower-body main lifts (squat, deadlift, hip thrust, front squat): a day holds at most 2; the Romanian deadlift is an accessory and does not count.
 export const isHeavyLower = e => e.equip === 'barbell' && regionOf(e.muscle) === 'lower' && roleOf(e) === 'main';
 
@@ -183,17 +191,22 @@ export const isHeavyLower = e => e.equip === 'barbell' && regionOf(e.muscle) ===
 function runDay(dayType, ctx0, goal, variant = 0) {
   const day = dayDefFor(dayType, ctx0.splitDays);
   if (!day) return [];
-  const slots = slotsFor(day, variant, goal);
+  const slots = slotsFor(day, variant, goal, ctx0.level);
+  // Batch 19: where Верх + Жими share a week, a trained lifter's Верх opens with the barbell bench (not the machine press the beginner prefers); its triceps lean overhead so the bench is the only shared lift.
+  if (day.prefer && isTrained(ctx0.level) && dayType === 'upper') day.prefer = { ...day.prefer, 0: ['bench_press'], 5: ['overhead_db_extension', 'cable_overhead_extension'] };   // the triceps work differs from Жими's pushdown
   const ctx = { ...ctx0, goal, hingeFirst: slots[0] === 'hamstrings' };
   const avoid = new Set();
   let out = [];
   for (let v = 0; v <= variant; v++) {
     const used = new Set();
-    let heavyLower = 0;
+    let heavyLower = 0, hinges = 0;
     out = [];
+    // The third whole-body day of the week does not repeat the flat barbell bench (it was on all 3 days).
+    const noBench = dayType === 'full' && v >= 2 && isTrained(ctx.level);
+    const ctxNoBench = noBench ? { ...ctx, exclude: new Set([...(ctx.exclude || []), 'bench_press']) } : ctx;
     for (const [k, muscle] of slots.entries()) {
-      const e = pick(muscle, ctx, used, slots, avoid, k === 0, heavyLower >= 2 && regionOf(muscle) === 'lower', day.prefer?.[k] || null);
-      if (e) { used.add(e.id); if (isHeavyLower(e)) heavyLower++; }
+      const e = pick(muscle, muscle === 'chest' ? ctxNoBench : ctx, used, slots, avoid, k === 0, heavyLower >= 2 && regionOf(muscle) === 'lower', day.prefer?.[k] || null, hinges >= 1 && isTrained(ctx.level));
+      if (e) { used.add(e.id); if (isHeavyLower(e)) heavyLower++; if (isHipHinge(e.id)) hinges++; }
       out.push({ muscle, e });
     }
     if (v < variant) out.forEach(x => x.e && avoid.add(x.e.id));

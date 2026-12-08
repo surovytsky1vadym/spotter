@@ -121,11 +121,11 @@ Part 1 (safety + overlap):
 - [x] «Що прибрали» names an exercise that was not in the plan (bug).
 - [x] Copy grammar: «на Спина» (case), «1 хвилин» (plurals), any similar template strings.
 Part 2 (plan logic + context):
-- [ ] Home user sees no gym/barbell imagery (photo on plan, «Збережено» screen) and no «гриф 20 кг» / gym wording without a barbell.
-- [ ] Intermediate 3-day: bench not on all 3 days; each week has a hinge and a vertical pull. Advanced full gym: barbell bench on «Верх», no two hinges in one day, accessories/core scale with level (no 2×30 s plank), rep ranges vary by class.
-- [ ] Visible progression: what changes next session/next week for a lift.
-- [ ] Missed session: consistent «сьогодні / завтра» wording, and after skip/move show what happens to the week.
-- [ ] Progress tab empty state at start says what will appear and when.
+- [x] Home user sees no gym/barbell imagery (photo on plan, «Збережено» screen) and no «гриф 20 кг» / gym wording without a barbell.
+- [x] Intermediate 3-day: bench not on all 3 days; each week has a hinge and a vertical pull. Advanced full gym: barbell bench on «Верх», no two hinges in one day, accessories/core scale with level (no 2×30 s plank), rep ranges vary by class.
+- [x] Visible progression: what changes next session/next week for a lift.
+- [x] Missed session: consistent «сьогодні / завтра» wording, and after skip/move show what happens to the week.
+- [x] Progress tab empty state at start says what will appear and when.
 Already planned elsewhere (not duplicated here):
 - Jargon «в запасі», «ПОВТ», «обсяг», «Чому так» and duplicated «Поперек: X → Y» blocks → Batch 16.
 - No explicit pain-zone row in Профіль; name/sex asked after the plan → Batch 17 (profile hub).

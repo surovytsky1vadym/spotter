@@ -65,10 +65,23 @@ export function prescribe(ex, { goal = 'gain', level = 'beginner', anchor = fals
   if (novice && row === 'main' && goal !== 'strength') r.range = [Math.min(r.range[1], r.range[0] + 2), r.range[1]];   // rep floor +2
   if (novice && row !== 'hold' && row !== 'core' && row !== 'calves') r.rir = [Math.min(3, r.rir[0] + 1), Math.min(3, r.rir[1] + 1)];   // one more in reserve
   if (level === 'advanced' && row === 'main' && goal !== 'strength') r.sets = 4;
+  // Batch 19: ranges and accessories scale with the class. Advanced lifters train the lifts heavier and the accessories harder; a trained
+  // lifter holds a plank for longer than 2 x 30 s. Every other class keeps its rows.
+  if (level === 'advanced' && goal !== 'strength') {
+    if (row === 'main' && goal === 'gain') r.range = [5, 8];
+    if (row === 'compound') r.range = [6, 10];
+    if (row === 'iso' && goal === 'gain') { r.range = [8, 12]; r.sets = Math.min(4, r.sets + 1); }
+  }
+  if (level === 'advanced') {
+    if (row === 'core') { r.sets = 3; r.range = [12, 20]; }
+    if (row === 'hold') { r.sets = 3; r.range = [60, 75]; }
+  }
   if (novice && (row === 'main' || row === 'compound') && r.rest > 90 && r.scheme !== 'fives') r.rest = Math.max(90, r.rest - 30);
   if (novice && r.scheme === 'fives') r.rest = Math.max(90, r.rest - 30);
   const timed = row === 'hold';
-  const hi = timed ? (typeof ex.timed === 'number' ? ex.timed : 30) : r.range[1];
+  // A hold starts at 30 s, and at 50 s for an advanced lifter (a named duration of the exercise wins when longer).
+  const holdBase = Math.max(typeof ex.timed === 'number' ? ex.timed : 30, level === 'advanced' ? 50 : 0);
+  const hi = timed ? holdBase : r.range[1];
   const lo = timed ? hi : r.range[0];
   const sets = (r.scheme === 'top' ? 1 + r.back : r.sets);
   const out = { role, row, anchor: !!anchor, sets, reps: timed ? hi : (r.pre ?? hi), range: timed ? [hi, Math.max(hi, r.range[1])] : [lo, hi], rir: r.rir, rest: r.rest,

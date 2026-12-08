@@ -393,3 +393,6 @@
 /* Batch 13: warm-up rows are visibly optional and lighter than the working sets */
 .warm-block .warm-row .set-input { color: var(--text-2); }
 .warm-block .warm-cap { color: var(--text-2); }
+.mem-list li { padding-block: var(--s2); }
+.mem-n { display: block; }
+.mem-next { display: block; font-size: 13px; line-height: 1.3; color: var(--text-2); }

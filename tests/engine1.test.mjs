@@ -161,7 +161,7 @@ test('blocked tags never present: every region x zone x setup, all day types and
   }
 });
 
-const FALLBACK_DAYS = 2478, WITH_GAPS = 61578;   // Batch 13 part 2: the landmine press (a gentle vertical press) fills more shoulder-flag gaps, 62740 → 61578. Batch A: new day templates (no core slot on delts days, arms and legs at the tail) need the fallback on 480 more days and 3 790 more days report a gap; every one is still reported
+const FALLBACK_DAYS = 2478, WITH_GAPS = 61828;   // Batch 19 part 2: an intermediate / advanced whole-body day 2 now carries the vertical pull in slot 3, so a flagged shoulder reports it as a gap on 250 more days, 61578 → 61828. Batch 13 part 2: the landmine press (a gentle vertical press) fills more shoulder-flag gaps, 62740 → 61578. Batch A: new day templates (no core slot on delts days, arms and legs at the tail) need the fallback on 480 more days and 3 790 more days report a gap; every one is still reported
 const regionSets = [[], ...REGIONS.map(r => [r]), ['shoulder', 'lower_back'], ['knee', 'hip'], ['shoulder', 'elbow', 'wrist'], REGIONS];
 test('sweep: injury x zone x location x level x equipment x day type x variant has no silently empty day', () => {
   const eq = { dumbbells: ['dumbbells'], 'dumbbells + bench': ['dumbbells', 'bench'], full: FULL, 'no equipment': [], 'barbell + bench': ['barbell', 'bench'] };
