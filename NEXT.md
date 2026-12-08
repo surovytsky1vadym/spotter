@@ -75,7 +75,7 @@ Live: https://surovytsky1vadym.github.io/spotter/ · Repo: https://github.com/su
 ## Stopping point (night run, 2026-12-01 10:00)
 Everything since PR #20 lives only on the LOCAL branch `night-integration` (worktree ~/spotter-preview/night), nothing pushed. Served on http://127.0.0.1:8780/. Order: engine phase 2 + review, Batch A + review, phase 3, missed sessions, review of both, night polish, final home-link/rep-goal copy fix. SW v29, state v9. Tests at stop: unit 269/269, acceptance 22/22 (iPhone 15), upgrade PASS, layout lint PASS (se-light contrast fixed).
 To ship: owner reviews on 8780 → push `night-integration` as a batch branch, PR, /code-review high, merge, check Pages.
-Open: illness/injury question UI after a break; ×0.8 second week after 36+ days; heavy-singles gate, advanced DUP, accessory rotation; rest preference Коротше/Довше; push-up regression; deadlift video and media for 3 new presses; missed-sheet chips and hint after 3 skips; Kalman/fatigue/preference models skipped on purpose (coach audit B.4); baselines-pending await owner approval.
+Open: illness/injury question UI after a break; ×0.8 second week after 36+ days; heavy-singles gate, advanced DUP, accessory rotation; rest preference Коротше/Довше; push-up regression; deadlift video and media for 3 new presses; missed-sheet chips and hint after 3 skips; Kalman/fatigue/preference models skipped on purpose (coach audit B.4; correction 2026-12-08: loads.js observe() is already a Kalman-like e1RM and recovery.js a linear 72 h fatigue; skipped are only exponential fatigue, the preference model and deloads outside «Сила»); baselines-pending await owner approval.
 - [x] Batch 13 (2026-12-03, local, merged into night-integration): blind testers (Оля 66, Ірина 72, Макс 72; reports in ~/spotter-preview/review-night/). Part 1: rest-timer end state + beep/vibrate/notification, 1–2 warm-up sets only on the first compound per family, 6–7 exercises at 75 min, «Мій зал» removed from the quiz, check-in energy default, «Чому так» toggle, trivial-session guard; SW v31. Part 2: distinct Низ/Ноги and Верх/Жими days, mild shoulder = substitute not delete, quiz weights carry to substitutes, busy swap keeps load, one sets×reps text everywhere, real reveal days, consistent volume, Ukrainian copy, Вага тіла own row; SW v32. Unit 283/283, acceptance 22/22 on ip15 + SE light (full 3-viewport run still owed), upgrade + lint PASS.
 
 ## Owner review 2026-12-03 (verbatim points → batches). Do these in order, one batch per session.
@@ -138,7 +138,7 @@ Already planned elsewhere (not duplicated here):
 - «Я пропустив тренування» visibility → Batch 17. Timer end motion → Batch 15. Deeper plan content → Batch 14 coach audit + Batch 18.
 
 
-### Batch 20 — Design audit bugs (2026-12-08; runs now)
+### Batch 20 — Design audit bugs (2026-12-08; merged 9f7c96b: unit 300/300, upgrade PASS, acceptance 23/24 ip15 + flaky S5 → Batch 20b)
 Owner: «роби як пропонуєш, запускай роботу». Source: design-a.md, design-b/design-b.md.
 - [x] One weight in the field: prefill the progression target; «Минулого разу» + «Сьогодні спробуй» → one grey caption («+2,5 до минулого»); a placeholder is never saved as a real weight (✓ on an untouched field logs the shown target).
 - [x] One source for the next-session date: Home, Календар, #/next and «Сьогодні в плані» agree (today vs tomorrow).
@@ -146,6 +146,17 @@ Owner: «роби як пропонуєш, запускай роботу». Sour
 - [x] Lower-back reveal promises to replace «Жим ногами» but Day 2 still holds it: substitutions apply to every day.
 - [x] Progress exercise list: long names overlap «1 раз» (SE).
 - [x] Plurals «44/73/91 підходів» → підходи / підхід; sweep the same pattern.
+
+### Order from here (owner «плануй і вперед», 2026-12-08)
+20b → 18 → 15 → 16 → 17 → 21 → 22 → Engine phase 4. Batch 14 coach + code audits run in parallel with 20b on a frozen worktree (~/spotter-preview/audit, port 8781).
+Research for the coach: ~/spotter-preview/research/apps-2026.md (popularity, UX, lessons) and programming-2026.md (sets/reps/rest/warm-up/progression/deload of top apps, top-15 changes with numbers).
+
+### Batch 20b — Flaky set logging (runs now)
+- [ ] S5-HAPPY sometimes logs 3 of 4 sets («3 sets instead of 4», seen before and after Batch 20); S5-NEG / S5-EDGE / B20-DESIGN hit 6 s waitFor timeouts in logAllSets, even alone on a quiet machine (about 1 in 2 on some viewports). Find out whether the app drops a set on a fast ✓ (a real user bug) or the test races the render; fix the cause, never loosen timeouts or assertions. Proof: each S5 scenario 10× per viewport, 0 failures.
+- [ ] tests/b9-check.mjs still targets the removed .sug-chip: update or retire it.
+
+### Engine phase 4 (after the coach audit)
+- From ~/spotter-preview/review-experts/coach.md: the ranked engine changes the coach accepts from programming-2026.md (mesocycle volume ramp + deload for «Маса», per-lift reactive deload, RP soreness/pump feedback, rep ladder, −7 % second lift per muscle, e1RM transfer/caps, break decay, beginner intro week …). Owner decides on anything that changes the A4 beginner plan (e.g. 3×10 vs 4×10).
 
 ### Batch 21 — Shorter paths (design audit)
 - Onboarding 11 → 6 screens: install tip after the first workout (with the recovery-code note); place + equipment in one step; body weight and remembered weights out of the quiz (Про мене; optional block on reveal for trained lifters); sex out (Профіль); auto-advance on single-choice steps; days step with tappable weekdays writing settings.weekdays; building ≤ 2.5 s. Keep the «untouched» check-in/quiz defaults rule (research data).
