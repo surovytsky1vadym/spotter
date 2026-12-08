@@ -271,6 +271,8 @@ function whyBlock(text) {
   return h('div', { class: 'why-wrap' }, b, p);
 }
 
+const UNDO_GUARD_MS = 500;
+
 export function exerciseView(i) {
   const s = load(); const w = s.active;
   if (!w || !w.exercises[i]) { go('#/workout', { replace: true }); return null; }
@@ -384,6 +386,8 @@ export function exerciseView(i) {
     repIns[j] = rIn;
     const check = h('button', { type: 'button', class: 'set-check' + (l.done ? ' on' : ''), 'aria-pressed': String(l.done), 'aria-label': `Підхід ${j + 1} виконано`,
       onclick: () => {
+        // A double tap must not un-log the set it just logged; undo is a deliberate tap after the pill has settled.
+        if (l.done && Date.now() - (check.doneAt || 0) < UNDO_GUARD_MS) return;
         if (!l.done && !e.bw) {
           // An empty field takes the previous set, else today's suggestion; the error is only for typed junk.
           if (String(l.w).trim() === '') {
@@ -397,6 +401,7 @@ export function exerciseView(i) {
         if (e.bw) l.w = '0';
         setErr(false);
         l.done = !l.done; check.classList.toggle('on', l.done); check.setAttribute('aria-pressed', String(l.done));
+        if (l.done) check.doneAt = Date.now();
         if (j === 0 && l.done) dropHints();
         row.classList.toggle('done', l.done); save(); refreshBar(); paintSegs(); paintCount(); paintCurrent();
         if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
@@ -444,8 +449,8 @@ export function exerciseView(i) {
         const d1 = nr.top - 150, d2 = !fb.hidden ? fb.getBoundingClientRect().bottom - limit : -Infinity;
         const dy = Math.min(Math.max(d1, d2), nr.top - 100);
         if (Math.abs(dy) < 2) return;
-        const beh = reduced() ? 'auto' : 'smooth';
-        if (sc) sc.scrollBy({ top: dy, behavior: beh }); else window.scrollBy({ top: dy, behavior: beh });
+        // Instant, never animated: the next ✓ must not move under the finger for 300 ms (a tap on a scrolling row is eaten).
+        if (sc) sc.scrollBy({ top: dy, behavior: 'auto' }); else window.scrollBy({ top: dy, behavior: 'auto' });
       } catch { /* old engine: no scroll */ }
     });
   };

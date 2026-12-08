@@ -105,3 +105,12 @@ test('Progress exercise rows: the name wraps fully, no line clamp on the row tit
   assert.ok(!/\.b-row-title[^{]*\{[^}]*line-clamp/.test(css));
   assert.ok(!/title two/.test(readFileSync('app/js/views/progress.js', 'utf8')));
 });
+
+// Batch 20b: a ✓ tap is never lost to an auto-scroll or undone by a double tap.
+test('set ✓: next-row scroll is instant and an immediate second tap does not un-log the set', () => {
+  const src = readFileSync('app/js/views/workout.js', 'utf8');
+  const fn = src.slice(src.indexOf('const nextRowIntoView'), src.indexOf('const paintCurrent'));
+  assert.ok(fn.includes("behavior: 'auto'") && !/smooth/.test(fn), 'the auto-scroll after ✓ must not animate under the next tap');
+  assert.match(src, /UNDO_GUARD_MS/);
+  assert.match(src, /if \(l\.done && Date\.now\(\) - \(check\.doneAt \|\| 0\) < UNDO_GUARD_MS\) return;/);
+});
