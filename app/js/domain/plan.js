@@ -2,7 +2,7 @@
 import { DAY_TYPES, dayDefFor } from '../data/splits.js';
 
 import { EXERCISES } from '../data/exercises.js';
-import { stressBlocked, stressRisk, blockedFor, NEIGHBOURS } from './stress.js';
+import { stressBlocked, stressRisk, blockedFor, riskOn, REGIONS, NEIGHBOURS } from './stress.js';
 import { EXMETA, chainOf, regionsOf } from '../data/exmeta.js';
 import { AREAS, MUSCLE_ACC } from '../data/labels.js';
 import { roleOf, prescribe, fitToBudget, dayMinutes, restFor } from './prescribe.js';
@@ -123,9 +123,14 @@ const PRESS = new Set(['hpush', 'vpush', 'iso_delt', 'iso_chest', 'iso_arm']);
 const family = p => (p === 'lunge' ? 'squat' : p);
 const COMPOUND = new Set(['hpush', 'vpush', 'hpull', 'vpull', 'squat', 'hinge']);
 
-function pick(muscle, ctx, used, dayMuscles, avoid, first = false, noBarbell = false, prefer = null) {
+// A «hinge» for the one-per-day rule: the loaded hip-hinge lifts (deadlift, Romanian deadlift and its dumbbell / single-leg forms). Hip thrusts and bridges
+// load the glutes, not the lower back, so they stay available next to a hinge.
+const isHipHinge = id => movementOf(id) === 'hinge' && !/hip_thrust|glute_bridge/.test(id);
+function pick(muscle, ctx, used, dayMuscles, avoid, first = false, noBarbell = false, prefer = null, noHinge = false) {
   const free = m => candidates(m, ctx).filter(e => !used.has(e.id));
   let list = free(muscle);
+  // Batch 19: a day holds one hinge (deadlift, Romanian deadlift, hip thrust, bridge): the second hinge slot becomes another lift when one exists.
+  if (noHinge) { const other = list.filter(e => !isHipHinge(e.id)); if (other.length) list = other; }
   // A third loaded barbell lower-body lift in a row is a fatigue choice, not a programme: the third one becomes a machine or dumbbell lift when one exists.
   if (noBarbell) { const lighter = list.filter(e => e.equip !== 'barbell' && !e.bw); const any = lighter.length ? lighter : list.filter(e => e.equip !== 'barbell'); if (any.length) list = any; }
   // B20: slot 1 for returners always; for beginners only on B/C days (variant >= 1, avoid is non-empty),
@@ -168,32 +173,40 @@ function pick(muscle, ctx, used, dayMuscles, avoid, first = false, noBarbell = f
 // The A4 contract plan: gain + beginner + gym + full-body day. It keeps its golden 4 × 10 (and its slots) exactly; every other profile gets the class-based prescription.
 export const isLegacyPlan = (dayType, ctx, goal) => dayType === 'full' && goal === 'gain' && ctx.level === 'beginner' && ctx.location === 'gym';
 // Reps a (swapped-in or added) exercise starts with.
-export const repsFor = (e, goal, level = 'beginner', legacy = false) => timedSec(e) || (legacy ? 10 : prescribe(e, { goal, level }).reps);
+export const repsFor = (e, goal, level = 'beginner', legacy = false) => (legacy ? timedSec(e) || 10 : prescribe(e, { goal, level }).reps);   // a hold's start scales with the level too (Batch 19)
 const LEGACY_SLACK_MIN = 2.5;                         // the A4 day is shown as «60 хв» at 60.3 raw minutes
 const LEGACY_N = 5;                                   // exercises per day when no time budget is set
 const MAX_N = { beginner: 5, returning: 7, intermediate: 7, advanced: 7 };   // batch 13: the minutes budget decides (a 75-minute day fills with accessories)
 const maxN = ctx => (ctx.level === 'beginner' ? (ctx.minutes > 60 ? 6 : 5) : MAX_N[ctx.level] || 7);   // a novice keeps the A4 five up to 60 minutes, six beyond
 
 // Slots of a day for a variant. «Сила»: every second variant opens with the other main lift (shoulders / hinge first), so each lift is anchor once a week.
-const slotsFor = (day, variant, goal) => (goal === 'strength' && variant % 2 === 1 && day.altFirst ? day.altFirst : day.slots);
+// Batch 19: a repeated whole-body day of an experienced lifter rotates its slots so a week of 3 holds a hinge and a vertical pull (day.varSlots[variant]).
+// Batch 19 plan rules apply to intermediate and advanced lifters only: the beginner plans (the A4 contract) and returning lifters keep their shape.
+const isTrained = level => level === 'intermediate' || level === 'advanced';
+const slotsFor = (day, variant, goal, level) => (goal === 'strength' && variant % 2 === 1 && day.altFirst ? day.altFirst : isTrained(level) && day.varSlots?.[variant] || day.slots);
 // Loaded barbell lower-body main lifts (squat, deadlift, hip thrust, front squat): a day holds at most 2; the Romanian deadlift is an accessory and does not count.
 export const isHeavyLower = e => e.equip === 'barbell' && regionOf(e.muscle) === 'lower' && roleOf(e) === 'main';
 
 // Picks for a day type's slots (the slot list of the final variant; an unfilled slot is { e: null }).
 function runDay(dayType, ctx0, goal, variant = 0) {
-  const day = dayDefFor(dayType, ctx0.splitDays);
+  let day = dayDefFor(dayType, ctx0.splitDays);
   if (!day) return [];
-  const slots = slotsFor(day, variant, goal);
+  const slots = slotsFor(day, variant, goal, ctx0.level);
+  // Batch 19: where Верх + Жими share a week, a trained lifter's Верх opens with the barbell bench (not the machine press the beginner prefers); its triceps lean overhead so the bench is the only shared lift.
+  if (day.prefer && isTrained(ctx0.level) && dayType === 'upper') day = { ...day, prefer: { ...day.prefer, 0: ['bench_press'], 5: ['overhead_db_extension', 'cable_overhead_extension'] } };   // a copy: dayDefFor may return the shared DAY_TYPES entry; the triceps work differs from Жими's pushdown
   const ctx = { ...ctx0, goal, hingeFirst: slots[0] === 'hamstrings' };
   const avoid = new Set();
   let out = [];
   for (let v = 0; v <= variant; v++) {
     const used = new Set();
-    let heavyLower = 0;
+    let heavyLower = 0, hinges = 0;
     out = [];
+    // The third whole-body day of the week does not repeat the flat barbell bench (it was on all 3 days).
+    const noBench = dayType === 'full' && v >= 2 && isTrained(ctx.level);
+    const ctxNoBench = noBench ? { ...ctx, exclude: new Set([...(ctx.exclude || []), 'bench_press']) } : ctx;
     for (const [k, muscle] of slots.entries()) {
-      const e = pick(muscle, ctx, used, slots, avoid, k === 0, heavyLower >= 2 && regionOf(muscle) === 'lower', day.prefer?.[k] || null);
-      if (e) { used.add(e.id); if (isHeavyLower(e)) heavyLower++; }
+      const e = pick(muscle, muscle === 'chest' ? ctxNoBench : ctx, used, slots, avoid, k === 0, heavyLower >= 2 && regionOf(muscle) === 'lower', day.prefer?.[k] || null, hinges >= 1 && isTrained(ctx.level));
+      if (e) { used.add(e.id); if (isHeavyLower(e)) heavyLower++; if (isHipHinge(e.id)) hinges++; }
       out.push({ muscle, e });
     }
     if (v < variant) out.forEach(x => x.e && avoid.add(x.e.id));
@@ -264,12 +277,14 @@ export function buildDayReport(dayType, ctx, goal, variant = 0) {
   const fallback = !exercises.length && fallbackDay(dayType, ctx, goal);
   const flagged = ctx.injuries || [];
   const free = flagged.length ? runDay(dayType, { ...ctx, injuries: [], zones: null, allow: null }, goal, variant) : picks;
+  // The pain-free day is fitted to the time budget too: a lift that day would not have kept is not «removed» (the user never had it).
+  const freeKept = flagged.length ? assemble(free, dayType, { ...ctx, injuries: [], zones: null, allow: null }, goal).keptKs : keptKs;
   const gaps = [], seen = new Set();
   const add = (k, g) => { const key = g.pattern || g.muscle; if (seen.has(key)) return; seen.add(key); gaps.push({ slot: k, ...g }); };
   picks.forEach((p, k) => {
     if (p.e && !keptKs.has(k)) return;                          // slots the time budget dropped are not «gaps»
     if (!p.e && k >= Math.max(limit, LEGACY_N)) return;           // an empty slot far beyond the day is not a gap either
-    const want = free[k]?.e;
+    const want = freeKept.has(k) ? free[k]?.e : null;
     if (!want) { if (!p.e) add(k, { muscle: p.muscle, pattern: null, regions: [], why: `Немає вправи на ${MUSCLE_ACC[p.muscle] || p.muscle} з твоїм місцем і обладнанням, тому слот порожній.` }); return; }
     const wp = family(movementOf(want.id)), gp = p.e ? family(movementOf(p.e.id)) : null;
     if (p.e && (!COMPOUND.has(wp) || wp === gp)) return;
@@ -285,6 +300,23 @@ export function buildDayReport(dayType, ctx, goal, variant = 0) {
     gaps.push({ slot: 0, muscle: 'fallback', pattern: null, regions: flagged, why: 'Для цього дня не лишилося вправ, безпечних для твоїх зон, тому поставили щадні вправи на інші м’язи (не болить, не навантажує зони з болем). Якщо біль минає, познач це на чек-ині.' });
   }
   return { exercises, gaps, full: Math.min(LEGACY_N, picks.filter(x => x.e).length) };
+}
+
+// Slot-by-slot changes the pain flags make to a day: [{ from, to }] (to = null when the slot is left empty). Both days are fitted to the
+// time budget; only a lift the pain-free day really contains counts as removed, and each one is paired with the pick of its own slot.
+export function adaptationPairs(dayType, ctx, goal, variant = 0) {
+  if (!(ctx.injuries || []).length) return [];
+  const freeCtx = { ...ctx, injuries: [], zones: null, allow: null };
+  const free = runDay(dayType, freeCtx, goal, variant), act = runDay(dayType, ctx, goal, variant);
+  const fk = assemble(free, dayType, freeCtx, goal).keptKs, ak = assemble(act, dayType, ctx, goal).keptKs;
+  const out = [];
+  free.forEach((f, k) => {
+    if (!f.e || !fk.has(k) || f.e.id === act[k]?.e?.id) return;
+    const to = act[k]?.e && ak.has(k) ? act[k].e : null;
+    if (to && free.some((g, j) => j !== k && g.e?.id === to.id && fk.has(j))) return;   // the stand-in is already in the pain-free day
+    out.push({ from: f.e, to });
+  });
+  return out;
 }
 
 // ---------- manual plan edits (state.planEdits[dayType]) ----------
@@ -368,6 +400,16 @@ export function swapCandidate(slot, workout, ctx) {
   for (const id of slot.history || []) taken.add(id);
   const list = candidates(slot.muscle, { ...ctx, exclude: new Set([...(ctx.exclude || []), ...taken]) });
   const want = family(movementOf(slot.id));
+  // «Болить» (the zone is not asked): the stand-in never loads any region the original touches more than the original does, and takes the gentler one when there is one.
+  if (ctx.reason === 'pain') {
+    const orig = exById(slot.id);
+    const touched = orig ? REGIONS.map(r => [r, riskOn(orig, r)]).filter(([, v]) => v > 0) : [];
+    const ok = list.filter(e => touched.every(([r, v]) => riskOn(e, r) <= v));
+    const lower = e => touched.some(([r, v]) => riskOn(e, r) < v) ? 0 : 1;
+    const inFam = want ? ok.filter(e => family(movementOf(e.id)) === want) : [];
+    const pool = inFam.length ? inFam : ok;
+    return pool.find(e => lower(e) === 0) || pool[0] || null;
+  }
   const same = want ? list.filter(e => family(movementOf(e.id)) === want) : [];
   if ((ctx.reason === 'busy' || ctx.reason === 'no_equipment') && !exById(slot.id)?.bw) {
     const loaded = e => !e.bw && !e.timed && !!needsOf(e).length;

@@ -232,6 +232,29 @@ const TESTS = [
     }
   }],
 
+  ['B19-HOME', 'Home user: no gym photo, no bar/plates wording, Progress says what will appear and when', async ({ page, note }) => {
+    await quiz(page, { location: 'Вдома' });
+    const srcs = await page.locator(V + 'img.cover-img').evaluateAll(a => a.map(i => i.getAttribute('src')));
+    assert.ok(srcs.length > 0 && srcs.every(x => /loc-home/.test(x)), `home covers use the home photo: ${srcs}`);
+    await page.goto(BASE + '#/profile'); await hashIs(page, /#\/profile$/);
+    const prof = await page.locator(V).innerText();
+    assert.ok(!/гриф/i.test(prof) && !/Мій зал/.test(prof), 'no bar or gym row on a home profile');
+    await page.goto(BASE + '#/progress'); await hashIs(page, /#\/progress/);
+    await page.locator(V + '.b-soon').waitFor({ timeout: T });
+    assert.equal(await page.locator(V + '.b-soon li').count(), 3, 'three steps: what appears and when');
+    assert.ok(/loc-home/.test(await page.locator(V + '.b-emptyhero img').getAttribute('src')), 'empty Progress shows the home photo');
+    await page.goto(BASE + '#/home'); await hashIs(page, /#\/home$/);
+    await checkin(page, { sleep: 8, energy: 4 });
+    const rows = await workoutRows(page);
+    for (let i = 0; i < rows.length; i++) await logAllSets(page, i, exNamed(rows[i].name).bw ? undefined : 10);
+    await saveWorkout(page);
+    assert.equal(await page.locator(V + '.fin-bar svg.dumbbells').count(), 1, 'dumbbells on the finish screen, not a barbell');
+    assert.equal(await page.locator(V + '.fin-bar svg.barbell:not(.dumbbells)').count(), 0);
+    assert.ok(await page.locator(V + '.mem-next').count() > 0, 'each lift says what changes next time');
+    assert.ok(/^Наступного разу: /.test((await page.locator(V + '.mem-next').first().innerText()).trim()));
+    note('Batch 19 part 2: home context. Cover photos, finish hero and profile rows contain nothing from the gym; the finish screen says what changes next time.');
+  }],
+
   ['S1-NEG', 'No goal chosen → no plan; "Спершу обери мету" under the goal field (incl. after reload mid-quiz)', async ({ page, note }) => {
     await quiz(page, { goal: null });
     await footerBtn(page).click(); // "Далі" with no goal

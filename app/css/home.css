@@ -123,3 +123,7 @@ a.plan-row:active { background: var(--surface-2); }
 
 .missed-manual { display: flex; justify-content: center; }
 .missed-manual-btn { font-size: var(--fs-13); font-weight: 500; color: var(--text-2); text-decoration-color: var(--text-3); }
+.missed-week { list-style: none; margin: var(--s3) 0 var(--s4); padding: 0; display: grid; gap: var(--s2); }
+.missed-week li { display: flex; gap: var(--s3); align-items: baseline; padding: var(--s3) var(--s4); background: var(--surface); border-radius: var(--r-row); box-shadow: var(--shadow-1); }
+.mw-when { flex: 0 0 5.5em; color: var(--text-2); font-size: var(--fs-13); }
+.mw-what { font-weight: 700; min-width: 0; }

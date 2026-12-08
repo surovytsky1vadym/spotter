@@ -155,6 +155,7 @@ function equipmentStep(err) {
   const sync = () => {
     cells.forEach(([e, b]) => b.setAttribute('aria-checked', String(e ? quiz.equipment.includes(e.id) : bwOn())));
     hint.textContent = eqHint();
+    hint.classList.toggle('warn', quiz.equipment.length === 0);
   };
   const bw = h('button', { class: 'equip equip-bw', type: 'button', role: 'checkbox', 'aria-checked': String(bwOn()), onclick: () => {
     quiz.equipment = []; quiz._eqTouched = true; keep(); haptic(6); sync();
@@ -176,8 +177,8 @@ function equipmentStep(err) {
       cells.push([e, b]);
       return b;
     }));
-  const eqHint = () => quiz.equipment.length ? `Обрано: ${quiz.equipment.length} з ${EQUIPMENT.length}. Вправи з власною вагою доступні завжди.` : 'Лише власна вага. З гантелями план буде різноманітнішим.';
-  const hint = h('p', { class: 'q-hint', 'aria-live': 'polite' }, eqHint());
+  const eqHint = () => quiz.equipment.length ? `Обрано: ${quiz.equipment.length} з ${EQUIPMENT.length}. Вправи з власною вагою доступні завжди.` : 'Нічого не обрано: план буде лише з власною вагою. Познач гантелі чи інше, що є, і вправ стане більше.';
+  const hint = h('p', { class: `q-hint${quiz.equipment.length ? '' : ' warn'}`, 'aria-live': 'polite' }, eqHint());
   return shell(4, { title: 'Що є під рукою?', sub: quiz.location === 'home' ? 'Познач, що є вдома. Вправи без цього не потраплять у план.' : 'Познач обладнання, яке є у твоєму залі.',
     err, content: [grid, hint], footer: nextBtn(4, () => true, '') });
 }

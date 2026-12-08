@@ -3,7 +3,7 @@ import { load, save } from './state.js';
 import { track, flush } from './events.js';
 import { splitById } from '../data/splits.js';
 import { AREAS } from '../data/labels.js';
-import { buildDay, buildDayEdited, buildDayReport, BASE_SETS, reducedSets, repsFor, isLegacyPlan, sanitizeEdits, checkinRules, swapCandidate, easierVariant, exById, exName, estMinutes } from '../domain/plan.js';
+import { buildDay, buildDayEdited, buildDayReport, BASE_SETS, reducedSets, repsFor, isLegacyPlan, sanitizeEdits, checkinRules, swapCandidate, adaptationPairs, easierVariant, exById, exName, estMinutes } from '../domain/plan.js';
 import { regionsOf } from '../data/exmeta.js';
 import { blockedFor } from '../domain/stress.js';
 import { applyReading, applyPainSwap, closeSession, offerDue, zonesOf, currentZone, returnLoad, clampCap, newEntry } from '../domain/pain.js';
@@ -188,14 +188,10 @@ export function adaptationLines(where = defaultWhere(), dayType = nextDayType(),
   const inj = s.profile?.injuries || [];
   if (inj.length && dayType) {
     const ctx = ctxFor(where);
-    const base = buildDay(dayType, { ...ctx, injuries: [] }, s.profile.goal, variant).map(x => x.id);
-    const act = buildDay(dayType, ctx, s.profile.goal, variant).map(x => x.id);
-    const removed = base.filter(id => !act.includes(id));
-    const added = act.filter(id => !base.includes(id));
-    removed.forEach((id, i) => {
-      const hit = (exById(id)?.loads || []).find(a => inj.includes(a)) || inj[0];
+    adaptationPairs(dayType, ctx, s.profile.goal, variant).forEach(({ from, to }) => {
+      const hit = (from.loads || []).find(a => inj.includes(a)) || inj[0];
       const label = AREAS.find(a => a.id === hit)?.label || '';
-      lines.push(added[i] ? `${label}: ${exName(id)} → ${exName(added[i])}` : `${label}: прибрали ${exName(id)}`);
+      lines.push(to ? `${label}: ${from.name} → ${to.name}` : `${label}: прибрали ${from.name}`);
     });
   }
   if (ci) {
@@ -272,7 +268,7 @@ export function startWorkout(ci) {
   workout.exercises.forEach((slot, i) => {
     if (!ci.pains.includes(slot.id)) return;
     slot.history.push(slot.id);
-    const alt = swapCandidate(slot, workout, { ...ctx, exclude: new Set([...ctx.exclude, ...ci.pains]) });
+    const alt = swapCandidate(slot, workout, { ...ctx, reason: 'pain', exclude: new Set([...ctx.exclude, ...ci.pains]) });
     if (alt) Object.assign(workout.exercises[i], slotFor(alt.id, slot.muscle, slot.sets, slot.reps, { anchor: slot.rx?.anchor, legacy: slot.rx?.legacy }), { history: slot.history, swappedFrom: slot.history[0], swapReason: 'pain' });
     else { Object.assign(slot, { skipped: true, swappedFrom: null }); (workout.info ||= []).push(`${exName(slot.id)} болить, а заміни немає, тому її пропущено`); }
   });

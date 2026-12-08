@@ -6,7 +6,6 @@ import { go } from '../core/router.js';
 import { track } from '../core/events.js';
 import { fmtKg, plural, fmtDate, fmtVolume, volParts } from '../core/format.js';
 import { MUSCLE, MUSCLE_FAMILY } from '../data/labels.js';
-import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
 import { weekSummary, streak, prs, weeklyVolume, activityDays, muscleSets, exerciseIndex, totals, weekStart, weekOverWeek } from '../domain/progress.js';
 import { secondaryOf } from '../domain/recovery.js';
@@ -14,7 +13,7 @@ import { barChart, heatmap, sparkline, countUp, fmtNum } from '../ui/charts.js';
 import { bodyMap, heatLegend } from '../ui/bodymap.js';
 import { segmented } from '../ui/components.js';
 import { activityCard, largeTitle } from './history.js';
-import { button, term } from '../ui/components.js';
+import { button, term, photoFor } from '../ui/components.js';
 import { exTile } from './library.js';
 
 const ACCENT = '#FF5A1F';
@@ -23,14 +22,23 @@ let lastTab = 'overview';
 const sec = (title, kids, { action, cls = '' } = {}) => h('section', { class: `b-sec ${cls}` },
   h('div', { class: 'b-sec-head' }, h('h2', { class: 'b-h2' }, title), action || null), kids);
 
+// What the tab will show and when (Batch 19): three concrete steps instead of one vague promise.
+const SOON = [
+  ['Після першого тренування', 'час, обсяг (скільки кілограмів ти підняв разом) і перші рекорди: з них стартує твоя історія'],
+  ['Після 2–3 тренувань', 'графік по кожній вправі й підказка, що додати наступного разу'],
+  ['Через 2–3 тижні', 'тижневий обсяг, серія тренувань і карта м’язів: що навантажено, а що забуто'],
+];
 function emptyState() {
-  const img = h('img', { src: PHOTOS.empty, alt: '', class: 'b-photo', decoding: 'async' });
-  img.style.objectPosition = focusOf(PHOTOS.empty);
-  return h('div', { class: 'b-emptyhero' }, img, h('span', { class: 'b-hero-scrim' }),
-    h('div', { class: 'b-emptyhero-text' },
-      h('p', { class: 'b-display sm' }, 'Тут буде твій прогрес'),
-      h('p', { class: 'b-emptyhero-sub' }, 'Після першого тренування тут з’являться обсяг, рекорди й карта м’язів.'),
-      button('Почати тренування', { onClick: () => go('#/checkin') })));
+  const p = photoFor('empty');
+  const img = h('img', { src: p.src, alt: '', class: 'b-photo', decoding: 'async' });
+  img.style.objectPosition = p.pos;
+  return h('div', { class: 'b-emptywrap' },
+    h('div', { class: 'b-emptyhero' }, img, h('span', { class: 'b-hero-scrim' }),
+      h('div', { class: 'b-emptyhero-text' },
+        h('p', { class: 'b-display sm' }, 'Тут буде твій прогрес'),
+        h('p', { class: 'b-emptyhero-sub' }, 'Поки тут порожньо, бо ти ще не тренувався. Ось що й коли з’явиться.'),
+        button('Почати тренування', { onClick: () => go('#/checkin') }))),
+    h('ol', { class: 'b-card b-soon' }, SOON.map(([when, what]) => h('li', {}, h('span', { class: 'b-soon-when' }, when), h('span', { class: 'b-soon-what' }, what)))));
 }
 
 function heroStats(s) {
@@ -64,7 +72,7 @@ function heroStats(s) {
     h('div', { class: 'b-minis' },
       mini('тренування', w.workouts, w.workoutsTarget),
       mini(plural(w.sets, ['підхід', 'підходи', 'підходів']), w.sets),
-      mini('хвилин', w.minutes)));
+      mini(plural(w.minutes, ['хвилина', 'хвилини', 'хвилин']), w.minutes)));
 }
 
 function musclesCard(s) {

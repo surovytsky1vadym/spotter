@@ -9,7 +9,7 @@ import { track } from '../core/events.js';
 import { fmtKg, plural, clock } from '../core/format.js';
 import { haptic, animate, EASE, reduced } from '../core/motion.js';
 import { reasonsFor, acceptSub } from '../domain/swapmemory.js';
-import { MUSCLE, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT, AREAS } from '../data/labels.js';
+import { MUSCLE, MUSCLE_ACC, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMENT, AREAS } from '../data/labels.js';
 import { followUpLevel } from '../domain/pain.js';
 import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
 import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
@@ -129,6 +129,7 @@ export function offerNotifications() {
   try {
     if (typeof Notification === 'undefined' || Notification.permission !== 'default' || localStorage.getItem(NOTIF_ASKED)) return;
     localStorage.setItem(NOTIF_ASKED, '1');
+    document.documentElement.classList.add('rest-ask');
     toast('Сповістити, коли пауза закінчиться?', { ms: 6000, action: { label: 'Так', onClick: () => { try { Notification.requestPermission(); } catch { /* ignore */ } } } });
   } catch { /* storage blocked: skip the offer */ }
 }
@@ -141,6 +142,7 @@ export function startRest(sec, key = null) {
   mountRest();
 }
 export function stopRest() {
+  document.documentElement.classList.remove('rest-ask');
   cancelAnimationFrame(rest.raf); clearTimeout(rest.timeout); rest.endAt = 0; rest.active = false; rest.done = false;
   if (rest.el) { const el = rest.el; rest.el = null; animate(el, [{ opacity: 1, transform: 'translate(-50%,0) scale(1)' }, { opacity: 0, transform: 'translate(-50%,12px) scale(.9)' }], { duration: 220 }).finished.then(() => el.remove(), () => el.remove()); }
 }
@@ -300,9 +302,9 @@ export function exerciseView(i) {
     h('div', { class: 'wk-segs' }, segs));
 
   // sets
-  let bar = barbell({ planned: x.sets, done: doneSets(x), color });
+  let bar = barbell({ planned: x.sets, done: doneSets(x), color, home: w.where === 'home' });
   const barWrap = h('div', { class: 'ex-bar' }, bar);
-  const refreshBar = () => { const nb = barbell({ planned: x.sets, done: doneSets(x), color }); barWrap.replaceChildren(nb); bar = nb; };
+  const refreshBar = () => { const nb = barbell({ planned: x.sets, done: doneSets(x), color, home: w.where === 'home' }); barWrap.replaceChildren(nb); bar = nb; };
   const inputs = [];
   const kgOk = v => { const t = String(v).trim().replace(',', '.'); return t !== '' && Number.isFinite(Number(t)) ? Number(t) : null; };
   // F1/F2: today's suggested weight (history → progression, none → conservative start).
@@ -516,7 +518,7 @@ export function exerciseView(i) {
       refresh();
     };
     close = sheet(h('div', { class: 'sheet-body' },
-      sheetHead('Чому замінюємо?', { sub: `Буде інша вправа на ${MUSCLE[x.muscle]} з тими ж ${setsRepsOf(x)}.` }),
+      sheetHead('Чому замінюємо?', { sub: `Буде інша вправа на ${MUSCLE_ACC[x.muscle] || MUSCLE[x.muscle].toLowerCase()} з тими ж ${setsRepsOf(x)}.` }),
       h('div', { class: 'reason-list' },
         easy && h('button', { type: 'button', class: 'reason', onclick: takeEasier },
           h('span', { class: 'reason-ic' }, icon('rotate', 20)), h('span', { class: 'grow' }, `Легша версія: ${exName(easy)}`), icon('chevron', 16)),

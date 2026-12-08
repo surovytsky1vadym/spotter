@@ -115,17 +115,17 @@ Owner verdict: lots still to do; cheap agents miss what an expert sees. Next rev
 Owner wish (verbatim): «вперед виправляти усе».
 Testers (Sonnet, blind, WebKit; reports ~/spotter-preview/review-r2/tester-{1,2,3}.md + t1–t3 shots): beginner home dumbbells 76 (Оля 66), woman 27 lower-back 68 (Ірина 72), lifter 30 shoulder 74 (Макс 72). UI 8/8/8, UX 7/7/7, logic 8/5/6.
 Part 1 (safety + overlap):
-- [ ] Pain swaps never raise stress on the painful zone: shoulder pain turned «Жим гантелей сидячи» into standing barbell press; other shoulder lifts untouched. Lower back: RDL → overhead press, lat pulldown → pike push-up. Keep the pattern, pick a lower-stress variant, leave zone-safe lifts alone. Sweep test over all exercises × zones.
-- [ ] Floating rest-timer pill, sticky «Продовжити»/«Наступна вправа» and the «Сповістити…» toast never cover set fields, Легко/Якраз/Важко, note, Техніка or the pain toggle (ip15 + SE). Lint/acceptance check.
-- [ ] Quiz «Що є під рукою?»: preselected dumbbells are switched off by one tap with no clear state → plan without dumbbells. Clear selected state everywhere (also sex choice); warn on empty equipment.
-- [ ] «Що прибрали» names an exercise that was not in the plan (bug).
-- [ ] Copy grammar: «на Спина» (case), «1 хвилин» (plurals), any similar template strings.
+- [x] Pain swaps never raise stress on the painful zone: shoulder pain turned «Жим гантелей сидячи» into standing barbell press; other shoulder lifts untouched. Lower back: RDL → overhead press, lat pulldown → pike push-up. Keep the pattern, pick a lower-stress variant, leave zone-safe lifts alone. Sweep test over all exercises × zones.
+- [x] Floating rest-timer pill, sticky «Продовжити»/«Наступна вправа» and the «Сповістити…» toast never cover set fields, Легко/Якраз/Важко, note, Техніка or the pain toggle (ip15 + SE). Lint/acceptance check.
+- [x] Quiz «Що є під рукою?»: preselected dumbbells are switched off by one tap with no clear state → plan without dumbbells. Clear selected state everywhere (also sex choice); warn on empty equipment.
+- [x] «Що прибрали» names an exercise that was not in the plan (bug).
+- [x] Copy grammar: «на Спина» (case), «1 хвилин» (plurals), any similar template strings.
 Part 2 (plan logic + context):
-- [ ] Home user sees no gym/barbell imagery (photo on plan, «Збережено» screen) and no «гриф 20 кг» / gym wording without a barbell.
-- [ ] Intermediate 3-day: bench not on all 3 days; each week has a hinge and a vertical pull. Advanced full gym: barbell bench on «Верх», no two hinges in one day, accessories/core scale with level (no 2×30 s plank), rep ranges vary by class.
-- [ ] Visible progression: what changes next session/next week for a lift.
-- [ ] Missed session: consistent «сьогодні / завтра» wording, and after skip/move show what happens to the week.
-- [ ] Progress tab empty state at start says what will appear and when.
+- [x] Home user sees no gym/barbell imagery (photo on plan, «Збережено» screen) and no «гриф 20 кг» / gym wording without a barbell.
+- [x] Intermediate 3-day: bench not on all 3 days; each week has a hinge and a vertical pull. Advanced full gym: barbell bench on «Верх», no two hinges in one day, accessories/core scale with level (no 2×30 s plank), rep ranges vary by class.
+- [x] Visible progression: what changes next session/next week for a lift.
+- [x] Missed session: consistent «сьогодні / завтра» wording, and after skip/move show what happens to the week.
+- [x] Progress tab empty state at start says what will appear and when.
 Already planned elsewhere (not duplicated here):
 - Jargon «в запасі», «ПОВТ», «обсяг», «Чому так» and duplicated «Поперек: X → Y» blocks → Batch 16.
 - No explicit pain-zone row in Профіль; name/sex asked after the plan → Batch 17 (profile hub).

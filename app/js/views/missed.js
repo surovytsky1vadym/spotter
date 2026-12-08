@@ -6,7 +6,9 @@ import { refresh } from '../core/router.js';
 import { plural } from '../core/format.js';
 import { MUSCLE } from '../data/labels.js';
 import { dayTitle } from '../domain/plan.js';
-import { mergeNote } from '../domain/missed.js';
+import { mergeNote, weekAhead } from '../domain/missed.js';
+import { load } from '../core/state.js';
+import { button } from '../ui/components.js';
 import { currentSplit, variantLetter, missedAsk, chooseMissed } from '../core/session.js';
 
 const WD_ACC = ['понеділок', 'вівторок', 'середу', 'четвер', 'п’ятницю', 'суботу', 'неділю'];
@@ -52,7 +54,17 @@ const muscles = ms => ms.map(m => (MUSCLE[m] || m).toLowerCase()).join(', ');
 export function openMissed(offer, onAnswered) {
   let close;
   const body = h('div', { class: 'sheet-body missed-sheet' });
-  const done = id => (choice) => { close(); chooseMissed({ id, ...(offer.manual ? { manual: true } : {}), ...choice }); onAnswered?.(); refresh(); };
+  // After an answer the sheet stays open one more step: what the week looks like now (same dates as Home and the calendar).
+  const done = id => (choice) => { chooseMissed({ id, ...(offer.manual ? { manual: true } : {}), ...choice }); onAnswered?.(); result(id); };
+  const result = id => {
+    const week = weekAhead(load(), new Date(), 4);
+    const title = { A: 'Зробимо його наступним', D: 'Пропустили, йдемо далі', C: 'Перенесли', B: 'Додали до іншого дня', F: 'Лишили останнє' }[id] || 'Готово';
+    body.replaceChildren(h('h2', { class: 'sheet-title' }, title), h('p', { class: 'sheet-sub' }, 'Так виглядає твій тиждень тепер'),
+      h('ul', { class: 'missed-week' }, week.map(w => h('li', {},
+        h('span', { class: 'mw-when' }, whenLabel(w.date)),
+        h('span', { class: 'mw-what' }, nameOf(w.dayType, w.variant), w.moved ? ' (перенесене)' : '', w.extra ? ` + головне з «${nameOf(w.extra.dayType, w.extra.variant)}»` : '')))),
+      button('Добре', { size: 'lg', cls: 'b-full', onClick: () => { close(); refresh(); } }));
+  };
   const head = () => sheetHead(`${missedTitle(offer)}. Що зробимо?`, { sub: `Твій час: ~${offer.budget} хв`, close: () => close() });
   const list = () => {
     body.replaceChildren(head(), h('div', { class: 'missed-list' }, offer.options.map(o => optionRow(o))));
@@ -68,7 +80,8 @@ export function openMissed(offer, onAnswered) {
     }
     if (o.id === 'B') return row('Додати до іншого дня', 'Головне з цього дня разом з іншим тренуванням', { chip: fitsChip(o.fits, '', mergeNote(o.targets)), onClick: () => stepB(o) });
     if (o.id === 'C') return row('Перенести на інший день', 'Окреме тренування у вільний день тижня', { chip: fitsChip(o.fits, 'більше за твій час'), onClick: () => stepC(o) });
-    const when = o.nextDate ? `, ${whenLabel(o.nextDate)}` : '';
+    // Today's own slot is skipped: Home offers the next day right away, so the row says so instead of promising «завтра».
+    const when = offer.manual ? ', можна вже сьогодні' : o.nextDate ? `, ${whenLabel(o.nextDate)}` : '';
     return row('Пропустити й іти далі', `Далі: «${nameOf(o.next, o.nextVariant)}»${when}`, { onClick: () => done('D')({}) });
   };
   const stepB = o => body.replaceChildren(back('Назад'), h('h2', { class: 'sheet-title' }, 'До якого тренування додати?'),

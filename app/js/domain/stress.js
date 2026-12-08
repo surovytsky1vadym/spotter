@@ -54,6 +54,13 @@ export const stressBlocked = (e, protect, zones = null, allow = null) => {
   }
   return false;
 };
+export const REGIONS = Object.values(PREFIX);
+// Stress of one exercise on one region, 0-3 (no tags and the region listed in `loads` counts as 3, like stressRisk).
+export function riskOn(e, region) {
+  const tags = tagsIn(e.id, region);
+  if (!tags.length) return e.loads?.includes(region) ? 3 : 0;
+  return Math.max(0, ...tags.map(([, lv]) => lv));
+}
 // Sort key for «less stressful first»: highest level among the flagged regions' tags (unlisted loads count as 3).
 export function stressRisk(e, protect) {
   let m = 0;
