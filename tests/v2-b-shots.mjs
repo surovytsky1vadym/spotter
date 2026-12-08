@@ -60,7 +60,7 @@ for (const [dev, tagDev] of DEV) {
       if (opt.full && tagDev === 'se' && scheme === 'light') { /* still useful */ }
       const ctx = await b.newContext({ ...devices[dev], colorScheme: scheme, reducedMotion: process.argv.includes('--motion') ? 'no-preference' : 'reduce' });
       const st = opt.empty ? { ...seed, history: [], lastWeights: {} } : opt.nick ? { ...seed, nick: opt.nick } : seed;
-      await ctx.addInitScript(([s]) => { try { localStorage.setItem('spotter.v1', s); } catch {} }, [JSON.stringify(st)]);
+      await ctx.addInitScript(([s]) => { try { localStorage.setItem('spotter.main', s); } catch {} }, [JSON.stringify(st)]);
       const p = await ctx.newPage();
       let shooting = false;
       p.on('console', m => { if (!shooting && m.type() === 'error' && !/workout\.css|onboarding\.css|home\.css/.test(m.text() + (m.location()?.url || ''))) errors.push(`${name} ${dev} ${scheme}: ${m.text()}`); });

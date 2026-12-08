@@ -32,7 +32,7 @@ const b = await webkit.launch();
 let fails = 0, pending = 0, ok = 0;
 for (const seeded of [1, 0]) {
   const ctx = await b.newContext({ ...devices['iPhone 15'], deviceScaleFactor: 1, colorScheme: 'dark', reducedMotion: 'reduce', locale: 'uk-UA', timezoneId: 'Europe/Kyiv', serviceWorkers: 'block' });
-  if (seeded) await ctx.addInitScript(x => { try { if (!localStorage.getItem('spotter.v1')) localStorage.setItem('spotter.v1', JSON.stringify(x)); } catch {} }, buildSeed(NOW));
+  if (seeded) await ctx.addInitScript(x => { try { if (!localStorage.getItem('spotter.main')) localStorage.setItem('spotter.main', JSON.stringify(x)); } catch {} }, buildSeed(NOW));
   const page = await ctx.newPage();
   await page.clock.install({ time: NOW });
   for (const [name, route] of SCREENS.filter(s => s[2] === seeded)) {

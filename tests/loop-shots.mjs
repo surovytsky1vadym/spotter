@@ -49,7 +49,7 @@ async function runPass({ dev, theme, full }) {
   async function newPage(state) {
     if (page) await page.context().close();
     const ctx = await browser.newContext({ ...DEVICES[dev], colorScheme: theme, serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' });
-    if (state) await ctx.addInitScript(x => { try { if (!localStorage.getItem('spotter.v1')) localStorage.setItem('spotter.v1', JSON.stringify(x)); } catch {} }, state);
+    if (state) await ctx.addInitScript(x => { try { if (!localStorage.getItem('spotter.main')) localStorage.setItem('spotter.main', JSON.stringify(x)); } catch {} }, state);
     page = await ctx.newPage(); page.setDefaultTimeout(5000);
     page.on('pageerror', e => bucket().console.push('pageerror: ' + e.message));
     page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !IGNORE.test(m.text())) bucket().console.push(`${m.type()}: ${m.text()}`.slice(0, 300)); });

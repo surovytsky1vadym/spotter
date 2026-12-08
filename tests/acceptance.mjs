@@ -179,7 +179,7 @@ async function doWorkout1(page, { weights = {}, def = 20, pain = [], energy = 4,
 }
 
 async function readState(page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('spotter.v1') || 'null'));
+  return page.evaluate(() => JSON.parse(localStorage.getItem('spotter.main') || 'null'));
 }
 
 // History lives in Progress → Activity (Strava-like feed of workout cards).

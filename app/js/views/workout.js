@@ -4,7 +4,8 @@ import { h, svg } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { term, button, chip, sheet, sheetHead, confirmSheet, toast, barbell, ytThumb, fieldError, tag, playerPoster } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
-import { load, save } from '../core/state.js';
+import { load, save, status } from '../core/state.js';
+import { saveRefusedText } from '../ui/safety.js';
 import { track } from '../core/events.js';
 import { fmtKg, plural, clock } from '../core/format.js';
 import { haptic, animate, EASE, reduced } from '../core/motion.js';
@@ -77,6 +78,7 @@ export async function saveFlow() {
   }
   stopRest();
   const rec = commitWorkout();
+  if (!rec) { toast(saveRefusedText(status()), { tone: 'error', ms: 6000 }); return; }
   go(`#/done/${rec.wid}`, { dir: 'up', replace: true });
 }
 

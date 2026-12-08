@@ -10,7 +10,7 @@ const page = await ctx.newPage();
 const errs = []; page.on('pageerror', e => errs.push(e.message));
 const V = '.view:not(.leaving) ';
 const wait = ms => page.waitForTimeout(ms);
-const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('spotter.v1')));
+const state = () => page.evaluate(() => JSON.parse(localStorage.getItem('spotter.main')));
 
 // onboarding: beginner at the gym (equipment step skipped), 3 days, no injuries, recommended split
 await page.goto(BASE); await page.locator('.onb-start').click();
@@ -74,7 +74,7 @@ assert.equal(await page.locator(V + '.toggle').getAttribute('aria-pressed'), 'fa
 assert.equal((await state()).active.exercises[0].pain, false);
 
 // Home: plan rows open the exercise page; «Редагувати»; «Далі» shows a real day
-await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('spotter.v1')); s.active = null; localStorage.setItem('spotter.v1', JSON.stringify(s)); });
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('spotter.main')); s.active = null; localStorage.setItem('spotter.main', JSON.stringify(s)); });
 await page.goto(BASE + '#/home'); await wait(900);
 assert.ok(await page.locator(V + '.sect-link', { hasText: 'Редагувати' }).count() >= 1, 'Редагувати next to the plan');
 await page.locator(V + 'a.plan-row').first().click(); await wait(700);

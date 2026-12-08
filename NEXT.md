@@ -156,12 +156,12 @@ Research for the coach: ~/spotter-preview/research/apps-2026.md (popularity, UX,
 - [x] tests/b9-check.mjs still targets the removed .sug-chip: update or retire it.
 
 ### Batch DS — Data safety (code audit, runs now)
-- [ ] A failed migrate / JSON.parse never overwrites stored data: keep the raw blob (backup key), start read-only or with a recovery screen, never save() over it (state.js:152-160).
-- [ ] /a4/ and /test/ share the origin and key `spotter.v1` (pages.yml): the main app must not be downgraded or wiped by them. Change only the main app (branch a4 and tag tester-2026-11-29 stay frozen).
-- [ ] State from a newer version: migrate never lowers the version or drops unknown fields; old code meeting newer state goes read-only and asks to update (SW per-file caching, sw.js:22-26).
-- [ ] save() failures are shown; the analytics queue is capped sanely while endpoint is empty; backup import next to export; navigator.storage.persist().
-- [ ] lastWeights after deleting/editing a session matches session.js (top-set scheme), history.js:84-97.
-- [ ] Two tabs don't overwrite each other (storage event / lock).
+- [x] A failed migrate / JSON.parse never overwrites stored data: keep the raw blob (backup key), start read-only or with a recovery screen, never save() over it (state.js:152-160).
+- [x] /a4/ and /test/ share the origin and key `spotter.v1` (pages.yml): the main app must not be downgraded or wiped by them. Change only the main app (branch a4 and tag tester-2026-11-29 stay frozen).
+- [x] State from a newer version: migrate never lowers the version or drops unknown fields; old code meeting newer state goes read-only and asks to update (SW per-file caching, sw.js:22-26).
+- [x] save() failures are shown; the analytics queue is capped sanely while endpoint is empty; backup import next to export; navigator.storage.persist().
+- [x] lastWeights after deleting/editing a session matches session.js (top-set scheme), history.js:84-97.
+- [x] Two tabs don't overwrite each other (storage event / lock).
 Later: notifications on mobile → Batch 15; save cost per tap and the refactor roadmap in code.md → after E4c.
 
 ### Engine phase 4 (after the coach audit)

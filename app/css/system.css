@@ -406,3 +406,17 @@ button:focus:not(:focus-visible), [tabindex="-1"]:focus { outline: none; }
 /* light theme: the chosen split card reads as chosen (a warm tint and an accent ring), not as a grey, dull card */
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .split.on, :root:not([data-theme="dark"]) .b-split.on { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-1); } }
 :root[data-theme="light"] .split.on, :root[data-theme="light"] .b-split.on { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent), var(--shadow-1); }
+
+/* Data safety: banner (newer version, another window, write refused) and recovery screen */
+.safety-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; /* the app and the tab bar sit above it: --safety-h is its height, set by safety.js */ display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom)); background: var(--surface-2); color: var(--text); border-top: 1px solid var(--line, rgba(128,128,128,.3)); font-size: var(--fs-13); line-height: 1.4; }
+.safety-bar[hidden] { display: none; }
+.safety-bar .safety-text { flex: 1 1 14rem; }
+.safety-recovery { padding: calc(var(--s6, 24px) + env(safe-area-inset-top)) var(--s4) var(--s6, 24px); max-width: 32rem; margin: 0 auto; }
+.safety-actions { display: grid; gap: var(--s2); margin: var(--s4) 0; }
+.safety-recovery .large-title { padding-inline: 0; margin-bottom: var(--s3); }
+#app { bottom: var(--safety-h, 0px); }
+.tabbar { bottom: var(--safety-h, 0px); }
+@media (display-mode: standalone) {
+  #app { bottom: auto; height: calc(100lvh - var(--safety-h, 0px)); }
+  .tabbar { bottom: auto; top: calc(100lvh - var(--safety-h, 0px) - var(--tabbar-h) - var(--safe-b)); }
+}

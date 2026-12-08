@@ -1,7 +1,7 @@
 // Profile settings sections: days, split, equipment, location, rest, removed, theme, invite, install, data.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { load, save, reset } from '../core/state.js';
+import { load, save, reset, eraseBackup, removeEraseBackup } from '../core/state.js';
 import { go, refresh } from '../core/router.js';
 import { track, flush } from '../core/events.js';
 import { applyTheme } from '../core/theme.js';
@@ -18,6 +18,8 @@ import { planPool, enableGymGroups, rebuildActive } from '../core/session.js';
 import { clearSub } from '../domain/swapmemory.js';
 import { weekStrip, genderPick, navHeader, wireHeader, toast, confirmSheet, button, iconButton, sheet, sheetHead } from '../ui/components.js';
 import { exTile } from './library.js';
+import { download, exportText } from '../core/backup.js';
+import { importFlow } from '../ui/safety.js';
 import { gymPicker } from '../ui/gym-picker.js';
 import { gymWarning } from '../domain/gym-audit.js';
 import { splitCard } from './quiz.js';
@@ -415,10 +417,7 @@ function installSection() {
 
 // ---------- data & privacy ----------
 function exportData(s) {
-  const { queue, secret, ...data } = s;
-  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), data, events: queue }, null, 2)], { type: 'application/json' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: `spotter-${s.uid}.json` });
-  document.body.append(a); a.click(); a.remove();
+  download(exportText(s), `spotter-${s.uid}.json`);
   track('settings_changed', { field: 'export', from: null, to: 'json' });
 }
 export function privacySheet() {
@@ -437,7 +436,7 @@ export function privacySheet() {
 const point = (ic, title, text) => h('div', { class: 'privacy-point' }, h('span', { class: 'pp-ic' }, icon(ic, 20)),
   h('div', { class: 'min0' }, h('p', { class: 'pp-title' }, title), h('p', { class: 'pp-text' }, text)));
 async function startOver() {
-  const ok = await confirmSheet({ title: 'Почати спочатку?', text: 'Історія, ваги й план зітруться з цього пристрою. Опитування доведеться пройти знову.', ok: 'Стерти й почати', danger: true, ic: 'info' });
+  const ok = await confirmSheet({ title: 'Почати спочатку?', text: 'Історія, ваги й план зітруться з цього пристрою. Опитування доведеться пройти знову. Одна остання копія лишиться на пристрої: її можна видалити в «Дані».', ok: 'Стерти й почати', danger: true, ic: 'info' });
   if (!ok) return;
   track('reset', {});
   await flush();
@@ -464,6 +463,12 @@ function dataSection(s) {
     h('div', { class: 'b-card b-list' },
       h('button', { type: 'button', class: 'b-row b-row-btn', onclick: () => exportData(s) },
         h('span', { class: 'b-row-ico' }, icon('download', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Завантажити мої дані'), h('span', { class: 'b-row-sub' }, 'Файл JSON з усією історією')), icon('chevron', 16)),
+      h('button', { type: 'button', class: 'b-row b-row-btn', id: 'import-data', onclick: () => importFlow({ afterApply: () => go('#/home', { replace: true, dir: 'fade' }) }) },
+        h('span', { class: 'b-row-ico' }, icon('upload', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Відновити з файлу'), h('span', { class: 'b-row-sub' }, 'Замінить дані на цьому пристрої')), icon('chevron', 16)),
+      eraseBackup() && h('button', { type: 'button', class: 'b-row b-row-btn', id: 'drop-erase-backup', onclick: async () => {
+        if (await confirmSheet({ title: 'Видалити копію?', text: 'Це остання копія даних, що лишилася після «Почати спочатку». Після видалення відновити їх буде неможливо.', ok: 'Видалити', danger: true, ic: 'info' })) { removeEraseBackup(); refresh(); }
+      } },
+        h('span', { class: 'b-row-ico' }, icon('retry', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Видалити копію перед стиранням'), h('span', { class: 'b-row-sub' }, 'Остання копія після «Почати спочатку» лежить на пристрої')), icon('chevron', 16)),
       h('button', { type: 'button', class: 'b-row b-row-btn danger', onclick: startOver },
         h('span', { class: 'b-row-ico t-danger' }, icon('retry', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Почати спочатку'), h('span', { class: 'b-row-sub' }, 'Стерти все з цього пристрою')))),
   ]);

@@ -1,5 +1,5 @@
 // Workout session logic (ported from v1, A4 S2–S6). UI-free; views call these.
-import { load, save } from './state.js';
+import { load, save, requestPersist } from './state.js';
 import { track, flush } from './events.js';
 import { splitById } from '../data/splits.js';
 import { AREAS } from '../data/labels.js';
@@ -9,7 +9,7 @@ import { blockedFor } from '../domain/stress.js';
 import { applyReading, applyPainSwap, closeSession, offerDue, zonesOf, currentZone, returnLoad, clampCap, newEntry } from '../domain/pain.js';
 import { plural } from './format.js';
 import { recordSwap } from '../domain/swapmemory.js';
-import { cleanNote, EX_NOTE_MAX } from '../domain/history.js';
+import { cleanNote, EX_NOTE_MAX, rememberedSet } from '../domain/history.js';
 import { TAP_RIR, normEquip, implOf, snap } from '../domain/loads.js';
 import { prescribe, roleOf } from '../domain/prescribe.js';
 import { adviseFor } from '../domain/suggest.js';
@@ -447,9 +447,13 @@ export function firstInvalid(w) {
 }
 export const untouchedSlots = w => w.exercises.filter(x => !x.skipped && !x.log.some(l => l.done));
 
-// Saves the active workout (call after validation). Returns the history record.
+// Saves the active workout (call after validation). Returns the history record, or null when storage refused the write:
+// then everything is put back, the workout stays active and nothing is lost.
 export function commitWorkout() {
   const s = S(); const w = s.active;
+  // What commitWorkout touches, kept so a refused write can be undone in place (live objects are not swapped for copies).
+  const before = { painful: structuredClone(s.painful), lastWeights: structuredClone(s.lastWeights), model: structuredClone(s.model), missed: structuredClone(s.missed),
+    rotation: s.rotation, historyLength: s.history.length, skipped: w.exercises.map(x => x.skipped) };
   untouchedSlots(w).forEach(x => { x.skipped = true; });
   const now = new Date();
   const record = {
@@ -459,6 +463,7 @@ export function commitWorkout() {
     ...(w.fromMiss ? { fromMiss: w.fromMiss } : {}),
     exercises: w.exercises.map(x => ({
       id: x.id, name: exName(x.id), muscle: x.muscle, pain: x.pain, skipped: x.skipped, swappedFrom: x.swappedFrom,
+      ...(x.rx?.scheme === 'top' ? { top: true } : {}),   // a top-set scheme: later edits and deletes remember the top set, not the back-off (history.js rememberedSet)
       ...(cleanNote(x.note, EX_NOTE_MAX) ? { note: cleanNote(x.note, EX_NOTE_MAX) } : {}),
       // rir (engine 2.9): only where the user told us, from the «Легко / Якраз / Важко» tap on set 1; the e1RM estimator treats a missing one as 2.
       sets: x.skipped ? [] : x.log.filter(l => l.done).map((l, i) => ({ w: parseWeight(l.w), r: Number.isNaN(parseReps(l.r)) ? x.reps : parseReps(l.r), ...(i === 0 && x.fb in TAP_RIR ? { rir: TAP_RIR[x.fb] } : {}) })),
@@ -469,7 +474,7 @@ export function commitWorkout() {
   for (const x of record.exercises) {
     if (x.pain) s.painful[x.id] = record.date;
     // a top-set scheme remembers the top set, not the back-off
-    if (x.sets.length) { const lastSet = x.sets[w.exercises.find(y => y.id === x.id)?.rx?.scheme === 'top' ? 0 : x.sets.length - 1]; s.lastWeights[x.id] = { w: lastSet.w, r: lastSet.r, date: record.date }; }
+    if (x.sets.length) { const lastSet = rememberedSet(x); s.lastWeights[x.id] = { w: lastSet.w, r: lastSet.r, date: record.date }; }
   }
   closePainSession(w, record);
   // «Сила» mesocycle: starts with the first strength session and again after a break of 8+ weeks (week 1 of 4).
@@ -479,7 +484,14 @@ export function commitWorkout() {
   if (w.fromMiss === 'move') clearCarry(s);              // a moved session sits outside the rotation: it was already skipped
   else { s.rotation += 1; if (w.fromMiss === 'merge') clearCarry(s); }
   s.active = null;
-  save();
+  if (!save()) {
+    s.history.length = before.historyLength; s.rotation = before.rotation;
+    for (const k of ['painful', 'lastWeights', 'model', 'missed']) { for (const key of Object.keys(s[k])) delete s[k][key]; Object.assign(s[k], before[k]); }
+    w.exercises.forEach((x, i) => { x.skipped = before.skipped[i]; });
+    s.active = w;
+    return null;
+  }
+  requestPersist();
   track('workout_saved', { wid: w.wid, done: record.exercises.filter(x => !x.skipped).length, skipped: record.exercises.filter(x => x.skipped).length,
     painTags: record.exercises.filter(x => x.pain).length, prefilled: w.exercises.filter(x => x.prefill != null).length,
     durationMin: record.durationMin, split: w.split, dayType: w.dayType });
