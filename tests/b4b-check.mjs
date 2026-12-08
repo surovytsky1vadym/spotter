@@ -67,7 +67,7 @@ await page.locator(V + '#sleep').evaluate(el => { el.value = '8'; el.dispatchEve
 await page.locator(V).getByRole('radio', { name: /^4 з 5/ }).click();
 await page.getByRole('button', { name: 'Почати тренування' }).click();
 await hashIs(/#\/workout$/);
-await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('spotter.v1')); const x = s.active.exercises[0]; x.id = 'push_up'; x.muscle = 'chest'; x.log.forEach(l => { l.w = '0'; }); localStorage.setItem('spotter.v1', JSON.stringify(s)); });
+await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('spotter.main')); const x = s.active.exercises[0]; x.id = 'push_up'; x.muscle = 'chest'; x.log.forEach(l => { l.w = '0'; }); localStorage.setItem('spotter.main', JSON.stringify(s)); });
 await page.reload(); await hashIs(/#\/workout$/); await page.waitForTimeout(600);
 await page.goto(BASE + '#/ex/0'); await page.waitForTimeout(700);
 await page.getByRole('button', { name: 'Швидка заміна' }).click(); await page.waitForTimeout(500);

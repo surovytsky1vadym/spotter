@@ -7,7 +7,7 @@ const dev = { ...devices['iPhone 15'], deviceScaleFactor: 1 };
 const b = await webkit.launch();
 const ctx = await b.newContext({ ...dev, colorScheme: 'dark' });
 const seed = buildSeed(new Date());
-await ctx.addInitScript(s => { try { localStorage.setItem('spotter.v1', JSON.stringify(s)); } catch {} }, seed);
+await ctx.addInitScript(s => { try { localStorage.setItem('spotter.main', JSON.stringify(s)); } catch {} }, seed);
 const p = await ctx.newPage();
 const errs = []; let step = 'init'; let bad = 0;
 p.on('pageerror', e => errs.push(e.message));

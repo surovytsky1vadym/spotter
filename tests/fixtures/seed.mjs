@@ -1,5 +1,5 @@
 // Realistic 6-week PPL history for tests and screenshots.
-// buildSeed(now) → full state object for localStorage 'spotter.v1'.
+// buildSeed(now) → full state object for localStorage 'spotter.main'.
 const DAYS = {
   push: [['bench_press', 'chest', 'Жим штанги лежачи', 50, 2.5], ['overhead_press', 'shoulders', 'Жим штанги стоячи', 30, 2.5],
     ['incline_db_press', 'chest', 'Жим гантелей на похилій лаві', 18, 1], ['db_lateral_raise', 'side_delts', 'Махи гантелями в сторони', 7, 0.5],

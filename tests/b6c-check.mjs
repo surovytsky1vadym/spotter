@@ -12,7 +12,7 @@ const errs = [];
 async function open(seedFn) {
   const ctx = await b.newContext({ ...dev, colorScheme: 'dark' });
   const seed = buildSeed(new Date()); seedFn?.(seed);
-  await ctx.addInitScript(s => { try { if (!localStorage.getItem('spotter.v1')) localStorage.setItem('spotter.v1', JSON.stringify(s)); } catch {} }, seed);
+  await ctx.addInitScript(s => { try { if (!localStorage.getItem('spotter.main')) localStorage.setItem('spotter.main', JSON.stringify(s)); } catch {} }, seed);
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => m.type() === 'error' && !/youtube|ytimg|googlevideo|Refused to apply/.test(m.text()) && errs.push(m.text().slice(0, 100)));
@@ -21,7 +21,7 @@ async function open(seedFn) {
 const go = async (p, h, ms = 700) => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(ms); };
 const shot = async (p, n, sel) => { if (!SHOTS) return; if (sel) { await p.locator(sel).first().evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(250); } await p.screenshot({ path: `shots/b6c-${n}.png` }); };
 const dayType = p => p.evaluate(async () => (await import('./js/core/session.js')).nextDayType());
-const stored = p => p.evaluate(() => JSON.parse(localStorage.getItem('spotter.v1')));
+const stored = p => p.evaluate(() => JSON.parse(localStorage.getItem('spotter.main')));
 
 // 1. Home gym card: shown for gym users with gym === null, opens the picker, dismiss persists.
 {

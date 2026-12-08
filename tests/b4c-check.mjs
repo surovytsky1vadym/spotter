@@ -52,7 +52,7 @@ const { buildSeed } = await import('./fixtures/seed.mjs');
 const seed = buildSeed(new Date());
 seed.settings.split = 'fb3'; seed.rotation = 0;
 const ctx2 = await b.newContext({ ...devices['iPhone 15'], deviceScaleFactor: 1, colorScheme: 'dark' });
-await ctx2.addInitScript(x => { try { localStorage.setItem('spotter.v1', JSON.stringify(x)); } catch {} }, seed);
+await ctx2.addInitScript(x => { try { localStorage.setItem('spotter.main', JSON.stringify(x)); } catch {} }, seed);
 const p2 = await ctx2.newPage();
 p2.on('console', m => { if (m.type() === 'error' && !/Refused to apply a stylesheet/.test(m.text())) errs.push(m.text()); });
 p2.on('pageerror', e => errs.push(String(e)));

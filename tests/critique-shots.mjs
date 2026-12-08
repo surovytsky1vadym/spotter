@@ -14,7 +14,7 @@ const state = (profile, split, extra = {}) => ({ v: 1, uid: 'SP-TEST', secret: '
   ref: null, profile, settings: { days: profile.days, split }, rotation: extra.rotation || 0, painful: {}, lastWeights: extra.lastWeights || {}, history: [], active: null, queue: [], lastWhere: 'gym', theme: 'system' });
 async function seed(p, st, hash) {
   await p.goto(URL_);
-  await p.evaluate(s => localStorage.setItem('spotter.v1', JSON.stringify(s)), st);
+  await p.evaluate(s => localStorage.setItem('spotter.main', JSON.stringify(s)), st);
   await p.goto(URL_ + '?r=' + Date.now() + hash); await p.waitForTimeout(500);
 }
 const shot = async (p, name, full = false) => { await p.waitForTimeout(350); await p.screenshot({ path: out + name + '.png', fullPage: full }); };

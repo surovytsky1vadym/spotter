@@ -37,7 +37,7 @@ await fb.click(); await page.waitForFunction(() => /quiz\/2$/.test(location.hash
 // tab bar on a seeded app
 const { buildSeed } = await import('./fixtures/seed.mjs');
 const ctx2 = await b.newContext({ ...devices['iPhone 15'], deviceScaleFactor: 1, colorScheme: 'dark' });
-await ctx2.addInitScript(x => { try { localStorage.setItem('spotter.v1', JSON.stringify(x)); } catch {} }, buildSeed(new Date()));
+await ctx2.addInitScript(x => { try { localStorage.setItem('spotter.main', JSON.stringify(x)); } catch {} }, buildSeed(new Date()));
 const page2 = await ctx2.newPage(); page2.on('pageerror', e => errs.push(String(e))); page2.on('console', m => m.type() === 'error' && !/Refused to apply a stylesheet/.test(m.text()) && errs.push(m.text()));
 await page2.goto(BASE + '#/home'); await page2.waitForTimeout(1200);
 const tabs = await page2.evaluate(() => [...document.querySelectorAll('.tab')].map(t => { const r = t.querySelector('.tab-ic svg').getBoundingClientRect(); return { id: t.dataset.tab, cy: r.top + r.height / 2 }; }));

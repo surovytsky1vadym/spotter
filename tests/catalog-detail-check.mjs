@@ -8,7 +8,7 @@ const IDS = EXERCISES.filter(e => e.catalog).map(e => e.id);
 const dev = { ...devices['iPhone 15'], deviceScaleFactor: 1 };
 const b = await webkit.launch();
 const ctx = await b.newContext({ ...dev, colorScheme: 'dark' });
-await ctx.addInitScript(s => { try { localStorage.setItem('spotter.v1', JSON.stringify(s)); } catch {} }, buildSeed(new Date()));
+await ctx.addInitScript(s => { try { localStorage.setItem('spotter.main', JSON.stringify(s)); } catch {} }, buildSeed(new Date()));
 const p = await ctx.newPage();
 const errs = []; let step = 'init';
 p.on('pageerror', e => errs.push(e.message + ' @' + step));

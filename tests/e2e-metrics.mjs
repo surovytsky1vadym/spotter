@@ -16,7 +16,7 @@ for (let k = 0; k < 2; k++) {
   await p.goto(U + '#/workout'); await tap('Зберегти тренування'); await p.locator('.sheet .btn-primary').click();
   await p.getByRole('radio', { name: '5 з 5' }).click();
 }
-const st = await p.evaluate(() => JSON.parse(localStorage.getItem('spotter.v1')));
+const st = await p.evaluate(() => JSON.parse(localStorage.getItem('spotter.main')));
 const types = st.queue.reduce((a, e) => (a[e.type] = (a[e.type] || 0) + 1, a), {});
 console.log('events:', JSON.stringify(types));
 const m = computeAll(st.queue, { invitees: 1 });

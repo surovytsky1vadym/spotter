@@ -237,7 +237,7 @@ export async function runLayoutLint(browser, base, { log = () => {} } = {}) {
       const seeded = mode.key === 'seeded';
       const ctx = await browser.newContext({ ...vp0.dev, colorScheme: scheme, serviceWorkers: 'block', locale: 'uk-UA', timezoneId: 'Europe/Kyiv' });
       if (!seeded) await ctx.addInitScript(d => { try { if (!sessionStorage.getItem('spotter.quiz')) sessionStorage.setItem('spotter.quiz', JSON.stringify(d)); } catch {} }, mode.draft);
-      if (seeded) await ctx.addInitScript(x => { try { if (!localStorage.getItem('spotter.v1')) localStorage.setItem('spotter.v1', JSON.stringify(x)); } catch {} }, buildSeed(new Date()));
+      if (seeded) await ctx.addInitScript(x => { try { if (!localStorage.getItem('spotter.main')) localStorage.setItem('spotter.main', JSON.stringify(x)); } catch {} }, buildSeed(new Date()));
       const page = await ctx.newPage(); const hdr = {}; const errs = [];
       page.on('pageerror', e => errs.push(`page error: ${String(e.message || e).slice(0, 90)}`));
       page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::|ytimg|youtube/i.test(m.text())) errs.push(`console error: ${m.text().slice(0, 90)}`); });

@@ -174,3 +174,24 @@ No saved-data shape change: no migration. Service worker: `spotter-v34`.
 | 76 | Tests | `tests/b9-check.mjs` looked for the removed `.sug-chip`, 6 quiz segments and no body-weight step | Asserts no chip, 7 segments, skips the body-weight step | Stale since Batch 13/20 | `b9-check` runs green again |
 
 Service worker: `spotter-v35`.
+
+## Batch DS: data safety (2026-12-08)
+
+Principle: no code path destroys or downgrades stored history; when in doubt the raw data is kept and the user is told.
+
+| # | Area | Was | Now | Reason | Test change |
+|---|------|-----|-----|--------|-------------|
+| 77 | Unreadable state | A bad JSON or a `migrate()` that threw became `fresh()` and the next `save()` (every start, via `app_open`) overwrote the history | The raw text is copied to `spotter.backup.rescue.*` (3 kept) and stays in place. Saving is locked. A recovery screen offers: try again, download the copy, restore from an export file, start from zero (the copy is kept) | code audit H1 | `data-safety.test.mjs` (garbage, throwing migrate, non-object JSON, start fresh), `data-safety-check.mjs` |
+| 78 | Shared key with /a4/ and /test/ | All three builds used `spotter.v1` on one origin: /a4/ «Почати спочатку» wiped the main history, /test/ wrote v1 into it | The main app uses `spotter.main`. An existing `spotter.v1` is copied once (and backed up), never written, removed or reset by the main app. Branch a4, tag tester-2026-11-29 and `pages.yml` are untouched | code audit H2 | Every test that seeded or read `spotter.v1` now uses `spotter.main` (same assertions). `upgrade.mjs` reads the new key and asserts the legacy key is byte-identical. New DS2 unit tests |
+| 79 | Newer state | `migrate` forced `v = 9` and rebuilt from a whitelist, so a v10 state lost unknown fields and the version | `migrate` returns a state with `v > 9` untouched. `load()` keeps it read-only (nothing is written, bytes identical) and a bottom banner offers «Оновити застосунок» (drops the service worker and the shell cache, reloads) | code audit H3 | DS3 unit and browser check |
+| 80 | Version change | No copy before a migration | One `spotter.backup.pre.*` copy is taken when the stored version is older than the code (or on carrying over from `spotter.v1`) | H1 | DS1 upgrade test |
+| 81 | Failed save | `save()` swallowed the error and the finish screen showed anyway | `save()` returns true/false. A refused write shows a bottom banner «Не вдалося зберегти» with a file export. `commitWorkout` restores history, rotation, weights and the skipped marks and returns null, so the workout stays open with a toast | H4 | DS4 unit (write refused, then success) |
+| 82 | Analytics queue | Grew to 2000 events (~340 KB) although `CONFIG.endpoint` is empty and nothing is sent | Capped at 200 while there is no endpoint (2000 with one). The queue stays in the same key: no state shape change, no migration | H4 | DS4 unit |
+| 83 | Backup file | Export only; no import in the app | «Відновити з файлу» next to «Завантажити мої дані» (and on the recovery screen): validates the file, refuses invalid or newer-version files with a reason, asks «Замінити… N тренувань?», backs the current state up first. Export file name `spotter-<uid>.json` unchanged | H5 | DS4 unit (parse errors, round trip), browser check |
+| 84 | Persistent storage | Never requested | `navigator.storage.persist()` once at start when a profile exists | H5 | not testable headless |
+| 85 | Remembered weight | After deleting or editing a session `lastWeights` always took the last set, although a top-set scheme remembers the top set | Records of a top-set exercise carry `top: true` (additive, no migration); `rememberedSet()` is used by `commitWorkout` and `syncLastWeights`. Old unedited records keep the memory `commitWorkout` wrote | M2 | DS5 unit; existing edit/delete tests unchanged |
+| 86 | Two windows | Each window overwrote the other from its own cache | A `storage` event on the state key locks the stale window (banner «Дані змінено в іншому вікні» + «Оновити»); it never saves over the other window. No automatic reload (two windows would ping-pong via `app_open`) | M3 | DS6 unit and browser check |
+| 87 | «Почати спочатку» | Removed `spotter.v1` | Removes `spotter.main` and this app's own backups (an explicit, confirmed erase); `spotter.v1` is left to /a4/ | follows 78 | DS2 unit |
+
+Service worker: `spotter-v36` (new files `js/core/backup.js`, `js/ui/safety.js`). Known limit: a phone that still serves the old `state.js` from cache would read the old `spotter.v1` copy; the next load after the new service worker installs uses `spotter.main`.
+
