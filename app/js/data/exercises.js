@@ -130,7 +130,7 @@ export const EXERCISES = [
     bw: false,
   },
   {
-    id: 'inverted_row_table', name: 'Австралійська тяга під столом', muscle: 'back', equip: 'bodyweight', home: true, level: 2,
+    id: 'inverted_row_table', name: 'Австралійська тяга під столом', muscle: 'back', equip: 'bodyweight', home: true, homeOnly: true, level: 2,
     nameEn: 'Inverted Row (Table)', secondary: ['lats', 'biceps', 'rear_delts'], needs: [],
     loads: ['shoulder', 'elbow'],
     cues: ['Стіл міцний і не перекидається', 'Тіло пряме, п’яти на підлозі', 'Тягни груди до краю стільниці'],
@@ -138,7 +138,7 @@ export const EXERCISES = [
     bw: true,
   },
   {
-    id: 'superman', name: 'Супермен лежачи на животі', muscle: 'back', equip: 'bodyweight', home: true, level: 1,
+    id: 'superman', name: 'Супермен лежачи на животі', muscle: 'back', equip: 'bodyweight', home: true, homeOnly: true, level: 1,
     nameEn: 'Superman', secondary: ['glutes', 'hamstrings'], needs: [],
     loads: ['lower_back'],
     cues: ['Ляж на живіт, руки витягни вперед', 'Підніми руки й ноги, погляд униз', 'Затримайся на 1–2 с і повільно опусти'],
@@ -414,7 +414,7 @@ export const EXERCISES = [
     bw: false,
   },
   {
-    id: 'chair_dips', name: 'Зворотні віджимання від стільця', muscle: 'triceps', equip: 'bodyweight', home: true, level: 1,
+    id: 'chair_dips', name: 'Зворотні віджимання від стільця', muscle: 'triceps', equip: 'bodyweight', home: true, homeOnly: true, level: 1,
     nameEn: 'Chair Dip', secondary: ['chest', 'shoulders'], needs: [],
     loads: ['shoulder', 'elbow', 'wrist'],
     cues: ['Стілець стійкий, притулений до стіни', 'Спина ковзає близько до сидіння', 'Опускайся до 90° у ліктях'],
@@ -559,7 +559,7 @@ export const EXERCISES = [
     bw: false,
   },
   {
-    id: 'sliding_leg_curl', name: 'Згинання ніг лежачи з рушником', muscle: 'hamstrings', equip: 'bodyweight', home: true, level: 2,
+    id: 'sliding_leg_curl', name: 'Згинання ніг лежачи з рушником', muscle: 'hamstrings', equip: 'bodyweight', home: true, homeOnly: true, level: 2,
     nameEn: 'Sliding Leg Curl', secondary: ['glutes'], needs: [],
     loads: ['knee', 'hip'],
     cues: ['П’яти на рушнику на гладкій підлозі', 'Підніми таз у сідничний міст', 'Підтягуй п’яти до себе, таз не опускай'],

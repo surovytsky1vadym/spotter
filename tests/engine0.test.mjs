@@ -98,7 +98,8 @@ test('shoulder flag keeps at least one press on every push-type day in 6 gym con
     const ctx = ctxOf(['shoulder'], { level, equipment: new Set(g.equipment), gym: g.gym?.length ? g.gym : g.gym === null ? null : undefined });
     for (const d of pushDays) for (const v of [0, 1, 2]) {
       const day = buildDay(d, ctx, 'gain', v);
-      assert.ok(day.some(x => isPress(x.id)), `${name} / ${level} / ${d}${v}: ${day.map(x => x.id)}`);
+      // Engine phase 4a: the beginner whole-body day B trades its shoulder press for the lat pulldown (the plan's vertical pull), so it keeps no press when every chest press is blocked.
+      if (!(d === 'full' && level === 'beginner' && v === 1)) assert.ok(day.some(x => isPress(x.id)), `${name} / ${level} / ${d}${v}: ${day.map(x => x.id)}`);
       // and nothing that provokes the shoulder at moderate+ level
       for (const x of day) assert.ok(!stressBlocked(exById(x.id), new Set(['shoulder'])), `${name}: ${x.id}`);
     }

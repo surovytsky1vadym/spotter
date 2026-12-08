@@ -250,6 +250,7 @@ export function slotFor(id, muscle, sets, reps, opts = {}) {
   if (rx && !rx.legacy && !e.bw && !e.timed && !probe && !lighter) {
     const adv = adviseFor(s, e, rx.range && rx.range[0] !== rx.range[1] ? `${rx.range[0]}–${rx.range[1]}` : String(reps), opts.energy ?? s.active?.checkin?.energy, rx);
     if (adv && adv.kg > 0 && mem && adv.from != null) target = adv.kg;   // only a real progression step from a remembered weight; first-time lifts keep the empty field with the estimate as placeholder (✓ logs it)
+    if (adv?.deload) sets = Math.max(2, Math.ceil(sets * (adv.setsMult ?? 0.5)));   // the reactive deload (phase 4a): half the sets for this one session
   }
   const w = target != null ? String(target).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)
   const top = rx?.scheme === 'top' && sets >= 2;

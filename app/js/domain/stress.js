@@ -61,6 +61,16 @@ export function riskOn(e, region) {
   if (!tags.length) return e.loads?.includes(region) ? 3 : 0;
   return Math.max(0, ...tags.map(([, lv]) => lv));
 }
+// The worst pain zone among the flagged regions an exercise really provokes (tag level >= 1, or an unlisted load): 'none' | 'caution' | 'amber' | 'red'.
+// zones: { region: zone }. Used for the pain dose (fewer sets, more reps, more reserve, lighter load).
+export function provokedZone(e, zones) {
+  let worst = 'none';
+  for (const [region, z] of Object.entries(zones || {})) {
+    if (!ZONES.includes(z) || z === 'none' || riskOn(e, region) < 1) continue;
+    if (zoneRank(z) > zoneRank(worst)) worst = z;
+  }
+  return worst;
+}
 // Sort key for «less stressful first»: highest level among the flagged regions' tags (unlisted loads count as 3).
 export function stressRisk(e, protect) {
   let m = 0;
