@@ -14,6 +14,7 @@ const KEY = 'spotter.main';
 export const LEGACY_KEY = 'spotter.v1';
 export const CURRENT = 9;
 const BACKUP = 'spotter.backup.';
+const MIGRATED = 'spotter.migrated';
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 export function randomCode(n) {
@@ -164,21 +165,32 @@ export function onStatus(fn) { listeners.add(fn); return () => listeners.delete(
 export const rescueText = () => rescueRaw;
 
 const bkKeys = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(BACKUP)) out.push(k); } } catch {} return out.sort(); };
-// Backups are named spotter.backup.<kind>.<timestamp>: 'pre' = taken before a version change (keep 1), 'rescue' = unreadable / newer / replaced data (keep 3).
+// Backups are named spotter.backup.<kind>.<timestamp>:
+//   pre = before a version change (keep 1) · rescue = replaced by an import / start-from-zero (keep 3)
+//   unread = text that could not be read or came from a newer version (never auto-pruned, never evicted to make room)
+//   erase = the single last copy taken by «Почати спочатку» (keep 1, removable from Settings, never restored automatically)
+const KEEP = { pre: 1, rescue: 3, erase: 1, unread: Infinity };
+const EVICT = ['pre', 'rescue'];   // may be dropped (oldest first) to make room for the state itself
+const kindOf = k => k.slice(BACKUP.length).split('.')[0];
+function freeSpace() {
+  for (const kind of EVICT) { const k = bkKeys().filter(x => kindOf(x) === kind)[0]; if (k) { try { localStorage.removeItem(k); return true; } catch {} } }
+  return false;
+}
 export function backupRaw(raw, kind) {
   if (typeof raw !== 'string' || !raw) return false;
-  const keep = kind === 'pre' ? 1 : 3;
-  const mine = () => bkKeys().filter(k => k.startsWith(`${BACKUP}${kind}.`));
+  const keep = KEEP[kind] ?? 3;
+  const mine = () => bkKeys().filter(k => kindOf(k) === kind);
   try { if (mine().some(k => localStorage.getItem(k) === raw)) return true; } catch { return false; }
   const key = `${BACKUP}${kind}.${new Date().toISOString().replace(/\D/g, '')}${Math.random().toString(36).slice(2, 5)}`;
-  const put = () => { localStorage.setItem(key, raw); };
-  try { put(); } catch {
-    try { bkKeys().filter(k => k.startsWith(`${BACKUP}pre.`)).forEach(k => localStorage.removeItem(k)); put(); } catch { return false; } // make room by dropping the older pre-migration copy only
+  for (let i = 0; ; i++) {
+    try { localStorage.setItem(key, raw); break; } catch { if (i > 6 || !freeSpace()) return false; }
   }
-  mine().slice(0, -keep).forEach(k => { try { localStorage.removeItem(k); } catch {} });
+  if (Number.isFinite(keep)) mine().slice(0, -keep).forEach(k => { try { localStorage.removeItem(k); } catch {} });
   return true;
 }
-export const backups = () => bkKeys().map(k => ({ key: k, kind: k.slice(BACKUP.length).split('.')[0], at: k.slice(BACKUP.length).split('.')[1] }));
+export const backups = () => bkKeys().map(k => ({ key: k, kind: kindOf(k), at: k.slice(BACKUP.length).split('.')[1] })).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+export const eraseBackup = () => backups().find(b => b.kind === 'erase') || null;
+export function removeEraseBackup() { try { bkKeys().filter(k => kindOf(k) === 'erase').forEach(k => localStorage.removeItem(k)); } catch {} }
 export function backupText(key) { try { return localStorage.getItem(key); } catch { return null; } }
 
 export function load() {
@@ -186,7 +198,9 @@ export function load() {
   let raw = null, from = KEY;
   try {
     raw = localStorage.getItem(KEY);
-    if (raw == null) { raw = localStorage.getItem(LEGACY_KEY); from = LEGACY_KEY; } // existing install from before the key change: copy, never move
+    // Existing install from before the key change: copy once, never move, and never again (after an erase the old copy must not come back).
+    if (raw == null && localStorage.getItem(MIGRATED) == null) { raw = localStorage.getItem(LEGACY_KEY); from = LEGACY_KEY; }
+    else if (raw != null && localStorage.getItem(MIGRATED) == null) localStorage.setItem(MIGRATED, '1');
   } catch { /* storage blocked: run from memory, save() reports it */ }
   if (raw == null) { cache = fresh(); return cache; }
   try {
@@ -194,18 +208,18 @@ export function load() {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not-an-object');
     const fromV = Number.isInteger(parsed.v) ? parsed.v : 0;
     if (fromV > CURRENT) { // newer version wrote this: show it, write nothing
-      backupRaw(raw, 'rescue');
+      backupRaw(raw, 'unread');
       lock = { kind: 'newer', v: fromV };
       cache = { ...fresh(), ...parsed };
       return cache;
     }
     if (fromV < CURRENT || from === LEGACY_KEY) backupRaw(raw, 'pre');
     cache = migrate({ ...fresh(), ...parsed });
-    if (from === LEGACY_KEY) save();
+    if (from === LEGACY_KEY && save()) { try { localStorage.setItem(MIGRATED, '1'); } catch {} }
   } catch (e) {
     // Unreadable or the migration threw: keep the raw text, never write over it, let the user decide (recovery screen).
     rescueRaw = raw;
-    backupRaw(raw, 'rescue');
+    backupRaw(raw, 'unread');
     lock = { kind: 'corrupt', error: String(e && e.message || e) };
     cache = fresh();
   }
@@ -215,20 +229,24 @@ export function load() {
 // Returns true when the state reached storage. A failure is remembered (status().saveFailed) and shown by the page.
 export function save() {
   if (lock) return false;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
-    if (saveFailed) { saveFailed = false; note(); }
-    return true;
-  } catch {
-    if (!saveFailed) { saveFailed = true; note(); }
-    return false;
+  let text;
+  try { text = JSON.stringify(cache); } catch { text = null; }
+  // Quota: our own backups are the first thing to give way (pre, then rescue, oldest first; never unreadable data, never the A4 key).
+  for (let i = 0; text != null && i < 8; i++) {
+    try {
+      localStorage.setItem(KEY, text);
+      if (saveFailed) { saveFailed = false; note(); }
+      return true;
+    } catch { if (!freeSpace()) break; }
   }
+  if (!saveFailed) { saveFailed = true; note(); }
+  return false;
 }
 
 // Explicit user action only (import, «Почати заново» on the recovery screen): the previous stored text is backed up first.
 export function replace(next) {
   let before = null; try { before = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY); } catch {}
-  backupRaw(rescueRaw || before, 'rescue');
+  if (!rescueRaw) backupRaw(before, 'rescue');   // an unreadable text is already in its own 'unread' copy
   const had = lock; lock = null; rescueRaw = null;
   cache = migrate({ ...fresh(), ...next });
   if (!save() && had) lock = had;
@@ -236,22 +254,50 @@ export function replace(next) {
   return cache;
 }
 
-// Another tab or window wrote the state: this tab's copy is stale, so it must not save over it.
+// Another tab or window wrote the state: this tab's copy may be stale, so it must not save over it.
+// Writes that only change the analytics queue are not meaningful (every tap in another window makes one).
+const meaningful = t => { try { const { queue, ...r } = JSON.parse(t); return JSON.stringify(r); } catch { return null; } };
 if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
   addEventListener('storage', e => {
     if ((e.storageArea && e.storageArea !== localStorage) || (e.key !== null && e.key !== KEY) || lock) return;
+    if (e.key === KEY && e.oldValue != null && e.newValue != null) { const a = meaningful(e.oldValue); if (a != null && a === meaningful(e.newValue)) return; }
     lock = { kind: 'stale' }; note();
   });
 }
 
+// Unlocks a stale window: re-read what the other window saved and carry this window's unsaved in-progress workout over,
+// unless it was already finished there (it is in history) or another workout is active there (then ours goes to a backup).
+export function resolveStale() {
+  if (lock?.kind !== 'stale') return cache;
+  const mine = cache?.active || null;
+  cache = null; lock = null;
+  const s = load();
+  if (lock || !mine) { note(); return s; }
+  if ((s.history || []).some(r => r.wid === mine.wid)) { note(); return s; }
+  if (!s.active || s.active.wid === mine.wid) { s.active = mine; save(); }
+  else backupRaw(JSON.stringify(mine), 'rescue');
+  note();
+  return s;
+}
+
 export function reset() {
-  // «Почати спочатку» is a confirmed, explicit erase («Стерти все з цього пристрою»): the state and this app's own backups go. The legacy key belongs to /a4/ and is left alone.
-  try { localStorage.removeItem(KEY); bkKeys().forEach(k => localStorage.removeItem(k)); } catch {}
+  // «Почати спочатку» is a confirmed erase. One last copy stays under a clear name («erase», removable in Settings, never restored by itself);
+  // everything else of ours goes. The legacy key belongs to /a4/ and stays; MIGRATED makes sure it is never imported again.
+  let before = null; try { before = localStorage.getItem(KEY); localStorage.setItem(MIGRATED, '1'); } catch {}
+  try { bkKeys().forEach(k => localStorage.removeItem(k)); } catch {}
+  if (before && !lock) backupRaw(before, 'erase');
+  try { localStorage.removeItem(KEY); } catch {}
   lock = null; rescueRaw = null;
   cache = fresh();
   save();
   note();
   return cache;
+}
+
+let asked = false;
+// Ask the browser not to evict the history (Safari's 7-day rule, low-storage cleanup). Once per page, after something worth keeping exists.
+export function requestPersist() {
+  try { if (asked || typeof navigator.storage?.persist !== 'function') return; asked = true; navigator.storage.persist(); } catch {}
 }
 
 // Snapshot for server backup: everything except the outgoing queue, the secret and profile.gender

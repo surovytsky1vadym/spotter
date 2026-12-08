@@ -46,6 +46,7 @@ export function updateRecord(state, wid, draft, now = new Date()) {
   });
   if (!changed.size) return { record: rec, changed: [] };
   rec.editedAt = now.toISOString();
+  if (!changed.has('sets')) rec.noteEditedAt = rec.editedAt;   // a note-only edit leaves the sets as commitWorkout wrote them
   if (changed.has('sets')) syncLastWeights(state);
   return { record: rec, changed: [...changed] };
 }
@@ -77,11 +78,14 @@ export function setWorkoutNote(state, wid, text) {
   if (note === (rec.note || '')) return false;
   if (note) rec.note = note; else delete rec.note;
   rec.editedAt = new Date().toISOString();
+  rec.noteEditedAt = rec.editedAt;
   return true;
 }
 
 // The set a session leaves in memory: a top-set scheme remembers the top set (x.top, written by commitWorkout), anything else the last set.
 export const rememberedSet = x => (x.top ? x.sets[0] : x.sets[x.sets.length - 1]);
+
+const setsUntouched = r => !r.editedAt || r.editedAt === r.noteEditedAt;   // never edited, or only notes were
 
 // lastWeights = the remembered set of each exercise's most recent session (what the plan prefills next time), same rule as commitWorkout.
 export function syncLastWeights(state) {
@@ -94,7 +98,7 @@ export function syncLastWeights(state) {
       seen.add(x.id);
       // Sessions saved before x.top existed and never edited: if the stored memory is from this very session and is one of its sets, commitWorkout wrote it (maybe a top set): keep it.
       const was = (state.lastWeights || {})[x.id];
-      const kept = x.top === undefined && !r.editedAt && was && was.date === r.date && x.sets.some(t => t.w === was.w && t.r === was.r);
+      const kept = x.top === undefined && setsUntouched(r) && was && was.date === r.date && x.sets.some(t => t.w === was.w && t.r === was.r);
       if (kept) continue;
       const last = rememberedSet(x);
       out[x.id] = { w: last.w, r: last.r, date: r.date };

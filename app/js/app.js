@@ -1,5 +1,5 @@
 // Spotter v2 bootstrap: route table, chrome (tab bar), theme, analytics lifecycle.
-import { load, save, status } from './core/state.js';
+import { load, save, status, requestPersist } from './core/state.js';
 import { mountSafetyBanner, recoveryScreen } from './ui/safety.js';
 import { track, beacon } from './core/events.js';
 import { addRoute, configure, start, go, currentView } from './core/router.js';
@@ -112,6 +112,6 @@ if (status().mode === 'corrupt') {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') beacon(); });
   start();
   // Ask the browser not to evict the history (Safari's 7-day rule, low-storage cleanup) once the user has a profile.
-  if (s.profile) try { navigator.storage?.persist?.(); } catch {}
+  if (s.profile) requestPersist();
 }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

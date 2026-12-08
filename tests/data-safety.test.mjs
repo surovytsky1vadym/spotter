@@ -12,6 +12,7 @@ globalThis.localStorage = {
 };
 globalThis.document = { addEventListener() {}, visibilityState: 'visible' };
 globalThis.addEventListener = (t, f) => { if (t === 'storage') onStorage = f; };
+globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
 let n = 0;
 const boot = async () => { onStorage = null; return import(`../app/js/core/state.js?ds=${n++}`); };
 const reset = () => { store = {}; failWrites = false; };
@@ -269,4 +270,180 @@ test('DS5: commitWorkout stores top:true for a top-set scheme and the memory mat
   const tops = w.exercises.filter(x => x.rx?.scheme === 'top');
   assert.ok(tops.length > 0, 'the strength profile has a top-set exercise');
   assert.equal(rec.exercises.filter(x => x.top).length, tops.length);
+});
+
+// ---------- review round: quota, rollback, stale merge, backups rings, erase, persist, history marks ----------
+const quotaOn = cap => {
+  const size = () => Object.entries(store).reduce((a, [k, v]) => a + k.length + v.length, 0);
+  const orig = localStorage.setItem;
+  localStorage.setItem = (k, v) => { if (size() - (store[k] ? k.length + store[k].length : 0) + k.length + String(v).length > cap) throw new Error('QuotaExceededError'); store[k] = String(v); };
+  return () => { localStorage.setItem = orig; };
+};
+
+test('DS-R1: a full storage frees our own backups (pre, then rescue; oldest first) before reporting failure, and never touches unreadable data or the A4 key', async () => {
+  reset();
+  const st = await boot(); const s = st.load();
+  s.history.push({ wid: 'h'.repeat(50) });
+  st.backupRaw('P'.repeat(300), 'pre'); st.backupRaw('R1'.repeat(150), 'rescue'); st.backupRaw('R2'.repeat(150), 'rescue'); st.backupRaw('U'.repeat(300), 'unread');
+  store[OLD] = 'A4'.repeat(100);
+  const need = JSON.stringify(s).length + 'spotter.main'.length;
+  const used = Object.entries(store).reduce((a, [k, v]) => a + k.length + v.length, 0);
+  const off = quotaOn(used + need - 100);   // room for the state only after something is dropped
+  assert.equal(st.save(), true);
+  off();
+  assert.ok(!backups().some(([k]) => k.includes('.pre.')), 'pre dropped first');
+  assert.ok(backups().some(([, v]) => v.startsWith('U')), 'unreadable copy kept');
+  assert.equal(store[OLD], 'A4'.repeat(100), 'A4 key untouched');
+  // nothing left to free: honest failure, state still in memory
+  const off2 = quotaOn(10);
+  assert.equal(st.save(), false); assert.equal(st.status().saveFailed, true);
+  off2();
+  assert.ok(backups().some(([, v]) => v.startsWith('U')), 'even then the unreadable copy survives');
+});
+
+test('DS-R8: routine rescue copies never evict the unreadable-data copy; the newest unreadable copy is found by timestamp', async () => {
+  reset();
+  store[KEY] = 'broken{';
+  const st = await boot(); st.load();
+  for (let i = 0; i < 8; i++) st.backupRaw(`imp${i}`, 'rescue');
+  assert.ok(backups().some(([, v]) => v === 'broken{'));
+  st.backupRaw('older-unread', 'unread');
+  const list = st.backups().filter(b => b.kind === 'unread');
+  assert.deepEqual(list.map(b => b.at), [...list.map(b => b.at)].sort());
+  assert.equal(st.backups().length, 3 + 2);
+});
+
+test('DS-R9: «start over» keeps ONE labelled erase copy, drops the other backups, never restores it by itself, and the legacy key is not re-imported', async () => {
+  reset();
+  const base = await boot();
+  store[OLD] = JSON.stringify({ ...(await goodState(base)), v: 8 });
+  const st = await boot(); st.load();                  // first load copies the legacy install
+  assert.equal(store['spotter.migrated'], '1');
+  st.backupRaw('x', 'rescue'); st.backupRaw('y', 'pre');
+  st.reset();
+  const left = backups();
+  assert.equal(left.length, 1); assert.ok(left[0][0].includes('.erase.')); assert.ok(left[0][1].includes('keep-me'));
+  assert.equal(JSON.parse(store[KEY]).history.length, 0);
+  const st2 = await boot(); st2.load();                 // a new page: the legacy copy must not come back
+  assert.equal(st2.load().history.length, 0);
+  st2.reset();                                          // second erase replaces the copy, still one
+  assert.equal(backups().filter(([k]) => k.includes('.erase.')).length, 1);
+  st2.removeEraseBackup();
+  assert.equal(backups().length, 0); assert.equal(st2.eraseBackup(), null);
+  assert.ok(OLD in store);
+});
+
+test('DS-R6: another window only added analytics events: no lock; a real change locks, and resolveStale carries this window\'s open workout over', async () => {
+  reset();
+  const st = await boot(); const s = st.load(); st.save();
+  const was = JSON.stringify(s);
+  store[KEY] = JSON.stringify({ ...s, queue: [{ id: 'q' }] });
+  onStorage({ key: KEY, storageArea: localStorage, oldValue: was, newValue: store[KEY] });
+  assert.equal(st.status().mode, 'ok');
+  assert.equal(st.save(), true);
+  // real change elsewhere (a finished workout), while this window has a workout open
+  s.active = { wid: 'W-open', exercises: [] };
+  const other = { ...JSON.parse(store[KEY]), history: [{ wid: 'done-elsewhere' }] };
+  const oldV = store[KEY]; store[KEY] = JSON.stringify(other);
+  onStorage({ key: KEY, storageArea: localStorage, oldValue: oldV, newValue: store[KEY] });
+  assert.equal(st.status().mode, 'stale');
+  assert.equal(st.save(), false);
+  const merged = st.resolveStale();
+  assert.equal(st.status().mode, 'ok');
+  assert.equal(merged.history[0].wid, 'done-elsewhere');
+  assert.equal(merged.active.wid, 'W-open');
+  assert.equal(JSON.parse(store[KEY]).active.wid, 'W-open', 'persisted');
+});
+
+test('DS-R6: if the open workout was finished in the other window it is not resurrected; a different active one there wins and ours is backed up', async () => {
+  reset();
+  const st = await boot(); const s = st.load(); st.save();
+  s.active = { wid: 'W1', exercises: [] };
+  store[KEY] = JSON.stringify({ ...s, active: null, history: [{ wid: 'W1' }] });
+  onStorage({ key: KEY, storageArea: localStorage, oldValue: '{"a":1}', newValue: store[KEY] });
+  assert.equal(st.resolveStale().active, null);
+  const st2 = await boot(); const s2 = st2.load(); s2.active = { wid: 'MINE', exercises: [] };
+  store[KEY] = JSON.stringify({ ...s2, active: { wid: 'THEIRS', exercises: [] } });
+  onStorage({ key: KEY, storageArea: localStorage, oldValue: '{"a":2}', newValue: store[KEY] });
+  assert.equal(st2.resolveStale().active.wid, 'THEIRS');
+  assert.ok(backups().some(([, v]) => v.includes('MINE')));
+});
+
+test('DS-R7: a refused commit restores state in place: same live objects, exact skipped flags, weights, painful, rotation, history', async () => {
+  reset();
+  const state = await import('../app/js/core/state.js');
+  const session = await import('../app/js/core/session.js');
+  const { SPLITS } = await import('../app/js/data/splits.js');
+  const base = state.fresh();
+  base.profile = { goal: 'muscle', level: 'intermediate', location: 'gym', injuries: [], equipment: [] };
+  base.settings.split = SPLITS[0].id; base.lastWeights = { keep: { w: 1, r: 1, date: 'd' } };
+  state.replace(base);
+  const w = session.startWorkout({ sleep: 8, energy: 4, pains: [], where: 'gym' });
+  w.exercises[0].log[0].done = true; w.exercises[0].log[0].w = '40'; w.exercises[0].log[0].r = '8'; w.exercises[0].pain = true;
+  const s = state.load();
+  const live = { painful: s.painful, lastWeights: s.lastWeights, model: s.model, history: s.history, ex: w.exercises, ex0: w.exercises[0] };
+  const flags = w.exercises.map(x => x.skipped);
+  const lw = JSON.stringify(s.lastWeights), mdl = JSON.stringify(s.model);
+  failWrites = true;
+  assert.equal(session.commitWorkout(), null);
+  failWrites = false;
+  assert.equal(s.painful, live.painful); assert.equal(s.lastWeights, live.lastWeights); assert.equal(s.model, live.model); assert.equal(s.history, live.history);
+  assert.equal(w.exercises, live.ex); assert.equal(w.exercises[0], live.ex0); assert.equal(s.active, w);
+  assert.deepEqual(w.exercises.map(x => x.skipped), flags);
+  assert.equal(JSON.stringify(s.lastWeights), lw); assert.equal(JSON.stringify(s.model), mdl);
+  assert.deepEqual(s.painful, {}); assert.equal(s.history.length, 0);
+});
+
+test('DS-R5: the refusal text follows the cause', async () => {
+  const { saveRefusedText } = await import('../app/js/ui/safety.js');
+  const t = m => saveRefusedText({ mode: m });
+  assert.match(t('stale'), /іншому вікні/); assert.match(t('newer'), /новіша версія/); assert.match(t('corrupt'), /не вдалося прочитати/); assert.match(t('ok'), /сховище переповнене/);
+  assert.ok(new Set(['stale', 'newer', 'corrupt', 'ok'].map(t)).size === 4);
+});
+
+test('DS-R2: «Оновити застосунок» unregisters only this app\'s service worker, not /a4/ or /test/', async () => {
+  const dropped = [];
+  const reg = scope => ({ scope, unregister: async () => { dropped.push(scope); return true; } });
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { serviceWorker: { getRegistrations: async () => [reg('https://h.io/spotter/'), reg('https://h.io/spotter/a4/'), reg('https://h.io/spotter/test/')] } } });
+  globalThis.caches = { keys: async () => ['spotter-v36', 'spotter-a4-v1', 'spotter-test-v1'], delete: async () => true };
+  globalThis.location = { reload() {} };
+  globalThis.document = { ...globalThis.document, baseURI: 'https://h.io/spotter/#/home' };
+  const { updateApp } = await import('../app/js/ui/safety.js');
+  await updateApp();
+  assert.deepEqual(dropped, ['https://h.io/spotter/']);
+});
+
+test('DS-R10: persistent storage is requested once per page, at the quiz finish path (requestPersist) and after a saved workout', async () => {
+  reset();
+  let calls = 0;
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { storage: { persist: () => { calls++; return Promise.resolve(true); } } } });
+  const state = await import('../app/js/core/state.js');
+  const session = await import('../app/js/core/session.js');
+  const { SPLITS } = await import('../app/js/data/splits.js');
+  const base = state.fresh();
+  base.profile = { goal: 'muscle', level: 'intermediate', location: 'gym', injuries: [], equipment: [] };
+  base.settings.split = SPLITS[0].id;
+  state.replace(base);
+  const w = session.startWorkout({ sleep: 8, energy: 4, pains: [], where: 'gym' });
+  w.exercises[0].log[0].done = true; w.exercises[0].log[0].w = '40'; w.exercises[0].log[0].r = '8';
+  assert.ok(session.commitWorkout());
+  assert.equal(calls, 1);
+  state.requestPersist();
+  assert.equal(calls, 1, 'asked once');
+});
+
+test('DS-R3: a note-only edit does not forget that an old top-set session is unedited; a sets edit does', async () => {
+  const { updateRecord, setWorkoutNote, syncLastWeights } = await import('../app/js/domain/history.js');
+  const top = [{ w: 100, r: 5 }, { w: 90, r: 8 }, { w: 90, r: 8 }];
+  const mk = () => ({ history: [{ wid: 'D', date: '2026-11-27T10:00:00Z', dayType: 'push', durationMin: 40, planned: 3, exercises: [{ id: 'bench_press', name: 'b', muscle: 'chest', sets: top.map(x => ({ ...x })), skipped: false }] }], lastWeights: { bench_press: { w: 100, r: 5, date: '2026-11-27T10:00:00Z' } } });
+  const draft = (st, f) => { const d = { note: st.history[0].note || '', exercises: [{ note: '', sets: st.history[0].exercises[0].sets.map(t => ({ w: String(t.w), r: String(t.r) })) }] }; f(d); return d; };
+  let st = mk();
+  updateRecord(st, 'D', draft(st, d => { d.note = 'felt good'; }));
+  assert.ok(st.history[0].editedAt);
+  syncLastWeights(st);
+  assert.equal(st.lastWeights.bench_press.w, 100, 'note edit: memory kept');
+  st = mk(); setWorkoutNote(st, 'D', 'another note'); syncLastWeights(st);
+  assert.equal(st.lastWeights.bench_press.w, 100, 'finish-screen note: memory kept');
+  st = mk(); updateRecord(st, 'D', draft(st, d => { d.exercises[0].sets[2].w = '95'; })); syncLastWeights(st);
+  assert.equal(st.lastWeights.bench_press.w, 95, 'sets edit: last set rules');
 });

@@ -3,7 +3,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { button, confirmSheet, toast } from './components.js';
-import { status, onStatus, rescueText, backups, backupText, replace } from '../core/state.js';
+import { status, onStatus, rescueText, backups, backupText, replace, resolveStale } from '../core/state.js';
 import { download, exportText, parseBackup, applyBackup, pickFile, IMPORT_ERRORS } from '../core/backup.js';
 import { plural } from '../core/format.js';
 
@@ -23,6 +23,15 @@ export async function importFlow({ afterApply } = {}) {
   return true;
 }
 
+// Why a save was refused, in words: the toast after «Завершити» must not blame storage when the cause is something else.
+export function saveRefusedText(st) {
+  const tail = 'Тренування лишилося відкритим.';
+  if (st.mode === 'stale') return `Дані змінено в іншому вікні Spotter: оновись (кнопка внизу), і тренування збережеться. ${tail}`;
+  if (st.mode === 'newer') return `Дані записала новіша версія Spotter, тут вони не зберігаються: онови застосунок. ${tail}`;
+  if (st.mode === 'corrupt') return `Збережені дані не вдалося прочитати, тому нічого не записуємо. ${tail}`;
+  return `Не вдалося зберегти: сховище переповнене або заблоковане. Збережи дані у файл і спробуй ще раз. ${tail}`;
+}
+
 export const exportNow = () => download(exportText(), `spotter-${stamp()}.json`);
 
 // Newer version / another window / write failed.
@@ -37,21 +46,27 @@ export function mountSafetyBanner() {
       acts = [button('Оновити застосунок', { variant: 'primary', size: 'sm', onClick: updateApp })];
     } else if (st.mode === 'stale') {
       text = 'Дані змінено в іншому вікні Spotter. Оновити, щоб не затерти їх.';
-      acts = [button('Оновити', { variant: 'primary', size: 'sm', onClick: () => location.reload() })];
+      acts = [button('Оновити', { variant: 'primary', size: 'sm', onClick: () => { resolveStale(); location.reload(); } })];
     } else if (st.saveFailed) {
       text = 'Не вдалося зберегти: сховище переповнене або заблоковане. Збережи дані у файл.';
       acts = [button('Зберегти файл', { variant: 'primary', size: 'sm', onClick: exportNow })];
     }
     bar.hidden = !text;
-    document.documentElement.classList.toggle('has-safety-bar', !!text);
     if (text) bar.append(icon('info', 18), h('span', { class: 'safety-text' }, text), ...acts);
   };
-  onStatus(render); render(status());
+  const size = () => document.documentElement.style.setProperty('--safety-h', bar.hidden ? '0px' : `${bar.offsetHeight}px`);
+  new ResizeObserver(size).observe(bar);
+  onStatus(st => { render(st); size(); }); render(status()); size();
 }
 
 // Drops the cached shell and the service worker so the next load fetches one consistent, current set of files.
 export async function updateApp() {
-  try { const regs = await navigator.serviceWorker?.getRegistrations?.(); await Promise.all((regs || []).map(r => r.unregister())); } catch {}
+  // Only this app's own registration: /a4/ and /test/ run their own workers on the same origin.
+  try {
+    const own = new URL('./', document.baseURI).href;
+    const regs = await navigator.serviceWorker?.getRegistrations?.();
+    await Promise.all((regs || []).filter(r => r.scope === own).map(r => r.unregister()));
+  } catch {}
   try { const keys = await caches?.keys?.(); await Promise.all((keys || []).filter(k => k.startsWith('spotter-v')).map(k => caches.delete(k))); } catch {}
   location.reload();
 }
@@ -59,7 +74,7 @@ export async function updateApp() {
 // Full-screen recovery when the stored state could not be read: nothing was overwritten.
 export function recoveryScreen(root) {
   const raw = rescueText();
-  const saved = backups().filter(b => b.kind === 'rescue').pop();
+  const saved = backups().filter(b => b.kind === 'unread').pop();   // newest by timestamp
   const download_ = () => download(raw ?? backupText(saved?.key) ?? '', `spotter-unreadable-${stamp()}.txt`, 'text/plain');
   const view = h('main', { class: 'safety-recovery page' },
     h('h1', { class: 'large-title lt-text' }, 'Не вдалося прочитати дані'),

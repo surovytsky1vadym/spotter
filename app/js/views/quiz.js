@@ -3,7 +3,7 @@ import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { cover, button, genderPick, fieldError, chip, weekStrip, avatar, WEEKDAYS, WEEK_PATTERN } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
-import { load, save } from '../core/state.js';
+import { load, save, requestPersist } from '../core/state.js';
 import { track, flush } from '../core/events.js';
 import { plural, pl } from '../core/format.js';
 import { haptic, stagger, animate, EASE, reduced } from '../core/motion.js';
@@ -302,6 +302,7 @@ function splitStep(err) {
     const sp = splitById(quiz.split);
     const equipment = Array.isArray(quiz.equipment) ? quiz.equipment : defaultEquipment(quiz.location);
     s.profile = { goal: quiz.goal, level: quiz.level, location: quiz.location, days: quiz.days, injuries: [...quiz.injuries], equipment, gender: null };
+    requestPersist();
     const eqNow = normEquip(s.model?.equip);
     s.model = { ...s.model, equip: normEquip({ ...eqNow, bw: quiz.bw }), seed: seedsFromQuiz(quiz) };
     // «Мій зал»: gym users only; empty = skipped = every machine available (null). A ticked machine switches its equipment group on.
