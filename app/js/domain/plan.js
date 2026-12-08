@@ -2,7 +2,7 @@
 import { DAY_TYPES, dayDefFor } from '../data/splits.js';
 
 import { EXERCISES } from '../data/exercises.js';
-import { stressBlocked, stressRisk, blockedFor, NEIGHBOURS } from './stress.js';
+import { stressBlocked, stressRisk, blockedFor, riskOn, REGIONS, NEIGHBOURS } from './stress.js';
 import { EXMETA, chainOf, regionsOf } from '../data/exmeta.js';
 import { AREAS, MUSCLE_ACC } from '../data/labels.js';
 import { roleOf, prescribe, fitToBudget, dayMinutes, restFor } from './prescribe.js';
@@ -264,12 +264,14 @@ export function buildDayReport(dayType, ctx, goal, variant = 0) {
   const fallback = !exercises.length && fallbackDay(dayType, ctx, goal);
   const flagged = ctx.injuries || [];
   const free = flagged.length ? runDay(dayType, { ...ctx, injuries: [], zones: null, allow: null }, goal, variant) : picks;
+  // The pain-free day is fitted to the time budget too: a lift that day would not have kept is not «removed» (the user never had it).
+  const freeKept = flagged.length ? assemble(free, dayType, { ...ctx, injuries: [], zones: null, allow: null }, goal).keptKs : keptKs;
   const gaps = [], seen = new Set();
   const add = (k, g) => { const key = g.pattern || g.muscle; if (seen.has(key)) return; seen.add(key); gaps.push({ slot: k, ...g }); };
   picks.forEach((p, k) => {
     if (p.e && !keptKs.has(k)) return;                          // slots the time budget dropped are not «gaps»
     if (!p.e && k >= Math.max(limit, LEGACY_N)) return;           // an empty slot far beyond the day is not a gap either
-    const want = free[k]?.e;
+    const want = freeKept.has(k) ? free[k]?.e : null;
     if (!want) { if (!p.e) add(k, { muscle: p.muscle, pattern: null, regions: [], why: `Немає вправи на ${MUSCLE_ACC[p.muscle] || p.muscle} з твоїм місцем і обладнанням, тому слот порожній.` }); return; }
     const wp = family(movementOf(want.id)), gp = p.e ? family(movementOf(p.e.id)) : null;
     if (p.e && (!COMPOUND.has(wp) || wp === gp)) return;
@@ -285,6 +287,23 @@ export function buildDayReport(dayType, ctx, goal, variant = 0) {
     gaps.push({ slot: 0, muscle: 'fallback', pattern: null, regions: flagged, why: 'Для цього дня не лишилося вправ, безпечних для твоїх зон, тому поставили щадні вправи на інші м’язи (не болить, не навантажує зони з болем). Якщо біль минає, познач це на чек-ині.' });
   }
   return { exercises, gaps, full: Math.min(LEGACY_N, picks.filter(x => x.e).length) };
+}
+
+// Slot-by-slot changes the pain flags make to a day: [{ from, to }] (to = null when the slot is left empty). Both days are fitted to the
+// time budget; only a lift the pain-free day really contains counts as removed, and each one is paired with the pick of its own slot.
+export function adaptationPairs(dayType, ctx, goal, variant = 0) {
+  if (!(ctx.injuries || []).length) return [];
+  const freeCtx = { ...ctx, injuries: [], zones: null, allow: null };
+  const free = runDay(dayType, freeCtx, goal, variant), act = runDay(dayType, ctx, goal, variant);
+  const fk = assemble(free, dayType, freeCtx, goal).keptKs, ak = assemble(act, dayType, ctx, goal).keptKs;
+  const out = [];
+  free.forEach((f, k) => {
+    if (!f.e || !fk.has(k) || f.e.id === act[k]?.e?.id) return;
+    const to = act[k]?.e && ak.has(k) ? act[k].e : null;
+    if (to && free.some((g, j) => j !== k && g.e?.id === to.id && fk.has(j))) return;   // the stand-in is already in the pain-free day
+    out.push({ from: f.e, to });
+  });
+  return out;
 }
 
 // ---------- manual plan edits (state.planEdits[dayType]) ----------
@@ -368,6 +387,16 @@ export function swapCandidate(slot, workout, ctx) {
   for (const id of slot.history || []) taken.add(id);
   const list = candidates(slot.muscle, { ...ctx, exclude: new Set([...(ctx.exclude || []), ...taken]) });
   const want = family(movementOf(slot.id));
+  // «Болить» (the zone is not asked): the stand-in never loads any region the original touches more than the original does, and takes the gentler one when there is one.
+  if (ctx.reason === 'pain') {
+    const orig = exById(slot.id);
+    const touched = orig ? REGIONS.map(r => [r, riskOn(orig, r)]).filter(([, v]) => v > 0) : [];
+    const ok = list.filter(e => touched.every(([r, v]) => riskOn(e, r) <= v));
+    const lower = e => touched.some(([r, v]) => riskOn(e, r) < v) ? 0 : 1;
+    const inFam = want ? ok.filter(e => family(movementOf(e.id)) === want) : [];
+    const pool = inFam.length ? inFam : ok;
+    return pool.find(e => lower(e) === 0) || pool[0] || null;
+  }
   const same = want ? list.filter(e => family(movementOf(e.id)) === want) : [];
   if ((ctx.reason === 'busy' || ctx.reason === 'no_equipment') && !exById(slot.id)?.bw) {
     const loaded = e => !e.bw && !e.timed && !!needsOf(e).length;
