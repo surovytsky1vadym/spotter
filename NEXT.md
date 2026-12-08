@@ -140,12 +140,12 @@ Already planned elsewhere (not duplicated here):
 
 ### Batch 20 — Design audit bugs (2026-12-08; runs now)
 Owner: «роби як пропонуєш, запускай роботу». Source: design-a.md, design-b/design-b.md.
-- [ ] One weight in the field: prefill the progression target; «Минулого разу» + «Сьогодні спробуй» → one grey caption («+2,5 до минулого»); a placeholder is never saved as a real weight (✓ on an untouched field logs the shown target).
-- [ ] One source for the next-session date: Home, Календар, #/next and «Сьогодні в плані» agree (today vs tomorrow).
-- [ ] Data agrees everywhere: finish volume = Home = Progress (3 233 vs 3 250); a shown sleep value is saved (not «не вказано»), or the default is shown as unanswered; workout detail «Рекорди» counts the same PRs as Progress.
-- [ ] Lower-back reveal promises to replace «Жим ногами» but Day 2 still holds it: substitutions apply to every day.
-- [ ] Progress exercise list: long names overlap «1 раз» (SE).
-- [ ] Plurals «44/73/91 підходів» → підходи / підхід; sweep the same pattern.
+- [x] One weight in the field: prefill the progression target; «Минулого разу» + «Сьогодні спробуй» → one grey caption («+2,5 до минулого»); a placeholder is never saved as a real weight (✓ on an untouched field logs the shown target).
+- [x] One source for the next-session date: Home, Календар, #/next and «Сьогодні в плані» agree (today vs tomorrow).
+- [x] Data agrees everywhere: finish volume = Home = Progress (3 233 vs 3 250); a shown sleep value is saved (not «не вказано»), or the default is shown as unanswered; workout detail «Рекорди» counts the same PRs as Progress.
+- [x] Lower-back reveal promises to replace «Жим ногами» but Day 2 still holds it: substitutions apply to every day.
+- [x] Progress exercise list: long names overlap «1 раз» (SE).
+- [x] Plurals «44/73/91 підходів» → підходи / підхід; sweep the same pattern.
 
 ### Batch 21 — Shorter paths (design audit)
 - Onboarding 11 → 6 screens: install tip after the first workout (with the recovery-code note); place + equipment in one step; body weight and remembered weights out of the quiz (Про мене; optional block on reveal for trained lifters); sex out (Профіль); auto-advance on single-choice steps; days step with tappable weekdays writing settings.weekdays; building ≤ 2.5 s. Keep the «untouched» check-in/quiz defaults rule (research data).

@@ -99,3 +99,9 @@ test('check-in: an untouched sleep slider shows a dash (saved as «не вказ
   assert.match(src, /sleepText = v => \(v == null \? '—'/);
   assert.ok(!/v == null \? '7,5'/.test(src));
 });
+
+test('Progress exercise rows: the name wraps fully, no line clamp on the row title (it ran into «N раз»)', () => {
+  const css = readFileSync('app/css/progress.css', 'utf8');
+  assert.ok(!/\.b-row-title[^{]*\{[^}]*line-clamp/.test(css));
+  assert.ok(!/title two/.test(readFileSync('app/js/views/progress.js', 'utf8')));
+});

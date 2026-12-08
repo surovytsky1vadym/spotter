@@ -255,6 +255,44 @@ const TESTS = [
     note('Batch 19 part 2: home context. Cover photos, finish hero and profile rows contain nothing from the gym; the finish screen says what changes next time.');
   }],
 
+  ['B20-DESIGN', 'Design audit bugs: one next-session date, unsaved sleep shown as a dash, one weight in the field, equal volume', async ({ page, note }) => {
+    await quiz(page);
+    // one next-session date: Home kicker, the plan heading, #/next and the calendar say the same thing
+    const kicker = (await page.locator(V + '.hero .kicker').innerText()).trim();
+    const when = kicker.match(/·\s*(.+)$/)?.[1]?.toLowerCase();
+    assert.ok(when, `the hero kicker says when: «${kicker}»`);
+    const heading = (await page.locator(V + '.sect-title, ' + V + 'h2').allInnerTexts()).join(' | ');
+    assert.ok(when === 'сьогодні' ? /Сьогодні в плані/.test(heading) : !/Сьогодні в плані/.test(heading), `plan heading follows «${when}»: ${heading}`);
+    await page.goto(BASE + '#/next'); await hashIs(page, /#\/next$/);
+    assert.ok(new RegExp(when[0].toUpperCase() + when.slice(1)).test(await page.locator(V).innerText()), '#/next says the same «' + when + '»');
+    await page.goto(BASE + '#/calendar'); await hashIs(page, /#\/calendar$/);
+    if (when === 'сьогодні') assert.ok(/Сьогодні/.test(await page.locator(V + '.cal-list').first().innerText()), 'the calendar marks today');
+    await page.goto(BASE + '#/home'); await hashIs(page, /#\/home$/);
+    // the sleep slider shows a dash until it is moved (the history says «не вказано»)
+    await page.locator(V + '.hero-cta').click(); await hashIs(page, /#\/checkin$/);
+    assert.equal((await page.locator(V + '.ci-big').innerText()).trim(), '—', 'untouched sleep is a dash, not an unsaved 7,5');
+    await btn(page, 'Почати тренування').click();
+    // two sessions: the second one opens with a real weight in the field and one caption, no chips
+    let rows = await workoutRows(page);
+    for (let i = 0; i < rows.length; i++) await logAllSets(page, i, exNamed(rows[i].name).bw ? undefined : 20);
+    await saveWorkout(page);
+    await page.waitForTimeout(1600);   // the count-up on the finish screen has settled
+    const finVol = (await page.locator(V + '.fin-hero-num').innerText()).replace(/\D/g, '');
+    await page.goto(BASE + '#/home'); await hashIs(page, /#\/home$/);
+    const doneMeta = (await page.locator(V + '.hero-done-meta').innerText()).split('·').map(x => x.trim());
+    assert.equal(doneMeta[1].replace(/\D/g, ''), finVol, `finish volume ${finVol} = Home ${doneMeta[1]}`);
+    await page.goto(BASE + '#/home'); await hashIs(page, /#\/home$/);
+    await checkin(page, { sleep: 8, energy: 4 });
+    rows = await workoutRows(page);
+    const k = rows.findIndex(r => /Минулого разу/.test(r.sub) && !exNamed(r.name).bw);
+    await openEx(page, k >= 0 ? k : rows.findIndex(r => !exNamed(r.name).bw));
+    if (k >= 0) assert.notEqual((await page.locator(V + '#w-0').inputValue()).trim(), '', 'a remembered lift opens with a real weight in the field');
+    else assert.ok((await page.locator(V + '#w-0').getAttribute('placeholder')).trim() !== '—', 'a first-time lift shows its estimate as the placeholder');
+    assert.equal(await page.locator(V + '.sug-chip, ' + V + '.memory-chip').count(), 0, 'no weight chips');
+    assert.ok(await page.locator(V + '.sug-why').count() <= 1, 'at most one grey caption');
+    note('Batch 20: date, sleep, volume and weight-field checks.');
+  }],
+
   ['S1-NEG', 'No goal chosen → no plan; "Спершу обери мету" under the goal field (incl. after reload mid-quiz)', async ({ page, note }) => {
     await quiz(page, { goal: null });
     await footerBtn(page).click(); // "Далі" with no goal
