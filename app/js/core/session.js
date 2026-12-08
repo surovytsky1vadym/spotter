@@ -182,23 +182,32 @@ export function shortNote(n) {
   return `${why} ${n} ${plural(n, ['вправа', 'вправи', 'вправ'])} замість 5.`;
 }
 
+// Injury adaptations of one day: [{ from, to, line }] (to = null when the slot is left empty).
+function injuryPairs(where, dayType, variant) {
+  const s = S(), inj = s.profile?.injuries || [];
+  if (!inj.length || !dayType) return [];
+  return adaptationPairs(dayType, ctxFor(where), s.profile.goal, variant).map(({ from, to }) => {
+    const hit = (from.loads || []).find(a => inj.includes(a)) || inj[0];
+    const label = AREAS.find(a => a.id === hit)?.label || '';
+    return { from, to, line: to ? `${label}: ${from.name} → ${to.name}` : `${label}: прибрали ${from.name}` };
+  });
+}
 // One line per adaptation: injuries (what left the plan and what replaced it) and check-in cuts.
 export function adaptationLines(where = defaultWhere(), dayType = nextDayType(), ci = null, variant = variantFor(dayType)) {
-  const s = S(); const lines = [];
-  const inj = s.profile?.injuries || [];
-  if (inj.length && dayType) {
-    const ctx = ctxFor(where);
-    adaptationPairs(dayType, ctx, s.profile.goal, variant).forEach(({ from, to }) => {
-      const hit = (from.loads || []).find(a => inj.includes(a)) || inj[0];
-      const label = AREAS.find(a => a.id === hit)?.label || '';
-      lines.push(to ? `${label}: ${from.name} → ${to.name}` : `${label}: прибрали ${from.name}`);
-    });
-  }
+  const lines = injuryPairs(where, dayType, variant).map(p => p.line);
   if (ci) {
     if (ci.sleep != null && ci.sleep < 5) lines.push('Сон < 5 год: на підхід менше');
     if (ci.energy != null && ci.energy <= 2) lines.push('Мало енергії: на підхід менше');
   }
   return lines;
+}
+
+// What the pain flags changed across the whole split, for the plan reveal. One source with the plan itself: every day with its own A/B variant,
+// and a lift counts as replaced only when no day of the week still holds it (a line must never contradict a day card).
+export function weekAdaptationLines(where = defaultWhere()) {
+  const week = splitWeek(where);
+  const held = new Set(week.flatMap(d => d.exercises.map(x => x.id)));
+  return [...new Set(week.flatMap(d => injuryPairs(where, d.dayType, d.variant).filter(p => !held.has(p.from.id)).map(p => p.line)))];
 }
 
 // Weight of set j under a top-set scheme: set 0 is the top set, the rest are back-offs at -pct (snapped down to a loadable).
@@ -235,7 +244,14 @@ export function slotFor(id, muscle, sets, reps, opts = {}) {
       if (gap > 7) sets = returnSets(sets, returnPlan(gap, s.profile?.level), { main: rx.role === 'main' });
     }
   }
-  const w = mem ? String(mem.w).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)
+  // One weight in the field: today's progression target when there is one (it replaces the remembered weight; «prefill» stays the last weight,
+  // the caption on the workout screen says the difference), else the remembered weight; a first-time lift keeps an empty field whose placeholder (the cold-start estimate) is what ✓ logs.
+  let target = mem ? mem.w : null;
+  if (rx && !rx.legacy && !e.bw && !e.timed && !probe && !lighter) {
+    const adv = adviseFor(s, e, rx.range && rx.range[0] !== rx.range[1] ? `${rx.range[0]}–${rx.range[1]}` : String(reps), opts.energy ?? s.active?.checkin?.energy, rx);
+    if (adv && adv.kg > 0 && mem && adv.from != null) target = adv.kg;   // only a real progression step from a remembered weight; first-time lifts keep the empty field with the estimate as placeholder (✓ logs it)
+  }
+  const w = target != null ? String(target).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)
   const top = rx?.scheme === 'top' && sets >= 2;
   return { id, muscle, sets, reps, note: '', history: [], swappedFrom: null, prefill: mem ? mem.w : null, prefillReps: mem?.r || null, pain: false, skipped: false, ...(lighter ? { returning: true } : {}),
     ...(probe ? { probe } : {}),
@@ -261,7 +277,7 @@ export function startWorkout(ci) {
   const workout = { wid, startedAt: new Date().toISOString(), split: s.settings.split, dayType, variant: variantLetter(), where, sets, notes,
     checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, adapt, exercises: [], began: null, ...(fromMiss ? { fromMiss } : {}) };
   // An editor that removed everything must not give an empty workout: fall back to the generated plan.
-  workout.exercises = (plan.length ? plan : base).map(x => slotFor(x.id, x.muscle, setsFor(x), x.reps, { rx: x.rx }));
+  workout.exercises = (plan.length ? plan : base).map(x => slotFor(x.id, x.muscle, setsFor(x), x.reps, { rx: x.rx, energy: ci.energy }));
   if (full < 5) (workout.info ||= []).push(shortNote(full));
   gaps.forEach(g => (workout.info ||= []).push(g.why));   // each gap is said once, here and on the check-in
   // Replace exercises flagged painful at check-in with another one for the same muscle.

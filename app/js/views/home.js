@@ -11,7 +11,7 @@ import { MUSCLE, MUSCLE_FAMILY } from '../data/labels.js';
 import { exById, exName, dayColor, dayTitle, estMinutes } from '../domain/plan.js';
 import { setsRepsOf } from '../domain/prescribe.js';
 import { splitLabel } from '../data/splits.js';
-import { planDates, effectiveWeekdays } from '../domain/calendar.js';
+import { planDates } from '../domain/calendar.js';
 import { planEditHref } from './plan-edit.js';
 import { navHeader, wireHeader } from '../ui/components.js';
 import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, weekPlanSets, shortNote, adaptationLines, trainingLocation, movedDue } from '../core/session.js';
@@ -33,11 +33,9 @@ export function startTraining() {
 
 const famOf = m => MUSCLE_FAMILY[m] || 'full';
 
-// «· сьогодні» on a training weekday, else «· у середу» (the hero always offers the next day, so say when the plan has it).
+// «· сьогодні» / «· завтра» / «· у середу»: when the next session falls, from nextSlot (the one source Home, the plan list, #/next and the calendar share).
 function whenKicker(s) {
-  const today = new Date();
-  if (effectiveWeekdays(s.settings).includes(((today.getDay() + 6) % 7) + 1)) return ' · сьогодні';
-  const slot = nextSlot(s, today);
+  const slot = nextSlot(s);
   return slot ? ` · ${slot.label}` : '';
 }
 function heroCard(s) {
@@ -66,9 +64,10 @@ function heroCard(s) {
   return card;
 }
 
-// The next scheduled training day (chosen weekdays, else the default spread) after today → { date, label } | null.
+// The next session = the first planned date from today on, exactly the calendar's first planned row (today counts: the calendar
+// offers today's session even on a day off, and Home offers the same one) → { date, days, label } | null.
 export function nextSlot(s, now = new Date()) {
-  const d = planDates(s, now, 4).find(x => x.planned && !x.today && !x.past);
+  const d = planDates(s, now, 4).find(x => x.planned && !x.past);
   if (!d) return null;
   const days = Math.round((new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
   return { date: d.date, days, label: whenLabel(d.date, now) };
@@ -135,7 +134,7 @@ function planRows(exercises, s) {
 function planList(s, done = false) {
   const { exercises, baseCount, dayType } = planPreview();
   const rows = planRows(exercises, s);
-  return section(done ? 'Далі в плані' : 'Сьогодні в плані', [
+  return section(done || nextSlot(s)?.days !== 0 ? 'Далі в плані' : 'Сьогодні в плані', [
     h('ol', { class: 'ex-preview card card-list' }, rows),
     baseCount < 5 && h('p', { class: 'help pad-x' }, shortNote(baseCount)),   // the generated plan, not the user's own removals
     adaptationLines().map(n => h('p', { class: 'help pad-x adapt-line' }, n)),

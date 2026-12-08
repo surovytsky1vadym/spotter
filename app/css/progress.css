@@ -306,7 +306,6 @@
   .b-hero-img { animation: none; }
   .b-act, .b-act-cover .b-photo { transition: none; }
 }
-.b-row-title.two { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
 
 /* generative activity cover: this workout's heat on the day-family gradient */
 .b-act { position: relative; }
