@@ -1,4 +1,5 @@
-// Single JSON object in localStorage 'spotter.v1' (key kept so v1 installs migrate in place).
+// Single JSON object in localStorage 'spotter.main'. The old key 'spotter.v1' is shared with the frozen /a4/ and /test/ builds on the same origin,
+// so it is only ever READ (once, to carry an existing install over) and never written, wiped or removed by this app.
 import { defaultEquipment, EQUIPMENT_IDS, REST_OPTIONS, AREAS } from '../data/labels.js';
 import { EXMETA } from '../data/exmeta.js';
 import { clampCap, newEntry, CAP_DEFAULT } from '../domain/pain.js';
@@ -9,7 +10,10 @@ import { normEquip } from '../domain/loads.js';
 import { clampMinutes } from '../domain/prescribe.js';
 import { emptyMissed } from '../domain/missed.js';
 
-const KEY = 'spotter.v1';
+const KEY = 'spotter.main';
+export const LEGACY_KEY = 'spotter.v1';
+export const CURRENT = 9;
+const BACKUP = 'spotter.backup.';
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 export function randomCode(n) {
@@ -18,7 +22,7 @@ export function randomCode(n) {
 }
 
 export const fresh = () => ({
-  v: 9,
+  v: CURRENT,
   uid: 'SP-' + randomCode(4),
   secret: randomCode(8),
   createdAt: new Date().toISOString(),
@@ -61,7 +65,8 @@ const posInt = n => (Number.isInteger(n) && n > 0 && n < 100 ? n : null);
 // Also (still v4, fields only added with defaults): settings.reminderTime «HH:MM» (default 18:00), dismissed.gymCard. Idempotent.
 export function migrate(st) {
   const fromV = Number.isInteger(st.v) ? st.v : 0;
-  st.v = 9;
+  if (fromV > CURRENT) return st; // written by a newer version: never lower the version or drop what this code does not know (load() keeps such a state read-only)
+  st.v = CURRENT;
   st.settings = { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00', ...obj(st.settings) };
   st.settings.minutes = clampMinutes(st.settings.minutes);
   if (typeof st.settings.reminderTime !== 'string' || !TIME_RE.test(st.settings.reminderTime)) st.settings.reminderTime = '18:00';
@@ -148,32 +153,104 @@ function migrateModel(st) {
 }
 
 let cache = null;
+let lock = null;          // null | { kind: 'corrupt' | 'newer' | 'stale', ... }: while set, nothing is written to the stored state
+let rescueRaw = null;     // the raw text that could not be read, kept in memory too in case even the backup write fails
+let saveFailed = false;
+const listeners = new Set();
+const note = () => listeners.forEach(f => { try { f(status()); } catch {} });
+
+export const status = () => ({ mode: lock ? lock.kind : 'ok', v: lock?.v ?? null, saveFailed, error: lock?.error || '', readOnly: !!lock });
+export function onStatus(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+export const rescueText = () => rescueRaw;
+
+const bkKeys = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(BACKUP)) out.push(k); } } catch {} return out.sort(); };
+// Backups are named spotter.backup.<kind>.<timestamp>: 'pre' = taken before a version change (keep 1), 'rescue' = unreadable / newer / replaced data (keep 3).
+export function backupRaw(raw, kind) {
+  if (typeof raw !== 'string' || !raw) return false;
+  const keep = kind === 'pre' ? 1 : 3;
+  const mine = () => bkKeys().filter(k => k.startsWith(`${BACKUP}${kind}.`));
+  try { if (mine().some(k => localStorage.getItem(k) === raw)) return true; } catch { return false; }
+  const key = `${BACKUP}${kind}.${new Date().toISOString().replace(/\D/g, '')}${Math.random().toString(36).slice(2, 5)}`;
+  const put = () => { localStorage.setItem(key, raw); };
+  try { put(); } catch {
+    try { bkKeys().filter(k => k.startsWith(`${BACKUP}pre.`)).forEach(k => localStorage.removeItem(k)); put(); } catch { return false; } // make room by dropping the older pre-migration copy only
+  }
+  mine().slice(0, -keep).forEach(k => { try { localStorage.removeItem(k); } catch {} });
+  return true;
+}
+export const backups = () => bkKeys().map(k => ({ key: k, kind: k.slice(BACKUP.length).split('.')[0], at: k.slice(BACKUP.length).split('.')[1] }));
+export function backupText(key) { try { return localStorage.getItem(key); } catch { return null; } }
 
 export function load() {
   if (cache) return cache;
+  let raw = null, from = KEY;
   try {
-    const raw = localStorage.getItem(KEY);
-    cache = migrate(raw ? { ...fresh(), ...JSON.parse(raw) } : fresh());
-  } catch {
+    raw = localStorage.getItem(KEY);
+    if (raw == null) { raw = localStorage.getItem(LEGACY_KEY); from = LEGACY_KEY; } // existing install from before the key change: copy, never move
+  } catch { /* storage blocked: run from memory, save() reports it */ }
+  if (raw == null) { cache = fresh(); return cache; }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not-an-object');
+    const fromV = Number.isInteger(parsed.v) ? parsed.v : 0;
+    if (fromV > CURRENT) { // newer version wrote this: show it, write nothing
+      backupRaw(raw, 'rescue');
+      lock = { kind: 'newer', v: fromV };
+      cache = { ...fresh(), ...parsed };
+      return cache;
+    }
+    if (fromV < CURRENT || from === LEGACY_KEY) backupRaw(raw, 'pre');
+    cache = migrate({ ...fresh(), ...parsed });
+    if (from === LEGACY_KEY) save();
+  } catch (e) {
+    // Unreadable or the migration threw: keep the raw text, never write over it, let the user decide (recovery screen).
+    rescueRaw = raw;
+    backupRaw(raw, 'rescue');
+    lock = { kind: 'corrupt', error: String(e && e.message || e) };
     cache = fresh();
   }
   return cache;
 }
 
+// Returns true when the state reached storage. A failure is remembered (status().saveFailed) and shown by the page.
 export function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* storage full or blocked */ }
+  if (lock) return false;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(cache));
+    if (saveFailed) { saveFailed = false; note(); }
+    return true;
+  } catch {
+    if (!saveFailed) { saveFailed = true; note(); }
+    return false;
+  }
 }
 
+// Explicit user action only (import, «Почати заново» on the recovery screen): the previous stored text is backed up first.
 export function replace(next) {
+  let before = null; try { before = localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY); } catch {}
+  backupRaw(rescueRaw || before, 'rescue');
+  const had = lock; lock = null; rescueRaw = null;
   cache = migrate({ ...fresh(), ...next });
-  save();
+  if (!save() && had) lock = had;
+  note();
   return cache;
 }
 
+// Another tab or window wrote the state: this tab's copy is stale, so it must not save over it.
+if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
+  addEventListener('storage', e => {
+    if ((e.storageArea && e.storageArea !== localStorage) || (e.key !== null && e.key !== KEY) || lock) return;
+    lock = { kind: 'stale' }; note();
+  });
+}
+
 export function reset() {
-  try { localStorage.removeItem(KEY); } catch {}
+  // «Почати спочатку» is a confirmed, explicit erase («Стерти все з цього пристрою»): the state and this app's own backups go. The legacy key belongs to /a4/ and is left alone.
+  try { localStorage.removeItem(KEY); bkKeys().forEach(k => localStorage.removeItem(k)); } catch {}
+  lock = null; rescueRaw = null;
   cache = fresh();
   save();
+  note();
   return cache;
 }
 

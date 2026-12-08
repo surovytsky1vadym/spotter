@@ -18,6 +18,8 @@ import { planPool, enableGymGroups, rebuildActive } from '../core/session.js';
 import { clearSub } from '../domain/swapmemory.js';
 import { weekStrip, genderPick, navHeader, wireHeader, toast, confirmSheet, button, iconButton, sheet, sheetHead } from '../ui/components.js';
 import { exTile } from './library.js';
+import { download, exportText } from '../core/backup.js';
+import { importFlow } from '../ui/safety.js';
 import { gymPicker } from '../ui/gym-picker.js';
 import { gymWarning } from '../domain/gym-audit.js';
 import { splitCard } from './quiz.js';
@@ -415,10 +417,7 @@ function installSection() {
 
 // ---------- data & privacy ----------
 function exportData(s) {
-  const { queue, secret, ...data } = s;
-  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), data, events: queue }, null, 2)], { type: 'application/json' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: `spotter-${s.uid}.json` });
-  document.body.append(a); a.click(); a.remove();
+  download(exportText(s), `spotter-${s.uid}.json`);
   track('settings_changed', { field: 'export', from: null, to: 'json' });
 }
 export function privacySheet() {
@@ -464,6 +463,8 @@ function dataSection(s) {
     h('div', { class: 'b-card b-list' },
       h('button', { type: 'button', class: 'b-row b-row-btn', onclick: () => exportData(s) },
         h('span', { class: 'b-row-ico' }, icon('download', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Завантажити мої дані'), h('span', { class: 'b-row-sub' }, 'Файл JSON з усією історією')), icon('chevron', 16)),
+      h('button', { type: 'button', class: 'b-row b-row-btn', id: 'import-data', onclick: () => importFlow({ afterApply: () => go('#/home', { replace: true, dir: 'fade' }) }) },
+        h('span', { class: 'b-row-ico' }, icon('upload', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Відновити з файлу'), h('span', { class: 'b-row-sub' }, 'Замінить дані на цьому пристрої')), icon('chevron', 16)),
       h('button', { type: 'button', class: 'b-row b-row-btn danger', onclick: startOver },
         h('span', { class: 'b-row-ico t-danger' }, icon('retry', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Почати спочатку'), h('span', { class: 'b-row-sub' }, 'Стерти все з цього пристрою')))),
   ]);

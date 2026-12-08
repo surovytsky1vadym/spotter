@@ -1,5 +1,6 @@
 // Spotter v2 bootstrap: route table, chrome (tab bar), theme, analytics lifecycle.
-import { load, save } from './core/state.js';
+import { load, save, status } from './core/state.js';
+import { mountSafetyBanner, recoveryScreen } from './ui/safety.js';
 import { track, beacon } from './core/events.js';
 import { addRoute, configure, start, go, currentView } from './core/router.js';
 import { applyTheme } from './core/theme.js';
@@ -101,8 +102,16 @@ applyTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 const ref = new URLSearchParams(location.search).get('ref');
 if (ref && /^SP-[0-9A-Z]{4,8}$/.test(ref) && !s.profile && !s.ref) { s.ref = ref; save(); }
-track('app_open', { standalone: isStandalone(), ref: s.ref || undefined, ios: isIOS() });
-addEventListener('pagehide', beacon);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') beacon(); });
-start();
+mountSafetyBanner();
+if (status().mode === 'corrupt') {
+  // The stored state could not be read: show the recovery screen and touch nothing (no app_open, no router, no save).
+  recoveryScreen(document.getElementById('app'));
+} else {
+  track('app_open', { standalone: isStandalone(), ref: s.ref || undefined, ios: isIOS() });
+  addEventListener('pagehide', beacon);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') beacon(); });
+  start();
+  // Ask the browser not to evict the history (Safari's 7-day rule, low-storage cleanup) once the user has a profile.
+  if (s.profile) try { navigator.storage?.persist?.(); } catch {}
+}
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

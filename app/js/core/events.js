@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { load, save, snapshot } from './state.js';
 
 const MAX_QUEUE = 2000;
+export const OFFLINE_QUEUE = 200; // no endpoint: nothing is ever delivered, so keep only a short tail instead of ~340 KB of dead weight in the state
 let flushing = false;
 
 export function track(type, props = {}) {
@@ -15,7 +16,8 @@ export function track(type, props = {}) {
     v: 1,
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
   });
-  if (s.queue.length > MAX_QUEUE) s.queue.splice(0, s.queue.length - MAX_QUEUE);
+  const cap = CONFIG.endpoint ? MAX_QUEUE : OFFLINE_QUEUE;
+  if (s.queue.length > cap) s.queue.splice(0, s.queue.length - cap);
   save();
   queueMicrotask(flush);
 }
