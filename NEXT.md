@@ -111,5 +111,25 @@ Owner verdict: lots still to do; cheap agents miss what an expert sees. Next rev
 - Adding an exercise to the workout: redesign (clear «+ Додати вправу», search and filters by muscle and equipment, where it lands in the order).
 - Apply the expert coach's findings on workout and warm-up content (owner: «про зміст тренувань і розминки поки помовчу» — expects the expert to find them).
 
+### Batch 19 — Blind testers round 2 (2026-12-08; runs now, before 14)
+Owner wish (verbatim): «вперед виправляти усе».
+Testers (Sonnet, blind, WebKit; reports ~/spotter-preview/review-r2/tester-{1,2,3}.md + t1–t3 shots): beginner home dumbbells 76 (Оля 66), woman 27 lower-back 68 (Ірина 72), lifter 30 shoulder 74 (Макс 72). UI 8/8/8, UX 7/7/7, logic 8/5/6.
+Part 1 (safety + overlap):
+- [ ] Pain swaps never raise stress on the painful zone: shoulder pain turned «Жим гантелей сидячи» into standing barbell press; other shoulder lifts untouched. Lower back: RDL → overhead press, lat pulldown → pike push-up. Keep the pattern, pick a lower-stress variant, leave zone-safe lifts alone. Sweep test over all exercises × zones.
+- [ ] Floating rest-timer pill, sticky «Продовжити»/«Наступна вправа» and the «Сповістити…» toast never cover set fields, Легко/Якраз/Важко, note, Техніка or the pain toggle (ip15 + SE). Lint/acceptance check.
+- [ ] Quiz «Що є під рукою?»: preselected dumbbells are switched off by one tap with no clear state → plan without dumbbells. Clear selected state everywhere (also sex choice); warn on empty equipment.
+- [ ] «Що прибрали» names an exercise that was not in the plan (bug).
+- [ ] Copy grammar: «на Спина» (case), «1 хвилин» (plurals), any similar template strings.
+Part 2 (plan logic + context):
+- [ ] Home user sees no gym/barbell imagery (photo on plan, «Збережено» screen) and no «гриф 20 кг» / gym wording without a barbell.
+- [ ] Intermediate 3-day: bench not on all 3 days; each week has a hinge and a vertical pull. Advanced full gym: barbell bench on «Верх», no two hinges in one day, accessories/core scale with level (no 2×30 s plank), rep ranges vary by class.
+- [ ] Visible progression: what changes next session/next week for a lift.
+- [ ] Missed session: consistent «сьогодні / завтра» wording, and after skip/move show what happens to the week.
+- [ ] Progress tab empty state at start says what will appear and when.
+Already planned elsewhere (not duplicated here):
+- Jargon «в запасі», «ПОВТ», «обсяг», «Чому так» and duplicated «Поперек: X → Y» blocks → Batch 16.
+- No explicit pain-zone row in Профіль; name/sex asked after the plan → Batch 17 (profile hub).
+- «Я пропустив тренування» visibility → Batch 17. Timer end motion → Batch 15. Deeper plan content → Batch 14 coach audit + Batch 18.
+
 ### Also still open
 Full 3-viewport acceptance run; trivial-session «save without counting»; 75-min request lands 65–70 min; weekly-ring sets after check-in cuts; #/reveal and #/settings/body missing from the lint routes; plus the older «Open» list above.
