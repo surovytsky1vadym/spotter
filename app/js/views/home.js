@@ -33,12 +33,12 @@ export function startTraining() {
 
 const famOf = m => MUSCLE_FAMILY[m] || 'full';
 
-// «· сьогодні» on a training weekday, else «· за планом у середу» (the hero always offers the next day, so say when the plan has it).
+// «· сьогодні» on a training weekday, else «· у середу» (the hero always offers the next day, so say when the plan has it).
 function whenKicker(s) {
   const today = new Date();
   if (effectiveWeekdays(s.settings).includes(((today.getDay() + 6) % 7) + 1)) return ' · сьогодні';
   const slot = nextSlot(s, today);
-  return slot ? ` · за планом ${slot.label}` : '';
+  return slot ? ` · ${slot.label}` : '';
 }
 function heroCard(s) {
   const sp = currentSplit();

@@ -273,7 +273,7 @@ export function photoFor(key) {
   else if (g === 'goal') src = PHOTOS.goal[k];
   else if (g === 'loc') src = PHOTOS.location[k];
   else if (g === 'onb') src = PHOTOS.onboarding[+k - 1];
-  else if (g === 'empty') src = PHOTOS.empty;
+  else if (g === 'empty') src = homeOnly() ? PHOTOS.location.home : PHOTOS.empty;
   return src ? { src, pos: focusOf(src), dark: DARK_PHOTOS.has(src) } : null;
 }
 export const dayPhotoKey = dayType => 'day:' + dayType;
