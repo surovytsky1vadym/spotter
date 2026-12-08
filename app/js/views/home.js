@@ -15,7 +15,7 @@ import { planDates, effectiveWeekdays } from '../domain/calendar.js';
 import { planEditHref } from './plan-edit.js';
 import { navHeader, wireHeader } from '../ui/components.js';
 import { variantLetter, currentSplit, nextDayType, cycleIndex, planPreview, weekPlanSets, shortNote, adaptationLines, trainingLocation, movedDue } from '../core/session.js';
-import { missedCard, manualMissedLink } from './missed.js';
+import { missedCard, manualMissedLink, whenLabel } from './missed.js';
 
 const opt = p => import(p).catch(() => null);
 const [charts, bodymap, recovery, progress, historyMod] = await Promise.all([
@@ -33,6 +33,13 @@ export function startTraining() {
 
 const famOf = m => MUSCLE_FAMILY[m] || 'full';
 
+// «· сьогодні» on a training weekday, else «· за планом у середу» (the hero always offers the next day, so say when the plan has it).
+function whenKicker(s) {
+  const today = new Date();
+  if (effectiveWeekdays(s.settings).includes(((today.getDay() + 6) % 7) + 1)) return ' · сьогодні';
+  const slot = nextSlot(s, today);
+  return slot ? ` · за планом ${slot.label}` : '';
+}
 function heroCard(s) {
   const sp = currentSplit();
   const dt = nextDayType();
@@ -46,7 +53,7 @@ function heroCard(s) {
       h('span', { class: 'chip chip-glass' }, active ? h('span', { class: 'live-dot', 'aria-hidden': 'true' }) : null,
         active ? 'Тренування триває' : movedDue() ? 'Перенесене тренування' : `День ${cycleIndex()} з ${sp.days.length} · ${splitLabel(sp)}`)),
     h('div', { class: 'hero-body' },
-      h('p', { class: 'kicker kicker-light' }, active ? 'Продовжуй' : 'Наступне тренування'),
+      h('p', { class: 'kicker kicker-light' }, active ? 'Продовжуй' : `Наступне тренування${whenKicker(s)}`),
       h('h1', { class: 'display hero-title', id: 'hero-title' }, dayTitle(active ? active.dayType : dt, active ? active.variant : variant)),
       h('div', { class: 'hero-meta' },
         h('span', { class: 'hero-stat num' }, icon('list', 16), `${exercises.length} ${plural(exercises.length, ['вправа', 'вправи', 'вправ'])}`),
@@ -60,12 +67,11 @@ function heroCard(s) {
 }
 
 // The next scheduled training day (chosen weekdays, else the default spread) after today → { date, label } | null.
-const WD_ACC = ['понеділок', 'вівторок', 'середу', 'четвер', 'п’ятницю', 'суботу', 'неділю'];
 export function nextSlot(s, now = new Date()) {
   const d = planDates(s, now, 4).find(x => x.planned && !x.today && !x.past);
   if (!d) return null;
   const days = Math.round((new Date(d.date.getFullYear(), d.date.getMonth(), d.date.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
-  return { date: d.date, days, label: days === 1 ? 'завтра' : `у ${WD_ACC[d.weekday - 1]}` };
+  return { date: d.date, days, label: whenLabel(d.date, now) };
 }
 const nextWhen = s => nextSlot(s)?.label || 'наступного разу';
 

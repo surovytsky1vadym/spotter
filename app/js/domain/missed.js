@@ -2,7 +2,7 @@
 // (coach audit Part E), and apply the choice to the rotation. Pure functions: no DOM, no state access; the caller
 // passes a `plan(dayType, variant)` builder (the user's real plan for a day) so minutes and muscles are the real ones.
 import { splitById } from '../data/splits.js';
-import { effectiveWeekdays, isoWeekday, dateKey } from './calendar.js';
+import { effectiveWeekdays, isoWeekday, dateKey, planDates } from './calendar.js';
 import { exById } from './plan.js';
 import { roleOf, dayMinutes, DEFAULT_MINUTES } from './prescribe.js';
 import { secondaryOf } from './recovery.js';
@@ -252,3 +252,24 @@ export const mergeNote = targets => {
   const t = targets.find(x => x.fits) || [...targets].sort((a, b) => a.minutes - b.minutes)[0];
   return `+${t.delta} хв · разом ~${t.minutes} хв`;
 };
+
+// Batch 19: the week as it stands after an answer (or at any time): the next `k` sessions with their dates, from the same source as Home and the calendar
+// (planDates), plus the carried one. → [{ date, key, dayType, variant, today, extra?: { dayType, variant } (a merged missed day), moved?: true (a moved session on a day off) }]
+export function weekAhead(state, now = new Date(), k = 4) {
+  const sp = splitById(state?.settings?.split);
+  if (!sp) return [];
+  const days = sp.days, n = days.length, rot = Number.isInteger(state.rotation) && state.rotation >= 0 ? state.rotation : 0;
+  const c = state.missed?.carry || null;
+  const out = [];
+  let i = 0;
+  for (const d of planDates(state, now, 3)) {
+    if (d.done || d.past) continue;
+    if (c?.kind === 'move' && c.date === d.key && !d.planned) out.push({ date: d.date, key: d.key, dayType: c.dayType, variant: c.variant || 0, today: d.today, moved: true });
+    if (!d.planned) continue;
+    const idx = (rot + i) % n;
+    const row = { date: d.date, key: d.key, dayType: days[idx], variant: variantAt(days, idx), today: d.today };
+    if (c?.kind === 'merge' && rot + i === c.at) row.extra = { dayType: c.dayType, variant: c.variant || 0 };
+    out.push(row); i++;
+  }
+  return out.sort((a, b) => a.date - b.date).slice(0, k);
+}

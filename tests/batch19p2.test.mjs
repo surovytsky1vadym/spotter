@@ -79,3 +79,22 @@ test('next time: every set at the top of the range → a heavier load; short of 
   assert.equal(nextTime(stateWith([]), ex, rx), null);
   assert.equal(nextTime(stateWith([rec('plank', [[0, 30]])]), plan.exById('plank'), null), null);
 });
+
+// ---------- missed session: the week after an answer ----------
+const M = await import('../app/js/domain/missed.js');
+test('weekAhead lists the next sessions from the same source as Home; a skip moves the rotation, a move adds the day off, a merge marks its target', () => {
+  const mon = new Date(2026, 11, 7, 10, 0);   // Monday 7 Dec 2026
+  const s = fresh(); s.settings.split = 'ul'; s.settings.weekdays = [1, 3, 5]; s.settings.days = 3; s.rotation = 0;
+  const w0 = M.weekAhead(s, mon, 4);
+  assert.deepEqual(w0.map(x => [x.date.getDate(), x.dayType]), [[7, 'upper'], [9, 'lower'], [11, 'upper'], [14, 'lower']]);
+  assert.equal(w0[0].today, true);
+  s.rotation = 1;   // skipped Верх
+  assert.deepEqual(M.weekAhead(s, mon, 3).map(x => x.dayType), ['lower', 'upper', 'lower']);
+  s.missed = { log: [], handled: { through: null, wid: null }, carry: { kind: 'move', dayType: 'upper', variant: 0, date: '2026-12-08' } };
+  const moved = M.weekAhead(s, mon, 4);
+  assert.deepEqual(moved.map(x => [x.date.getDate(), x.dayType, !!x.moved]).slice(0, 3), [[7, 'lower', false], [8, 'upper', true], [9, 'upper', false]]);
+  s.missed.carry = { kind: 'merge', dayType: 'upper', variant: 0, at: 2, into: 'upper' };
+  const merged = M.weekAhead(s, mon, 4);
+  assert.equal(merged.filter(x => x.extra).length, 1);
+  assert.equal(merged.find(x => x.extra).date.getDate(), 9);
+});
