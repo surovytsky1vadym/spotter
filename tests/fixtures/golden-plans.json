@@ -12,7 +12,7 @@
    "bench_press:4x10",
    "chest_supported_row:4x10",
    "lying_leg_curl:4x10",
-   "smith_shoulder_press:4x10"
+   "lat_pulldown:4x10"
   ],
   "fb1/full/2": [
    "goblet_squat:4x10",
@@ -33,7 +33,7 @@
    "bench_press:4x10",
    "chest_supported_row:4x10",
    "lying_leg_curl:4x10",
-   "smith_shoulder_press:4x10"
+   "lat_pulldown:4x10"
   ],
   "fb2/full/2": [
    "goblet_squat:4x10",
@@ -54,7 +54,7 @@
    "bench_press:4x10",
    "chest_supported_row:4x10",
    "lying_leg_curl:4x10",
-   "smith_shoulder_press:4x10"
+   "lat_pulldown:4x10"
   ],
   "fb3/full/2": [
    "goblet_squat:4x10",
@@ -81,7 +81,7 @@
    "goblet_squat:3x12",
    "bench_press:3x12",
    "db_shoulder_press:3x12",
-   "chair_dips:3x15",
+   "cable_overhead_extension:3x15",
    "leg_press_calf_raise:3x20"
   ],
   "pp/pull_full/0": [
@@ -92,7 +92,7 @@
    "plank:2x30"
   ],
   "pp/pull_full/1": [
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "one_arm_db_row:3x12",
    "lying_leg_curl:3x15",
    "cable_curl:3x15",
@@ -100,8 +100,8 @@
   ],
   "pp/pull_full/2": [
    "db_rdl:3x12",
-   "db_lat_row:3x12",
-   "inverted_row_table:3x10",
+   "barbell_row:3x12",
+   "lat_pulldown:3x12",
    "db_curl:3x15",
    "side_plank:2x30"
   ],
@@ -116,19 +116,19 @@
    "chest_press_machine:3x12",
    "chest_supported_row:3x12",
    "smith_shoulder_press:3x12",
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "overhead_db_extension:3x15"
   ],
   "ul/upper/2": [
    "chest_press_machine:3x12",
    "one_arm_db_row:3x12",
    "db_shoulder_press:3x12",
-   "db_lat_row:3x12",
-   "chair_dips:3x15"
+   "lat_pulldown:3x12",
+   "cable_overhead_extension:3x15"
   ],
   "ul/lower/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20",
    "plank:2x30"
@@ -136,14 +136,14 @@
   "ul/lower/1": [
    "goblet_squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20",
    "dead_bug:2x15"
   ],
   "ul/lower/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
-   "romanian_deadlift:3x12",
+   "deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20",
    "side_plank:2x30"
   ],
@@ -159,7 +159,7 @@
    "bench_press:4x10",
    "chest_supported_row:4x10",
    "lying_leg_curl:4x10",
-   "smith_shoulder_press:4x10"
+   "lat_pulldown:4x10"
   ],
   "fbul/full/2": [
    "goblet_squat:4x10",
@@ -179,19 +179,19 @@
    "chest_press_machine:3x12",
    "chest_supported_row:3x12",
    "smith_shoulder_press:3x12",
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "overhead_db_extension:3x15"
   ],
   "fbul/upper/2": [
    "chest_press_machine:3x12",
    "one_arm_db_row:3x12",
    "db_shoulder_press:3x12",
-   "db_lat_row:3x12",
-   "chair_dips:3x15"
+   "lat_pulldown:3x12",
+   "cable_overhead_extension:3x15"
   ],
   "fbul/lower/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20",
    "plank:2x30"
@@ -199,14 +199,14 @@
   "fbul/lower/1": [
    "goblet_squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20",
    "dead_bug:2x15"
   ],
   "fbul/lower/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
-   "romanian_deadlift:3x12",
+   "deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20",
    "side_plank:2x30"
   ],
@@ -222,7 +222,7 @@
    "bench_press:3x12",
    "smith_shoulder_press:3x12",
    "cable_lateral_raise:3x15",
-   "chair_dips:3x15"
+   "cable_overhead_extension:3x15"
   ],
   "ppl/push/2": [
    "chest_press_machine:3x12",
@@ -240,21 +240,21 @@
   ],
   "ppl/pull/1": [
    "one_arm_db_row:3x12",
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "db_bent_over_row:3x12",
    "db_rear_delt_fly:3x15",
    "db_curl:3x15"
   ],
   "ppl/pull/2": [
-   "barbell_row:3x12",
-   "inverted_row_table:3x10",
-   "db_lat_row:3x12",
+   "barbell_row:3x10",
+   "t_bar_row:3x12",
+   "lat_pulldown:3x12",
    "db_rear_delt_row:3x15",
-   "towel_curl:3x15"
+   "barbell_curl:3x15"
   ],
   "ppl/legs/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "leg_press:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20"
@@ -263,14 +263,14 @@
    "goblet_squat:3x12",
    "squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20"
   ],
   "ppl/legs/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
+   "deadlift:3x12",
    "squat:3x12",
-   "romanian_deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20"
   ],
   "arnold/chest_back/0": [
@@ -284,15 +284,15 @@
    "chest_press_machine:3x12",
    "bench_press:3x12",
    "one_arm_db_row:3x12",
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "db_bent_over_row:3x12"
   ],
   "arnold/chest_back/2": [
    "chest_press_machine:3x12",
-   "bench_press:3x12",
    "barbell_row:3x12",
-   "inverted_row_table:3x10",
-   "db_lat_row:3x12"
+   "bench_press:3x12",
+   "t_bar_row:3x12",
+   "lat_pulldown:3x12"
   ],
   "arnold/arms_delts/0": [
    "machine_shoulder_press:3x12",
@@ -305,19 +305,19 @@
    "smith_shoulder_press:3x12",
    "db_lateral_raise:3x15",
    "db_curl:3x15",
-   "chair_dips:3x15",
+   "cable_overhead_extension:3x15",
    "face_pull:3x15"
   ],
   "arnold/arms_delts/2": [
    "db_shoulder_press:3x12",
    "cable_lateral_raise:3x15",
-   "towel_curl:3x15",
+   "barbell_curl:3x15",
    "diamond_push_up:3x15",
    "db_rear_delt_fly:3x15"
   ],
   "arnold/legs/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "leg_press:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20"
@@ -326,14 +326,14 @@
    "goblet_squat:3x12",
    "squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20"
   ],
   "arnold/legs/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
+   "deadlift:3x12",
    "squat:3x12",
-   "romanian_deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20"
   ],
   "ul2/upper/0": [
@@ -347,19 +347,19 @@
    "chest_press_machine:3x12",
    "chest_supported_row:3x12",
    "smith_shoulder_press:3x12",
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "overhead_db_extension:3x15"
   ],
   "ul2/upper/2": [
    "chest_press_machine:3x12",
    "one_arm_db_row:3x12",
    "db_shoulder_press:3x12",
-   "db_lat_row:3x12",
-   "chair_dips:3x15"
+   "lat_pulldown:3x12",
+   "cable_overhead_extension:3x15"
   ],
   "ul2/lower/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20",
    "plank:2x30"
@@ -367,14 +367,14 @@
   "ul2/lower/1": [
    "goblet_squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20",
    "dead_bug:2x15"
   ],
   "ul2/lower/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
-   "romanian_deadlift:3x12",
+   "deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20",
    "side_plank:2x30"
   ],
@@ -396,7 +396,7 @@
    "goblet_squat:3x12",
    "bench_press:3x12",
    "db_shoulder_press:3x12",
-   "chair_dips:3x15",
+   "cable_overhead_extension:3x15",
    "leg_press_calf_raise:3x20"
   ],
   "pp2/pull_full/0": [
@@ -407,7 +407,7 @@
    "plank:2x30"
   ],
   "pp2/pull_full/1": [
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "one_arm_db_row:3x12",
    "lying_leg_curl:3x15",
    "cable_curl:3x15",
@@ -415,8 +415,8 @@
   ],
   "pp2/pull_full/2": [
    "db_rdl:3x12",
-   "db_lat_row:3x12",
-   "inverted_row_table:3x10",
+   "barbell_row:3x12",
+   "lat_pulldown:3x12",
    "db_curl:3x15",
    "side_plank:2x30"
   ],
@@ -431,19 +431,19 @@
    "chest_press_machine:3x12",
    "chest_supported_row:3x12",
    "smith_shoulder_press:3x12",
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "overhead_db_extension:3x15"
   ],
   "ulull/upper/2": [
    "chest_press_machine:3x12",
    "one_arm_db_row:3x12",
    "db_shoulder_press:3x12",
-   "db_lat_row:3x12",
-   "chair_dips:3x15"
+   "lat_pulldown:3x12",
+   "cable_overhead_extension:3x15"
   ],
   "ulull/lower/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20",
    "plank:2x30"
@@ -451,20 +451,20 @@
   "ulull/lower/1": [
    "goblet_squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20",
    "dead_bug:2x15"
   ],
   "ulull/lower/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
-   "romanian_deadlift:3x12",
+   "deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20",
    "side_plank:2x30"
   ],
   "ulull/legs/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "leg_press:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20"
@@ -473,14 +473,14 @@
    "goblet_squat:3x12",
    "squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20"
   ],
   "ulull/legs/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
+   "deadlift:3x12",
    "squat:3x12",
-   "romanian_deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20"
   ],
   "ulppl/upper/0": [
@@ -494,19 +494,19 @@
    "chest_press_machine:3x12",
    "chest_supported_row:3x12",
    "smith_shoulder_press:3x12",
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "overhead_db_extension:3x15"
   ],
   "ulppl/upper/2": [
    "chest_press_machine:3x12",
    "one_arm_db_row:3x12",
    "db_shoulder_press:3x12",
-   "db_lat_row:3x12",
-   "chair_dips:3x15"
+   "lat_pulldown:3x12",
+   "cable_overhead_extension:3x15"
   ],
   "ulppl/lower/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20",
    "plank:2x30"
@@ -514,14 +514,14 @@
   "ulppl/lower/1": [
    "goblet_squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20",
    "dead_bug:2x15"
   ],
   "ulppl/lower/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
-   "romanian_deadlift:3x12",
+   "deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20",
    "side_plank:2x30"
   ],
@@ -537,7 +537,7 @@
    "bench_press:3x12",
    "smith_shoulder_press:3x12",
    "cable_lateral_raise:3x15",
-   "chair_dips:3x15"
+   "cable_overhead_extension:3x15"
   ],
   "ulppl/push/2": [
    "chest_press_machine:3x12",
@@ -555,21 +555,21 @@
   ],
   "ulppl/pull/1": [
    "one_arm_db_row:3x12",
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "db_bent_over_row:3x12",
    "db_rear_delt_fly:3x15",
    "db_curl:3x15"
   ],
   "ulppl/pull/2": [
-   "barbell_row:3x12",
-   "inverted_row_table:3x10",
-   "db_lat_row:3x12",
+   "barbell_row:3x10",
+   "t_bar_row:3x12",
+   "lat_pulldown:3x12",
    "db_rear_delt_row:3x15",
-   "towel_curl:3x15"
+   "barbell_curl:3x15"
   ],
   "ulppl/legs/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "leg_press:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20"
@@ -578,14 +578,14 @@
    "goblet_squat:3x12",
    "squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20"
   ],
   "ulppl/legs/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
+   "deadlift:3x12",
    "squat:3x12",
-   "romanian_deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20"
   ],
   "bro/chest/0": [
@@ -598,15 +598,15 @@
   "bro/chest/1": [
    "chest_press_machine:3x12",
    "bench_press:3x12",
-   "push_up:3x10",
    "db_floor_press:3x12",
-   "overhead_db_extension:3x15"
+   "overhead_db_extension:3x15",
+   "cable_fly:3x15"
   ],
   "bro/chest/2": [
    "chest_press_machine:3x12",
    "bench_press:3x12",
-   "cable_fly:3x15",
-   "chair_dips:3x15",
+   "push_up:3x10",
+   "cable_overhead_extension:3x15",
    "pec_deck:3x15"
   ],
   "bro/back/0": [
@@ -618,16 +618,16 @@
   ],
   "bro/back/1": [
    "db_bent_over_row:3x12",
+   "barbell_row:3x12",
+   "lat_pulldown:3x12",
    "db_lat_row:3x12",
-   "inverted_row_table:3x10",
-   "straight_arm_pulldown:3x12",
    "face_pull:3x15"
   ],
   "bro/back/2": [
-   "t_bar_row:3x12",
-   "chin_up:3x10",
-   "superman:3x10",
+   "seated_cable_row:3x12",
    "lat_pulldown:3x12",
+   "chest_supported_row:3x12",
+   "straight_arm_pulldown:3x12",
    "db_rear_delt_fly:3x15"
   ],
   "bro/delts/0": [
@@ -660,13 +660,13 @@
   ],
   "bro/arms/1": [
    "hammer_curl:3x15",
-   "cable_overhead_extension:3x15",
-   "towel_curl:3x15",
+   "skull_crusher:3x15",
+   "barbell_curl:3x15",
    "diamond_push_up:3x15",
-   "barbell_curl:3x15"
+   "incline_db_curl:3x15"
   ],
   "bro/arms/2": [
-   "incline_db_curl:3x15",
+   "towel_curl:3x15",
    "cable_pushdown:3x15",
    "preacher_curl:3x15",
    "overhead_db_extension:3x15",
@@ -674,7 +674,7 @@
   ],
   "bro/legs/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "leg_press:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20"
@@ -683,14 +683,14 @@
    "goblet_squat:3x12",
    "squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20"
   ],
   "bro/legs/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
+   "deadlift:3x12",
    "squat:3x12",
-   "romanian_deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20"
   ],
   "ppl2/push/0": [
@@ -705,7 +705,7 @@
    "bench_press:3x12",
    "smith_shoulder_press:3x12",
    "cable_lateral_raise:3x15",
-   "chair_dips:3x15"
+   "cable_overhead_extension:3x15"
   ],
   "ppl2/push/2": [
    "chest_press_machine:3x12",
@@ -723,21 +723,21 @@
   ],
   "ppl2/pull/1": [
    "one_arm_db_row:3x12",
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "db_bent_over_row:3x12",
    "db_rear_delt_fly:3x15",
    "db_curl:3x15"
   ],
   "ppl2/pull/2": [
-   "barbell_row:3x12",
-   "inverted_row_table:3x10",
-   "db_lat_row:3x12",
+   "barbell_row:3x10",
+   "t_bar_row:3x12",
+   "lat_pulldown:3x12",
    "db_rear_delt_row:3x15",
-   "towel_curl:3x15"
+   "barbell_curl:3x15"
   ],
   "ppl2/legs/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "leg_press:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20"
@@ -746,14 +746,14 @@
    "goblet_squat:3x12",
    "squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20"
   ],
   "ppl2/legs/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
+   "deadlift:3x12",
    "squat:3x12",
-   "romanian_deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20"
   ],
   "arnold2/chest_back/0": [
@@ -767,15 +767,15 @@
    "chest_press_machine:3x12",
    "bench_press:3x12",
    "one_arm_db_row:3x12",
-   "db_pullover:3x12",
+   "lat_pulldown:3x12",
    "db_bent_over_row:3x12"
   ],
   "arnold2/chest_back/2": [
    "chest_press_machine:3x12",
-   "bench_press:3x12",
    "barbell_row:3x12",
-   "inverted_row_table:3x10",
-   "db_lat_row:3x12"
+   "bench_press:3x12",
+   "t_bar_row:3x12",
+   "lat_pulldown:3x12"
   ],
   "arnold2/arms_delts/0": [
    "machine_shoulder_press:3x12",
@@ -788,19 +788,19 @@
    "smith_shoulder_press:3x12",
    "db_lateral_raise:3x15",
    "db_curl:3x15",
-   "chair_dips:3x15",
+   "cable_overhead_extension:3x15",
    "face_pull:3x15"
   ],
   "arnold2/arms_delts/2": [
    "db_shoulder_press:3x12",
    "cable_lateral_raise:3x15",
-   "towel_curl:3x15",
+   "barbell_curl:3x15",
    "diamond_push_up:3x15",
    "db_rear_delt_fly:3x15"
   ],
   "arnold2/legs/0": [
    "squat:3x10",
-   "glute_bridge:3x10",
+   "hip_thrust:3x12",
    "leg_press:3x12",
    "seated_leg_curl:3x15",
    "standing_calf_raise:3x20"
@@ -809,14 +809,14 @@
    "goblet_squat:3x12",
    "squat:3x12",
    "db_rdl:3x12",
-   "single_leg_glute_bridge:3x10",
+   "hip_abduction_machine:3x15",
    "seated_calf_raise:3x20"
   ],
   "arnold2/legs/2": [
    "leg_press:3x12",
-   "hip_thrust:3x12",
+   "deadlift:3x12",
    "squat:3x12",
-   "romanian_deadlift:3x12",
+   "cable_kickback:3x15",
    "leg_press_calf_raise:3x20"
   ]
  },
@@ -834,7 +834,7 @@
     "bench_press:4x10",
     "chest_supported_row:4x10",
     "lying_leg_curl:4x10",
-    "smith_shoulder_press:4x10"
+    "lat_pulldown:4x10"
    ],
    "fb3/full/2": [
     "goblet_squat:4x10",
@@ -856,14 +856,14 @@
     "chest_press_machine:3x12",
     "seated_cable_row:3x12",
     "machine_shoulder_press:3x12",
-    "straight_arm_pulldown:3x12",
+    "lat_pulldown:3x12",
     "skull_crusher:3x15"
    ],
    "ul2/upper/2": [
     "chest_press_machine:3x12",
     "chest_supported_row:3x12",
     "db_shoulder_press:3x12",
-    "db_pullover:3x12",
+    "lat_pulldown:3x12",
     "overhead_db_extension:3x15"
    ],
    "ul2/lower/0": [
@@ -876,14 +876,14 @@
    "ul2/lower/1": [
     "goblet_squat:3x12",
     "db_rdl:3x12",
-    "glute_bridge:3x10",
+    "cable_kickback:3x15",
     "seated_calf_raise:3x20",
     "dead_bug:2x15"
    ],
    "ul2/lower/2": [
     "leg_press:3x12",
-    "single_leg_glute_bridge:3x10",
     "lying_leg_curl:3x15",
+    "hip_abduction_machine:3x15",
     "db_calf_raise:3x20",
     "cable_crunch:2x15"
    ]
@@ -900,15 +900,15 @@
     "cable_chest_press:3x12",
     "landmine_press:3x12",
     "seated_cable_row:3x12",
-    "pull_up:3x10",
+    "lat_pulldown:3x12",
     "skull_crusher:3x15"
    ],
    "ul2/upper/2": [
     "db_floor_press:3x12",
-    "close_grip_bench_press:3x12",
     "landmine_press:3x12",
     "chest_supported_row:3x12",
-    "straight_arm_pulldown:3x12"
+    "lat_pulldown:3x12",
+    "diamond_push_up:3x15"
    ],
    "ul2/lower/0": [
     "squat:3x10",
@@ -919,36 +919,36 @@
    ],
    "ul2/lower/1": [
     "squat:3x10",
-    "db_rdl:3x12",
-    "glute_bridge:3x10",
+    "single_leg_rdl:3x12",
+    "cable_kickback:3x15",
     "leg_press_calf_raise:3x20",
     "dead_bug:2x15"
    ],
    "ul2/lower/2": [
     "squat:3x10",
-    "single_leg_rdl:3x12",
-    "single_leg_glute_bridge:3x10",
+    "romanian_deadlift:3x12",
+    "glute_bridge:3x10",
     "db_calf_raise:3x20",
     "hanging_leg_raise:2x15"
    ],
    "ppl/push/0": [
     "neutral_grip_db_press:3x12",
     "landmine_press:3x12",
-    "cable_chest_press:3x12",
+    "cable_chest_press:2x12",
     "db_lateral_raise:3x15",
     "cable_pushdown:3x15"
    ],
    "ppl/push/1": [
-    "db_floor_press:3x12",
-    "close_grip_bench_press:3x12",
+    "cable_chest_press:3x12",
     "landmine_press:3x12",
-    "push_up:3x10",
-    "cable_y_raise:3x15"
+    "cable_y_raise:3x15",
+    "diamond_push_up:3x15",
+    "cable_pushdown:3x15"
    ],
    "ppl/push/2": [
     "landmine_press:3x12",
     "incline_push_up:3x10",
-    "incline_db_press:3x12",
+    "incline_db_press:2x12",
     "db_lateral_raise:3x15",
     "cable_pushdown:3x15"
    ],
@@ -961,15 +961,15 @@
    ],
    "ppl/pull/1": [
     "chest_supported_row:3x12",
-    "pull_up:3x10",
+    "lat_pulldown:3x12",
     "one_arm_db_row:3x12",
     "db_rear_delt_row:3x15",
     "db_curl:3x15"
    ],
    "ppl/pull/2": [
     "db_bent_over_row:3x12",
-    "straight_arm_pulldown:3x12",
-    "inverted_row_table:3x10",
+    "lat_pulldown:3x12",
+    "machine_row:3x12",
     "face_pull:3x15",
     "towel_curl:3x15"
    ],
@@ -982,16 +982,16 @@
    ],
    "ppl/legs/1": [
     "squat:3x10",
-    "db_rdl:3x12",
-    "glute_bridge:3x10",
+    "single_leg_rdl:3x12",
     "lunges_db:3x12",
+    "cable_kickback:3x15",
     "leg_press_calf_raise:3x20"
    ],
    "ppl/legs/2": [
     "squat:3x10",
-    "single_leg_rdl:3x12",
-    "single_leg_glute_bridge:3x10",
-    "bodyweight_squat:3x10",
+    "romanian_deadlift:3x12",
+    "glute_bridge:3x10",
+    "one_leg_press:3x12",
     "db_calf_raise:3x20"
    ]
   },
@@ -1007,7 +1007,7 @@
     "goblet_squat:3x12",
     "db_floor_press:3x12",
     "one_arm_db_row:3x12",
-    "db_shoulder_press:3x12",
+    "db_lat_row:3x12",
     "sliding_leg_curl:2x15"
    ],
    "fb3/full/2": [
@@ -1022,23 +1022,23 @@
    "ppl/push/0": [
     "chest_press_machine:3x12",
     "landmine_press:3x12",
-    "neutral_grip_db_press:3x12",
+    "neutral_grip_db_press:2x12",
     "db_lateral_raise:3x15",
     "cable_pushdown:3x15"
    ],
    "ppl/push/1": [
     "cable_chest_press:3x12",
     "landmine_press:3x12",
-    "db_floor_press:3x12",
+    "db_floor_press:2x12",
     "machine_lateral_raise:3x15",
     "diamond_push_up:3x15"
    ],
    "ppl/push/2": [
+    "cable_chest_press:3x12",
     "landmine_press:3x12",
-    "push_up:3x10",
-    "incline_push_up:3x10",
     "db_lateral_raise:3x15",
-    "cable_pushdown:3x15"
+    "cable_pushdown:3x15",
+    "skull_crusher:3x15"
    ],
    "ppl/pull/0": [
     "barbell_row:3x10",
@@ -1049,7 +1049,7 @@
    ],
    "ppl/pull/1": [
     "chest_supported_row:3x12",
-    "pull_up:3x10",
+    "lat_pulldown:3x12",
     "one_arm_db_row:3x12",
     "db_rear_delt_fly:3x15",
     "db_curl:3x15"
@@ -1057,7 +1057,7 @@
    "ppl/pull/2": [
     "db_bent_over_row:3x12",
     "t_bar_row:3x12",
-    "straight_arm_pulldown:3x12",
+    "lat_pulldown:3x12",
     "cable_rear_delt_fly:3x15",
     "preacher_curl:3x15"
    ],
@@ -1071,15 +1071,15 @@
    "ppl/legs/1": [
     "squat:3x10",
     "db_rdl:3x12",
-    "glute_bridge:3x10",
     "goblet_squat:3x12",
+    "cable_kickback:3x15",
     "seated_calf_raise:3x20"
    ],
    "ppl/legs/2": [
     "squat:3x10",
     "single_leg_rdl:3x12",
-    "single_leg_glute_bridge:3x10",
     "bulgarian_split_squat:3x12",
+    "hip_abduction_machine:3x15",
     "db_calf_raise:3x20"
    ],
    "ul2/upper/0": [
@@ -1093,14 +1093,14 @@
     "neutral_grip_db_press:3x12",
     "landmine_press:3x12",
     "seated_cable_row:3x12",
-    "pull_up:3x10",
+    "lat_pulldown:3x12",
     "skull_crusher:3x15"
    ],
    "ul2/upper/2": [
     "cable_chest_press:3x12",
     "landmine_press:3x12",
     "chest_supported_row:3x12",
-    "straight_arm_pulldown:3x12",
+    "lat_pulldown:3x12",
     "diamond_push_up:3x15"
    ],
    "ul2/lower/0": [
@@ -1113,14 +1113,14 @@
    "ul2/lower/1": [
     "squat:3x10",
     "db_rdl:3x12",
-    "glute_bridge:3x10",
+    "cable_kickback:3x15",
     "seated_calf_raise:3x20",
     "dead_bug:2x15"
    ],
    "ul2/lower/2": [
     "squat:3x10",
     "single_leg_rdl:3x12",
-    "single_leg_glute_bridge:3x10",
+    "hip_abduction_machine:3x15",
     "db_calf_raise:3x20",
     "hanging_leg_raise:2x15"
    ]

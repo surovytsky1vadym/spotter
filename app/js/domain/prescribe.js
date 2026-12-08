@@ -89,6 +89,24 @@ export function prescribe(ex, { goal = 'gain', level = 'beginner', anchor = fals
   return week && !timed ? applyWave(out, { goal, level, week }) : out;   // «Сила» 4-week wave (intermediate, advanced)
 }
 
+// ---------- pain dose (coach F6) ----------
+// An exercise that provokes a flagged region is dosed by the zone: amber = one set fewer (never under 2), 10-15 reps (8-12 for a main lift), at least 3 in reserve;
+// caution = one more rep in reserve. Returns { sets, reps, rx } (a new rx) or null when the zone asks for no change or the class has no dose (core, calves, holds, «Сила» top sets keep their reps).
+export function painDoseRx(rx, sets, zone) {
+  if (!rx || rx.row === 'hold' || rx.row === 'core' || rx.row === 'calves') return null;
+  if (zone === 'caution') return { sets, reps: rx.reps, rx: { ...rx, rir: rx.rir.map(n => Math.min(4, n + 1)), pain: 'caution' } };
+  if (zone !== 'amber' && zone !== 'red') return null;
+  const rir = rx.rir.map(n => Math.max(3, n));
+  if (rx.scheme === 'top') {   // one top set, one back-off fewer
+    const back = Math.max(1, (rx.back ?? sets - 1) - 1);
+    return { sets: 1 + back, reps: rx.reps, rx: { ...rx, back, sets: 1 + back, rir, pain: 'amber' } };
+  }
+  const n = Math.max(Math.min(sets, 2), sets - 1);
+  const range = rx.role === 'main' ? [8, 12] : [10, 15];
+  const { legacy, ...rest } = rx;   // a dosed A4 lift is no longer the plain 4 x 10
+  return { sets: n, reps: range[1], rx: { ...rest, sets: n, range, reps: range[1], rir, pain: 'amber' } };
+}
+
 // ---------- display ----------
 const dash = ([a, b]) => (a === b ? String(a) : `${a}–${b}`);
 export const repsText = rx => dash(rx.range);
