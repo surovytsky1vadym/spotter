@@ -314,6 +314,14 @@ export function exerciseView(i) {
   const goalReps = !sug && !e.bw && !timed ? repGoal(s, e, planned, x.rx) : null;
   const bwAdv = e.bw && !timed ? adviseBodyweight({ ex: e, history: s.history, rx: x.rx, isBw: id => !!exById(id)?.bw }) : null;
   const whyOf = why => whyText(why) || progWhyText(why.key, why.vars);
+  // One grey caption under set 1 (the field already holds today's target): the step from the last weight, then the reason.
+  const sugCaption = (() => {
+    if (!sug) return '';
+    const from = sug.from ?? sug.pre ?? x.prefill, d = from != null ? Math.round((sug.kg - from) * 10) / 10 : 0;
+    const step = d ? `${d > 0 ? '+' : '−'}${fmtKg(Math.abs(d))} до минулого разу (${fmtKg(from)})` : '';
+    const why = sug.why ? whyOf(sug.why) : '';
+    return [step, why].filter(Boolean).join('. ');
+  })();
   const eq = normEquip(s.model?.equip), impl = implOf(e), wStep = impl ? incFor(impl, eq) : 2.5, kgLabel = String(wStep).replace('.', ',');
   syncWarmups(w.exercises, y => (y === x && sug ? sug.kg : null), eq);
   const warmIns = [];
@@ -382,7 +390,7 @@ export function exerciseView(i) {
             const prevW = j > 0 ? String(x.log[j - 1].w).trim() : '';
             const base = prevW !== '' && !Number.isNaN(parseWeight(prevW)) ? prevW : sug ? String(sug.kg).replace('.', ',') : '';
             const fill = j === 1 && x.rx?.scheme === 'top' && base ? backoffKg(base, x.rx, e, s.model?.equip) : base;
-            if (fill !== '') { setW(j, fill); chipSlot?.remove(); }
+            if (fill !== '') setW(j, fill);
           }
           if (Number.isNaN(parseWeight(l.w))) { setErr(true); wIn.focus(); track('validation_error', { field: 'weight' }); haptic([20, 40, 20]); return; }
         }
@@ -415,14 +423,11 @@ export function exerciseView(i) {
     const steps = h('div', { class: 'set-steps' }, h('span', {}),
       e.bw ? h('span', {}) : h('div', { class: 'step-pair' }, stepper(`−${kgLabel}`, `Мінус ${kgLabel} кг`, () => bumpW(-wStep)), stepper(`+${kgLabel}`, `Плюс ${kgLabel} кг`, () => bumpW(wStep))),
       h('div', { class: 'step-pair' }, stepper(`−${rdelta}`, `Мінус ${rdelta}`, () => bumpR(-rdelta)), stepper(`+${rdelta}`, `Плюс ${rdelta}`, () => bumpR(rdelta))), h('span', {}));
-    const chipSlot = j === 0 && sug && !x.fb && !x.log[0].done ? h('button', { type: 'button', class: 'sug-chip', onclick: () => {
-      setW(0, String(sug.kg).replace('.', ',')); haptic(8); chipSlot.remove(); track('suggestion_applied', { ex: x.id, kind: sug.kind, kg: sug.kg });
-    } }, icon(sug.kind === 'down' ? 'rotate' : 'bolt', 14), `Сьогодні спробуй ${fmtKg(sug.kg)} кг`) : null;
     const bwText = bwAdv && bwAdv.kind !== 'hold' ? `${whyOf(bwAdv.why)}${bwAdv.to ? ` ${exName(exById(bwAdv.to))}.` : ''}` : '';
     const goalText = goalReps ? `Ціль: щонайменше ${goalReps} ${plural(goalReps, ['повтор', 'повтори', 'повторів'])} у кожному підході` : '';
-    const hintLine = j === 0 && !x.fb && !x.log[0].done && (sug?.why || bwText || goalText) ? h('p', { class: `sug-why${goalText && !sug?.why && !bwText ? ' goal-reps' : ''}` }, sug?.why ? whyOf(sug.why) : bwText || goalText) : null;
-    if (j === 0) hintEls.push(chipSlot, hintLine);
-    return h('div', { class: 'set-wrap' }, row, chipSlot, hintLine, steps, err);
+    const hintLine = j === 0 && !x.fb && !x.log[0].done && (sugCaption || bwText || goalText) ? h('p', { class: `sug-why${goalText && !sugCaption && !bwText ? ' goal-reps' : ''}` }, sugCaption || bwText || goalText) : null;
+    if (j === 0) hintEls.push(hintLine);
+    return h('div', { class: 'set-wrap' }, row, hintLine, steps, err);
   });
   const wraps = rows;
   // After a ✓ the next set row (or, after set 1, the «Легко / Якраз / Важко» question when it is close) scrolls into view above the rest pill.
@@ -572,7 +577,7 @@ export function exerciseView(i) {
         : h('section', { class: 'sets-card', 'aria-labelledby': 'sets-title' },
           h('div', { class: 'sets-head' },
             h('h2', { class: 'sets-title' + (x.rx && !x.rx.legacy ? ' rx' : ''), id: 'sets-title' }, x.rx && !x.rx.legacy ? setsTitle(x, timed) : `${x.sets} ${plural(x.sets, ['підхід', 'підходи', 'підходів'])} по ${x.reps}${timed ? ' с' : ''}`),
-            x.prefill != null && !e.bw ? h('span', { class: 'memory-chip' }, icon('rotate', 14), `Минулого разу ${fmtKg(x.prefill)} кг`) : count),
+            count),
           x.rx && !x.rx.legacy && whyBlock(`Відпочинок ${restLabel(restFor(x.rx, { reps: x.reps, index: 1 }, s.settings))}. ${restWhy(x.rx)} Таймер — мінімум: можна почати пізніше.`),
           h('div', { class: 'set-cols' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : term('Повт', 'reps')), h('span', {}, '')),
           h('div', { class: 'sets' }, warmHost, rows),

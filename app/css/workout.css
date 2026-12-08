@@ -160,7 +160,6 @@
 .sets-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 0 4px; }
 .sets-title { font-size: var(--fs-17); font-weight: 750; letter-spacing: -0.02em; }
 .sets-count { font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; font-family: var(--font-display); font-style: italic; font-weight: 900; font-size: 26px; color: var(--text-2); }
-.memory-chip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-13); font-weight: 700; white-space: nowrap; }
 .ex-bar { padding: 0 var(--s4); }
 .ex-bar .barbell { max-height: 44px; }
 .set-cols { display: grid; grid-template-columns: 40px minmax(0,1fr) minmax(0,1fr) 64px; column-gap: 12px; padding: 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); text-align: center; }
@@ -200,8 +199,6 @@
 .step-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .step-btn { height: 44px; min-width: 0; border-radius: var(--r-row); background: var(--surface-2); color: var(--text); font-size: var(--fs-13); font-weight: 800; display: grid; place-items: center; }
 .step-btn:active { transform: scale(.94); background: var(--surface-3); }
-.sug-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin: 6px 0 0 52px; padding: 0 12px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent-text); font-size: var(--fs-13); font-weight: 700; }
-.sug-chip:active { transform: scale(.96); }
 .fb { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; padding: 0 4px; }
 .fb[hidden] { display: none; }
 .fb-q { flex: 1 0 100%; font-size: var(--fs-13); font-weight: 700; color: var(--text-2); }
@@ -376,7 +373,6 @@
 .share-strip-s { font-size: var(--fs-13); color: var(--text-3); }
 .fin-actions > .btn-secondary { flex: 1 1 0; }
 .fin-actions > .btn-primary { flex: 1.25 1 0; }
-.sug-chip { height: auto; min-height: 32px; padding: 6px 12px; text-align: left; line-height: 1.25; border-radius: 18px; max-width: calc(100% - 52px); }
 
 /* Batch A: prescription line and rest hint under the sets title */
 .sets-title.rx { white-space: normal; min-width: 0; }

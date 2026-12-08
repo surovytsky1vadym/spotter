@@ -244,7 +244,14 @@ export function slotFor(id, muscle, sets, reps, opts = {}) {
       if (gap > 7) sets = returnSets(sets, returnPlan(gap, s.profile?.level), { main: rx.role === 'main' });
     }
   }
-  const w = mem ? String(mem.w).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)
+  // One weight in the field: today's progression target when there is one (it replaces the remembered weight; «prefill» stays the last weight,
+  // the caption on the workout screen says the difference), else the remembered weight, else the cold-start estimate. Never a placeholder.
+  let target = mem ? mem.w : null;
+  if (rx && !rx.legacy && !e.bw && !e.timed && !probe && !lighter) {
+    const adv = adviseFor(s, e, rx.range && rx.range[0] !== rx.range[1] ? `${rx.range[0]}–${rx.range[1]}` : String(reps), opts.energy ?? s.active?.checkin?.energy, rx);
+    if (adv && adv.kg > 0 && (!mem || adv.from != null)) target = adv.kg;   // a remembered weight without a progression step stays as it is
+  }
+  const w = target != null ? String(target).replace('.', ',') : e.bw ? '0' : '';   // decimals with a comma, like everywhere else (r1 #52)
   const top = rx?.scheme === 'top' && sets >= 2;
   return { id, muscle, sets, reps, note: '', history: [], swappedFrom: null, prefill: mem ? mem.w : null, prefillReps: mem?.r || null, pain: false, skipped: false, ...(lighter ? { returning: true } : {}),
     ...(probe ? { probe } : {}),
@@ -270,7 +277,7 @@ export function startWorkout(ci) {
   const workout = { wid, startedAt: new Date().toISOString(), split: s.settings.split, dayType, variant: variantLetter(), where, sets, notes,
     checkin: { sleep: ci.sleep, energy: ci.energy, pains: [...ci.pains], where }, adapt, exercises: [], began: null, ...(fromMiss ? { fromMiss } : {}) };
   // An editor that removed everything must not give an empty workout: fall back to the generated plan.
-  workout.exercises = (plan.length ? plan : base).map(x => slotFor(x.id, x.muscle, setsFor(x), x.reps, { rx: x.rx }));
+  workout.exercises = (plan.length ? plan : base).map(x => slotFor(x.id, x.muscle, setsFor(x), x.reps, { rx: x.rx, energy: ci.energy }));
   if (full < 5) (workout.info ||= []).push(shortNote(full));
   gaps.forEach(g => (workout.info ||= []).push(g.why));   // each gap is said once, here and on the check-in
   // Replace exercises flagged painful at check-in with another one for the same muscle.
