@@ -77,6 +77,7 @@ export async function saveFlow() {
   }
   stopRest();
   const rec = commitWorkout();
+  if (!rec) { toast('Не вдалося зберегти тренування. Воно лишилося відкритим: звільни місце або збережи дані файлом і спробуй ще раз', { tone: 'error', ms: 6000 }); return; }
   go(`#/done/${rec.wid}`, { dir: 'up', replace: true });
 }
 
