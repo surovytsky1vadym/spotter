@@ -81,7 +81,7 @@ export function finishView(wid) {
     h('div', { class: 'fin-hero' },
       canvas,
       h('div', { class: 'fin-glow', 'aria-hidden': 'true' }),
-      h('div', { class: 'fin-bar' }, barbell({ planned: Math.min(planned, 4), done: Math.round((sets / Math.max(planned, 1)) * Math.min(planned, 4)), color, colors: tints(color), width: 300 })),
+      h('div', { class: 'fin-bar' }, barbell({ planned: Math.min(planned, 4), done: Math.round((sets / Math.max(planned, 1)) * Math.min(planned, 4)), color, colors: tints(color), width: 300, home: rec.where === 'home' })),
       h('p', { class: 'kicker accent-text' }, `${dayTitle(rec.dayType, rec.variant)} · ${fmtDate(rec.date)}`),
       h('h1', { class: 'display fin-title' }, 'Збережено'),
       h('div', { class: 'fin-hero-vol' }, vv),
@@ -137,7 +137,7 @@ async function renderCard(rec, { volume, sets, planned, prs }) {
   const g = c.getContext('2d');
   const color = FAMILY_COLOR[dayColor(rec.dayType)];
   g.fillStyle = '#0A0A0B'; g.fillRect(0, 0, W, H);
-  const p = photoFor(`day:${rec.dayType}`);
+  const p = photoFor(`day:${rec.dayType}:${rec.where === 'home' ? 'home' : rec.where === 'gym' ? 'gym' : ''}`);
   if (p) {
     const img = new Image(); img.src = p.src;
     try {

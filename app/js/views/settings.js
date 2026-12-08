@@ -178,16 +178,18 @@ function weightsSection(s) {
     h('div', { class: 'wt-opts', role: 'radiogroup', 'aria-label': label }, EQUIP_OPTIONS[key].map(v =>
       h('button', { type: 'button', role: 'radio', class: 'gender-opt', 'aria-checked': String(eq[key] === v), onclick: () => { put({ [key]: v }); refresh(); } }, fmt(v)))),
     extra && h('p', { class: 'help' }, extra));
+  const pe = s.profile?.equipment, hasEq = id => !Array.isArray(pe) || pe.includes(id);
   const seeds = s.model.seed || {};
   const asSeeds = Object.fromEntries(Object.entries(seeds).map(([id, v]) => [id, { w: v.w, r: v.r }]));
   return screen('weights', [
-    h('div', { class: 'b-card b-pad wt-card' },
+    // Only the implements the user has: no bar / plates / stack without a barbell / machines.
+    hasEq('barbell') && h('div', { class: 'b-card b-pad wt-card' },
       group('Гриф', 'bar', v => `${v} кг`, 'Жіночий гриф 15 кг, чоловічий 20 кг.'),
       group('Найменший диск', 'plate', v => `${kg(v)} кг`, 'Крок штанги — два найменші диски, тобто вдвічі більше.')),
-    h('div', { class: 'b-card b-pad wt-card' },
+    hasEq('dumbbells') && h('div', { class: 'b-card b-pad wt-card' },
       group('Гантелі: крок', 'dbStep', v => kg(v)),
       group('Гантелі: найважча, кг', 'dbMax', v => String(v))),
-    h('div', { class: 'b-card b-pad wt-card' },
+    (hasEq('machines') || hasEq('cables')) && h('div', { class: 'b-card b-pad wt-card' },
       group('Тренажери: крок стека, кг', 'stackStep', v => kg(v))),
     h('div', { class: 'b-card b-pad wt-card' },
       h('p', { class: 'b-row-title' }, 'Пам’ятаєш робочі ваги?'),

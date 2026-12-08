@@ -7,6 +7,7 @@ import { FAMILY_COLOR, MUSCLE_FAMILY, GENDERS, TERMS } from '../data/labels.js';
 import { PHOTOS, dayPhoto, focusOf } from '../data/photos.js';
 import { muscleTile as bmTile } from './bodymap.js';
 import { DAY_TYPES } from '../data/splits.js';
+import { load } from '../core/state.js';
 
 // ---------- buttons ----------
 // variant: primary | secondary | quiet | danger | glass ; size: lg | md | sm
@@ -263,10 +264,12 @@ export function ringsFallback({ rings, size = 120 }) {
 // ---------- photos & covers ----------
 // Keys: 'day:<dayType>', 'goal:<id>', 'loc:<id>', 'onb:<1-3>', 'empty'.
 const DARK_PHOTOS = new Set([PHOTOS.day.full, PHOTOS.location.gym]);
+// A home-only user never sees gym photography: day covers fall back to the home photo (key suffix ':home' / ':gym' forces it).
+const homeOnly = () => { try { const s = load(); return (s.settings?.location || s.profile?.location) === 'home'; } catch { return false; } };
 export function photoFor(key) {
-  const [g, k] = String(key).split(':');
+  const [g, k, force] = String(key).split(':');
   let src = null;
-  if (g === 'day') src = dayPhoto(k);
+  if (g === 'day') src = (force ? force === 'home' : homeOnly()) ? PHOTOS.location.home : dayPhoto(k);
   else if (g === 'goal') src = PHOTOS.goal[k];
   else if (g === 'loc') src = PHOTOS.location[k];
   else if (g === 'onb') src = PHOTOS.onboarding[+k - 1];
@@ -350,7 +353,8 @@ function plateRect(x, y, w, hgt, color, { ghost = false, cls = '' } = {}) {
     svg('rect', { x, y: y + hgt * .5 - 5, width: w, height: 10, fill: '#000', 'fill-opacity': .18 }));
 }
 // Barbell with one plate pair per finished set; planned sets show as ghosts.
-export function barbell({ planned, done, color = FAMILY_COLOR.full, colors = null, label = true, width = 260 } = {}) {
+export function barbell({ planned, done, color = FAMILY_COLOR.full, colors = null, label = true, width = 260, home = false } = {}) {
+  if (home) return dumbbells({ planned, done, color, label, width });
   const W = width, H = 72, cx = W / 2, pw = 10, gap = 3;
   const kids = [svg('rect', { x: 4, y: H / 2 - 2.5, width: W - 8, height: 5, rx: 2.5, class: 'bar-steel' })];
   const n = Math.min(planned, 8);
@@ -364,6 +368,21 @@ export function barbell({ planned, done, color = FAMILY_COLOR.full, colors = nul
   kids.push(svg('rect', { x: cx - 32, y: H / 2 - 7, width: 4, height: 14, rx: 1.5, class: 'bar-collar' }));
   kids.push(svg('rect', { x: cx + 28, y: H / 2 - 7, width: 4, height: 14, rx: 1.5, class: 'bar-collar' }));
   return svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'barbell', role: label ? 'img' : null, 'aria-hidden': label ? null : 'true', 'aria-label': label ? `Виконано ${done} з ${planned} підходів` : null }, kids);
+}
+// Home variant of the set meter: one dumbbell per set (no bar, no plates). Planned sets are ghosts.
+function dumbbells({ planned, done, color, label, width }) {
+  const n = Math.min(planned, 8), W = width, H = 72, step = Math.min(44, (W - 8) / Math.max(n, 1)), x0 = (W - step * n) / 2;
+  const kids = [];
+  for (let i = 0; i < n; i++) {
+    const filled = i < done, cx = x0 + step * i + step / 2, hw = Math.min(8, step / 5);
+    const cls = filled && i === done - 1 ? 'just' : '';
+    if (!filled) { kids.push(svg('rect', { x: cx - step * .38, y: H / 2 - 13, width: step * .76, height: 26, rx: 5, class: 'plate-ghost' })); continue; }
+    kids.push(svg('g', { class: 'plate ' + cls },
+      svg('rect', { x: cx - step * .3, y: H / 2 - 3, width: step * .6, height: 6, rx: 3, class: 'bar-steel' }),
+      svg('rect', { x: cx - step * .38, y: H / 2 - 14, width: hw, height: 28, rx: 3, fill: color }),
+      svg('rect', { x: cx + step * .38 - hw, y: H / 2 - 14, width: hw, height: 28, rx: 3, fill: color })));
+  }
+  return svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'barbell dumbbells', role: label ? 'img' : null, 'aria-hidden': label ? null : 'true', 'aria-label': label ? `Виконано ${done} з ${planned} підходів` : null }, kids);
 }
 // Loader: a bar with 4 bumper plates per side, one family colour. Each plate is a cylinder in perspective
 // (thickness block + back ellipse + face ellipse with rim, inner ring and hub). Plates slide on one by one (CSS, --i).

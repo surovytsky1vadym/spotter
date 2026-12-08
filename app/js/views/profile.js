@@ -96,10 +96,9 @@ export function profileView() {
     ]),
     group('Тренування', [
       row({ ico: 'dumbbell', tint: 'n', title: 'Обладнання', value: eq.length === EQUIPMENT.length ? 'Усе' : eq.length ? `${eq.length} з ${EQUIPMENT.length}` : 'Немає', href: '#/settings/equipment' }),
-      row({ ico: 'barbell', tint: 'n', title: 'Ваги й диски', value: `гриф ${String(s.model?.equip?.bar ?? 20).replace('.', ',')} кг`, href: '#/settings/weights' }),
-      home
-        ? row({ ico: 'machine', tint: 'n', title: 'Мій зал', value: 'Не потрібно', sub: 'Ти тренуєшся вдома, тренажери із залу не використовуються', href: '#/settings/gym' })
-        : row({ ico: 'machine', tint: 'n', title: 'Мій зал', value: s.gym?.length ? `${s.gym.length} з ${MACHINES.length}` : 'Усе', sub: s.gym?.length ? null : 'Познач тренажери, які є у твоєму залі', href: '#/settings/gym' }),
+      row({ ico: 'barbell', tint: 'n', title: 'Ваги й диски', value: eq.includes('barbell') ? `гриф ${String(s.model?.equip?.bar ?? 20).replace('.', ',')} кг` : eq.includes('dumbbells') ? `гантелі до ${String(s.model?.equip?.dbMax ?? 40).replace('.', ',')} кг` : 'Власна вага', href: '#/settings/weights' }),
+      // Home: the gym-machine row is hidden (nothing to set); «both» and gym keep it.
+      home ? null : row({ ico: 'machine', tint: 'n', title: 'Мій зал', value: s.gym?.length ? `${s.gym.length} з ${MACHINES.length}` : 'Усе', sub: s.gym?.length ? null : 'Познач тренажери, які є у твоєму залі', href: '#/settings/gym' }),
       row({ ico: 'location', tint: 'n', title: 'Де тренуєшся', value: loc?.label || '—', href: '#/settings/location' }),
       row({ ico: 'profile', tint: 'n', title: 'Вага тіла', value: s.model?.equip?.bw ? `${String(s.model.equip.bw).replace('.', ',')} кг` : 'Не вказано', href: '#/settings/body' }),
       row({ ico: 'profile', tint: 'n', title: 'Стать', value: { male: 'Чоловіча', female: 'Жіноча' }[s.profile?.gender] || 'Не вказано', href: '#/settings/gender' }),

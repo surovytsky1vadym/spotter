@@ -300,9 +300,9 @@ export function exerciseView(i) {
     h('div', { class: 'wk-segs' }, segs));
 
   // sets
-  let bar = barbell({ planned: x.sets, done: doneSets(x), color });
+  let bar = barbell({ planned: x.sets, done: doneSets(x), color, home: w.where === 'home' });
   const barWrap = h('div', { class: 'ex-bar' }, bar);
-  const refreshBar = () => { const nb = barbell({ planned: x.sets, done: doneSets(x), color }); barWrap.replaceChildren(nb); bar = nb; };
+  const refreshBar = () => { const nb = barbell({ planned: x.sets, done: doneSets(x), color, home: w.where === 'home' }); barWrap.replaceChildren(nb); bar = nb; };
   const inputs = [];
   const kgOk = v => { const t = String(v).trim().replace(',', '.'); return t !== '' && Number.isFinite(Number(t)) ? Number(t) : null; };
   // F1/F2: today's suggested weight (history → progression, none → conservative start).
