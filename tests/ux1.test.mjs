@@ -25,16 +25,22 @@ test('capRamp keeps 2 sets by default and 3 for a very heavy strength lift; neve
   assert.deepEqual(capRamp([{ w: 20, r: 10 }], 25), [{ w: 20, r: 10 }]);
 });
 
-test('strength main lift: at most 3 warm-up sets, ordinary main lift at most 2, all at or above the empty bar', () => {
+test('main lift ramps (F12): 2 to 5 sets, all at or above the empty bar, steps of at most 20 %, the last at 80-85 %', () => {
   const c = ctxOf('intermediate', { minutes: 75 });
   const up = plan.buildDay('upper', c, 'strength', 0)[0];
   for (const W of [60, 80, 100, 140, 180]) {
     const r = warmupFor(up.id, W, 'barbell', null, up.rx);
-    assert.ok(r.length <= 3, `${W}: ${r.length}`);
+    assert.ok(r.length >= 2 && r.length <= 5, `${W}: ${r.length}`);
     assert.ok(r.every(s => s.w >= BAR_KG && s.w < W));
+    assert.ok(r.at(-1).w >= 0.85 * W - 2.5 - 1e-9, `${W}: reaches 85 % of a 5-rep top set`);
   }
   const gain = plan.buildDay('upper', ctxOf('intermediate', { minutes: 75 }), 'gain', 0)[0];
-  for (const W of [60, 80, 100, 140]) assert.ok(warmupFor(gain.id, W, 'barbell', null, gain.rx).length <= 2, `gain ${W}`);
+  for (const W of [60, 80, 100, 140]) {
+    const r = warmupFor(gain.id, W, 'barbell', null, gain.rx);
+    assert.ok(r.length >= 2 && r.length <= 5, `gain ${W}`);
+    assert.ok(r.at(-1).w >= 0.8 * W - 2.5 - 1e-9 && r.at(-1).w < W, `gain ${W}: last set at 80 %`);
+    r.slice(1).forEach((s, i) => assert.ok(s.w - r[i].w <= 0.2 * W + 2.5 + 1e-9 || i === 0, `gain ${W}: step`));
+  }
 });
 
 test('a full-body day carries at most one ramp per movement family (legs, push, pull)', () => {

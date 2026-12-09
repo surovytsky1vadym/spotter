@@ -96,15 +96,15 @@ test('warm-up sets stay out of volume, PRs and suggestions', () => {
   const x = w.exercises[i];
   x.log.forEach(l => { l.w = '80'; l.r = '10'; l.done = true; });
   syncWarmups(w.exercises);
-  // Batch A: a prescribed main lift gets the intensity-keyed ramp (bar x 10, then 45 / 65 %); batch 13 keeps at most 2 sets of it (3 only for a very heavy strength lift)
-  assert.equal(x.warm.length, 2);
+  // Batch A: a prescribed main lift gets the intensity-keyed ramp (bar x 10, then 45 / 65 %); engine phase 4b (F12) keeps the whole ramp: the bar, then steps of at most 20 % up to 80 % of the work load
+  assert.equal(x.warm.length, 4);
   x.warm.forEach(l => { l.done = true; });
   const rec = session.commitWorkout();
   const re = rec.exercises[i];
   assert.equal(x.sets, 3, 'an intermediate gain main lift is 3 sets');   // literal, not derived
   assert.equal(re.sets.length, 3, 'only working sets recorded as sets');
   assert.ok(re.sets.every(s => s.w === 80));
-  assert.deepEqual(re.warmups, [{ w: 35, r: 5 }, { w: 52.5, r: 3 }]);
+  assert.deepEqual(re.warmups, [{ w: 20, r: 10 }, { w: 35, r: 5 }, { w: 50, r: 3 }, { w: 65, r: 2 }]);
   const own = re.sets.reduce((a, s) => a + s.w * s.r, 0);
   const others = rec.exercises.filter((_, k) => k !== i).reduce((a, y) => a + y.sets.reduce((b, s) => b + s.w * s.r, 0), 0);
   assert.equal(volume(rec), own + others, 'volume ignores warm-ups');

@@ -84,25 +84,27 @@ export function warmup(kind, W, { compound = true, eq = null, bar = null } = {})
   return keep.slice(0, 4);
 }
 
-// ---------- heavy-set ramp (coach audit C.3) ----------
-// A ramp keyed to the intensity of the first working set: bar × 10, then 40–90% of the work load in steps whose reps fall as the weight rises
-// (5, 3, 2, 1), so nothing is spent before the heavy set. Heavy singles and triples reach 85–90%. Strictly increasing, every weight loadable
-// (bar + k × step), >= the bar, at least one step under the work load, at most 6 sets. opts: { bar, inc, reps, rir }.
-const RAMP_REPS = { 0.4: 5, 0.45: 5, 0.55: 3, 0.6: 3, 0.65: 3, 0.7: 2, 0.78: 2, 0.8: 1, 0.85: 1, 0.9: 1 };
-export const RAMP_MAX = 6;
-export function heavyRamp(W, { bar = BAR_KG, inc = STEP.bar, reps = 8, rir = 2 } = {}) {
+// ---------- heavy-set ramp (coach audit C.3, engine phase 4b F12) ----------
+// A ramp to the first heavy set: the empty bar x 10, then steps of at most 20 % of the work load (the bar to the first step: at most 35 %) up to
+// 80 % of the work load (85 % when the work reps are 5 or fewer), reps falling as the weight rises (5, 5, 3, 2 / 1). Every weight loadable
+// (bar + k x step), strictly increasing, at least one step under the work load, 2 to 5 sets. opts: { bar, inc, reps }.
+export const RAMP_MAX = 5;
+export const RAMP_STEP = 0.2, RAMP_FROM_BAR = 0.35;
+export function heavyRamp(W, { bar = BAR_KG, inc = STEP.bar, reps = 8 } = {}) {
   const w = Number(W);
   if (!Number.isFinite(w) || !(w > bar + 10)) return null;           // too light for a ramp of its own: the caller uses the light rule
-  const intensity = 1 / (1 + (Math.max(1, reps) + Math.max(0, rir)) / 30);
-  const pcts = intensity < 0.75 ? [0.45, 0.65] : intensity < 0.83 ? [0.4, 0.6, 0.78] : intensity < 0.9 ? [0.4, 0.55, 0.7, 0.85] : [0.4, 0.55, 0.7, 0.8, 0.9];
+  const heavy = Math.max(1, reps) <= 5;
   const snapW = x => bar + Math.round((x - bar) / inc) * inc;
-  const steps = [{ w: bar, r: w >= 60 ? 10 : 5 }, ...pcts.map(p => ({ w: snapW(p * w), r: RAMP_REPS[p] }))];
-  const out = [];
-  for (const st of steps) {
-    if (st.w < bar - 1e-9 || st.w > w - inc + 1e-9) continue;        // under the bar, or within one step of the work load
-    if (out.length && st.w - out[out.length - 1].w < inc - 1e-9) continue;   // strictly increasing, one step apart at least
-    out.push({ w: Math.round(st.w * 100) / 100, r: st.r });
+  const top = Math.min(snapW((heavy ? 0.85 : 0.8) * w), w - inc);
+  if (!(top > bar)) return null;
+  const ws = [top];
+  while (ws[0] - bar > RAMP_FROM_BAR * w + 1e-9 && ws.length < RAMP_MAX - 1) {
+    const x = snapW(ws[0] - RAMP_STEP * w);
+    if (!(x - bar >= Math.max(2 * inc, 0.15 * w)) || x >= ws[0]) break;   // no step that is hardly above the empty bar
+    ws.unshift(x);
   }
+  const repsAt = (i, n) => (i === n - 1 ? (heavy ? 1 : 2) : i === n - 2 ? 3 : 5);
+  const out = [{ w: bar, r: w >= 60 ? 10 : 5 }, ...ws.map((x, i) => ({ w: Math.round(x * 100) / 100, r: repsAt(i, ws.length) }))];
   return out.slice(-RAMP_MAX);
 }
 // Two steps for a machine or a dumbbell lift that is heavy enough to deserve more than one feeler set.
@@ -135,6 +137,7 @@ export function capRamp(ramp, W, { max = 2 } = {}) {
 }
 export const warmupFor = (id, kg, equip, eq = null, rx = null) => {
   const ramp = warmupForRaw(id, kg, equip, eq, rx);
+  if (ramp.heavy) return [...ramp];   // F12: the ramp of a heavy barbell lift is whole (up to 80-85 %, steps of 20 %), never trimmed to two sets
   const e = eq ? normEquip(eq) : normEquip(null), repsLo = rx && !rx.legacy ? Number(rx.range?.[0] ?? rx.reps) : NaN;
   const veryHeavy = Number.isFinite(repsLo) && repsLo <= 5 && Number(kg) >= 3 * e.bar;
   return capRamp(ramp, kg, { max: veryHeavy ? 3 : 2 });
@@ -146,8 +149,8 @@ const warmupForRaw = (id, kg, equip, eq = null, rx = null) => {
     const e = eq ? normEquip(eq) : normEquip(null);
     if (impl && isBarImpl(impl) && implKind(equip) === 'bar' && (rx.row === 'main' || (rx.role === 'main' && rx.scheme))) {
       const bar = barOf(impl, e), inc = Math.max(2.5, 2 * e.plate);
-      const r = heavyRamp(kg, { bar, inc, reps: rx.reps, rir: rx.rir?.[0] ?? 2 });
-      if (r) return r;
+      const r = heavyRamp(kg, { bar, inc, reps: rx.scheme ? rx.range?.[0] ?? rx.reps : rx.reps });
+      if (r) return Object.assign(r, { heavy: true });
     } else if (impl === 'stack' || impl === 'db') {
       const r = stackRamp(kg, impl === 'db' ? { min: e.dbStep, inc: e.dbStep } : { min: e.stackStep, inc: e.stackStep });
       if (r && rx.row !== 'iso') return r;

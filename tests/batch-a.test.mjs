@@ -137,8 +137,8 @@ test('heavy ramp property (500 random cases): strictly increasing, loadable, >= 
   }
 });
 test('T11: squat 140 x 3 and bench single 127,5 ramps; machine lifts get two steps', () => {
-  assert.deepEqual(heavyRamp(140, { reps: 3, rir: 2 }).map(s => [s.w, s.r]), [[20, 10], [55, 5], [77.5, 3], [97.5, 2], [120, 1]]);
-  assert.deepEqual(heavyRamp(127.5, { reps: 1, rir: 2 }).map(s => [s.w, s.r]), [[20, 10], [50, 5], [70, 3], [90, 2], [102.5, 1], [115, 1]]);
+  assert.deepEqual(heavyRamp(140, { reps: 3, rir: 2 }).map(s => [s.w, s.r]), [[20, 10], [65, 5], [92.5, 3], [120, 1]]);
+  assert.deepEqual(heavyRamp(127.5, { reps: 1, rir: 2 }).map(s => [s.w, s.r]), [[20, 10], [57.5, 5], [82.5, 3], [107.5, 1]]);
   assert.deepEqual(stackRamp(200).map(s => [s.w, s.r]), [[90, 5], [130, 3]]);
   assert.equal(heavyRamp(25, {}), null, 'a work load within bar + 10 uses the light rule');
   // the configured bar is respected
