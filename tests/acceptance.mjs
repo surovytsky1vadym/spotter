@@ -100,6 +100,13 @@ async function previewNames(page) {
   return texts(page.locator(V + '.ex-preview .ex-preview-name'));
 }
 
+// Engine phase 4b (F10): the first check-in opens the sex question; «Не вказувати» + «Далі» is the shortest answer (asked once).
+async function dismissGender(page) {
+  await page.waitForTimeout(200);
+  const sheet = page.getByRole('dialog', { name: 'Стать для першої ваги' });
+  if (await sheet.count()) { await sheet.getByRole('radio', { name: 'Не вказувати' }).click(); await sheet.getByRole('button', { name: 'Далі' }).click(); await sheet.waitFor({ state: 'detached' }); }
+}
+
 // sleep: 4..10 (4 = "≤4" on the slider), energy: 1..5 or null, pains: [exercise names]
 async function checkin(page, { sleep = null, energy = null, pains = [] } = {}) {
   if (!/#\/checkin$/.test(await page.evaluate(() => location.hash))) {
@@ -108,6 +115,7 @@ async function checkin(page, { sleep = null, energy = null, pains = [] } = {}) {
     else { await page.locator(V + '.next-row').click(); await hashIs(page, /#\/next$/); await footerBtn(page).click(); }
     await hashIs(page, /#\/checkin$/);
   }
+  await dismissGender(page);
   if (sleep != null) await page.locator(V + '#sleep').evaluate((el, v) => { el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, sleep);
   if (energy != null) await page.locator(V).getByRole('radio', { name: new RegExp(`^${energy} з 5`) }).click();
   for (const p of pains) await page.locator(V).getByRole('checkbox', { name: new RegExp('^' + p) }).click();
@@ -270,7 +278,7 @@ const TESTS = [
     if (when === 'сьогодні') assert.ok(/Сьогодні/.test(await page.locator(V + '.cal-list').first().innerText()), 'the calendar marks today');
     await page.goto(BASE + '#/home'); await hashIs(page, /#\/home$/);
     // the sleep slider shows a dash until it is moved (the history says «не вказано»)
-    await page.locator(V + '.hero-cta').click(); await hashIs(page, /#\/checkin$/);
+    await page.locator(V + '.hero-cta').click(); await hashIs(page, /#\/checkin$/); await dismissGender(page);
     assert.equal((await page.locator(V + '.ci-big').innerText()).trim(), '—', 'untouched sleep is a dash, not an unsaved 7,5');
     await btn(page, 'Почати тренування').click();
     // two sessions: the second one opens with a real weight in the field and one caption, no chips
