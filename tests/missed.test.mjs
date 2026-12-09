@@ -122,12 +122,12 @@ test('options that do not fit the free time are listed after those that do; skip
   for (const t of opt(o, 'B')?.targets || []) assert.ok(t.minutes <= 30 + 30);               // never offered beyond budget + 30
 });
 test('a bigger budget fits the merge; the merged day keeps all of the target day\'s own exercises', () => {
-  const s = ulpplPush(); s.settings.minutes = 90;
+  const s = ulpplPush(); s.settings.minutes = 120;
   const o = offer(s, at(WD.Thu, 10));
   const t = opt(o, 'B').targets[0];
   assert.equal(t.fits, true);
   const own = session.planFor('pull', 0).map(x => x.id);
-  const merged = M.mergePlans(session.planFor('pull', 0), session.planFor('push', 0), { budget: 90, settings: s.settings }).items.map(x => x.id);
+  const merged = M.mergePlans(session.planFor('pull', 0), session.planFor('push', 0), { budget: 120, settings: s.settings }).items.map(x => x.id);
   for (const id of own) assert.ok(merged.includes(id), `${id} stays`);
   assert.equal(merged.length, own.length + t.extraCount);
 });

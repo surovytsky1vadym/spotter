@@ -30,7 +30,7 @@ test('after 25 days off the first session is lighter, has fewer sets and a probe
   assert.ok(x, 'bench in the day');
   assert.equal(x.probe.pre, 80); assert.equal(x.probe.gap, 25);
   assert.equal(x.prefill, 72.5);   // 80 x 0.925 = 74, snapped down to the 2.5 kg grid
-  assert.equal(x.log[0].w, '72,5'); assert.equal(x.sets, 2); assert.equal(x.log.length, 2);   // 3 sets x 0.7 = 2.1 -> 2
+  assert.equal(x.log[0].w, '72,5'); assert.equal(x.sets, 3); assert.equal(x.log.length, 3);   // engine 4b: a 75-minute day plans 4 sets of the bench; 4 x 0.7 = 2.8 -> 3 (was 3 x 0.7 = 2.1 -> 2)
 });
 test('after 5 days off nothing changes: the remembered weight and the planned sets stay', () => {
   const st = base('gain', 'intermediate');

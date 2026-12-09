@@ -234,7 +234,8 @@ test('E.3: duration model counts sets x (work + rest), warm-ups and setup; heavi
   assert.ok(plan.estMinutesRaw(full) > plan.estMinutesRaw(light));
   const one = [{ id: 'db_curl', sets: 3, reps: 10 }];
   const m = plan.estMinutesRaw(one, { restMode: 'fixed', restSec: 60 });
-  assert.ok(Math.abs(m - (rx.GENERAL_WARMUP_MIN + (3 * (10 * 2.5 + 10 + 60) + 30) / 60)) < 1e-9, `${m}`);
+  // engine phase 4b: a day with no compound at all has one light opener (25 s + 50 s rest), as the workout does
+  assert.ok(Math.abs(m - (rx.GENERAL_WARMUP_MIN + (3 * (10 * 2.5 + 10 + 60) + 30 + 75) / 60)) < 1e-9, `${m}`);
   assert.equal(plan.estMinutes(one) % 5, 0);
 });
 test('time fit: estimated minutes never exceed the budget (20–150 min), the anchor is never dropped, shorter budgets drop the tail first', () => {

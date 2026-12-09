@@ -5,7 +5,8 @@ import { EXERCISES } from '../data/exercises.js';
 import { stressBlocked, stressRisk, blockedFor, riskOn, provokedZone, REGIONS, NEIGHBOURS } from './stress.js';
 import { EXMETA, chainOf, regionsOf } from '../data/exmeta.js';
 import { AREAS, MUSCLE_ACC } from '../data/labels.js';
-import { roleOf, prescribe, fitToBudget, dayMinutes, restFor, painDoseRx } from './prescribe.js';
+import { roleOf, prescribe, fitToBudget, dayMinutes, restFor, painDoseRx, withSets, tagSupersets, SHORT_MIN } from './prescribe.js';
+import { weekFreq, growDay, capSession, pickShort } from './volume.js';
 export { EXERCISES };
 
 export const BASE_SETS = 4;
@@ -195,7 +196,7 @@ export const repsFor = (e, goal, level = 'beginner', legacy = false) => (legacy 
 const LEGACY_SLACK_MIN = 2.5;                         // the A4 day is shown as «60 хв» at 60.3 raw minutes
 const LEGACY_N = 5;                                   // exercises per day when no time budget is set
 const MAX_N = { beginner: 5, returning: 7, intermediate: 7, advanced: 7 };   // batch 13: the minutes budget decides (a 75-minute day fills with accessories)
-const maxN = ctx => (ctx.level === 'beginner' ? (ctx.minutes > 60 ? 6 : 5) : MAX_N[ctx.level] || 7);   // a novice keeps the A4 five up to 60 minutes, six beyond
+const maxN = ctx => (ctx.level === 'beginner' ? (ctx.minutes > 75 ? 7 : ctx.minutes > 60 ? 6 : 5) : MAX_N[ctx.level] || 7);   // a novice keeps the A4 five up to 60 minutes, six beyond, seven beyond 75
 
 // Slots of a day for a variant. «Сила»: every second variant opens with the other main lift (shoulders / hinge first), so each lift is anchor once a week.
 // Batch 19: a repeated whole-body day of an experienced lifter rotates its slots so a week of 3 holds a hinge and a vertical pull (day.varSlots[variant]).
@@ -257,8 +258,6 @@ const itemFor = (e, ctx, goal, anchor, legacy) => {
 
 // Pain dose (coach F6) and the pressing cap under a shoulder flag: per session at most 8 pressing sets in the caution zone, 4 in amber, 2 in red.
 const PRESS_CAP = { caution: 8, amber: 4, red: 2 };
-// One set fewer or more on an item; a top-set scheme keeps its back-off count in step (1 top set + back-offs).
-const withSets = (x, n) => ({ ...x, sets: n, rx: x.rx ? { ...x.rx, sets: n, ...(x.rx.scheme === 'top' ? { back: Math.max(0, n - 1) } : {}) } : x.rx });
 export function doseForPain(items, ctx) {
   const injuries = ctx.injuries || [];
   if (!injuries.length) return items;
@@ -285,22 +284,55 @@ export function doseForPain(items, ctx) {
 
 // Turns slot picks into the day's exercises: prescription per class, the time budget (ctx.minutes), then the order (anchor, other main lifts and compounds, isolation, core).
 // → { items, limit, keptKs } (the slots the day uses, for the gap report)
-function assemble(picks, dayType, ctx, goal) {
+// The slot muscles of every day of the split week and the position of the requested day in it (for the weekly balance). A day type that repeats (Верх x2)
+// takes the occurrence of its variant; the days before it are built from their slot lists only.
+function weekOf(picks, dayType, ctx, goal, variant) {
+  const days = Array.isArray(ctx.splitDays) && ctx.splitDays.includes(dayType) ? ctx.splitDays : [dayType];
+  const occ = days.map((d, i) => (d === dayType ? i : -1)).filter(i => i >= 0);
+  const pos = occ[variant % occ.length];
+  const lists = days.map((dt, i) => {
+    if (i === pos) return picks.map(p => p.muscle);
+    const def = dayDefFor(dt, ctx.splitDays);
+    return def ? slotsFor(def, days.slice(0, i).filter(d => d === dt).length, goal, ctx.level) : [];
+  });
+  return { lists, pos };
+}
+function assemble(picks, dayType, ctx, goal, variant = 0) {
   const legacy = isLegacyPlan(dayType, ctx, goal);
   const cand = []; picks.forEach((p, k) => { if (p.e) cand.push({ k, e: p.e }); });
   const n = legacy || !ctx.minutes ? LEGACY_N : maxN(ctx);
-  const kept = cand.slice(0, n);
+  const short = !!ctx.minutes && ctx.minutes <= SHORT_MIN;
+  const week = ctx.minutes ? weekOf(picks, dayType, ctx, goal, variant) : null;
+  // Engine phase 4b (F7, F8): a short day keeps the anchor and the two muscles the week has covered least, so 30 minutes still train every muscle in a week.
+  const budget = legacy ? ctx.minutes + LEGACY_SLACK_MIN : ctx.minutes;
+  let keepN = 3;
+  if (short) {   // 3 lifts, a 4th or 5th when the budget holds them, but never more lifts than the 45-minute day of the same plan
+    const normal = cand.slice(0, n).map(({ e }, i) => itemFor(e, ctx, goal, i === 0 && ['main', 'compound'].includes(roleOf(e)), legacy));
+    keepN = Math.max(3, Math.min(5, fitToBudget(normal, (legacy ? LEGACY_SLACK_MIN : 0) + SHORT_MIN + 5, exById, ctx.rest || {}).length));
+  }
+  const kept = short ? pickShort(week.lists, week.pos, cand.map(c => c.k), keepN).map(k => cand.find(c => c.k === k)) : cand.slice(0, n);
   let items = kept.map(({ e }, i) => itemFor(e, ctx, goal, i === 0 && ['main', 'compound'].includes(roleOf(e)), legacy));
   // The frozen A4 day (about 60 min) is fitted too, so a short budget is never ignored; the slack keeps the A4 plan whole for the default 60 (its estimate rounds to 60).
-  if (ctx.minutes) items = fitToBudget(items, legacy ? ctx.minutes + LEGACY_SLACK_MIN : ctx.minutes, exById, ctx.rest || {});
-  const keptKs = new Set(kept.slice(0, items.length).map(x => x.k));
-  const limit = items.length ? kept[items.length - 1].k + 1 : picks.length;
-  items = doseForPain(items, ctx);
+  if (ctx.minutes) items = fitToBudget(items, budget, exById, ctx.rest || {});
   if (!legacy) {
     // anchor first; then by class; within the compounds a barbell lift goes before a machine or dumbbell one
     const key = x => (x.rx.anchor ? -1 : roleOrder[x.rx.role] ?? 1) * 10 - (x.rx.role === 'compound' && exById(x.id).equip === 'barbell' ? 1 : 0);
     items = items.map((x, i) => ({ x, i })).sort((a, b) => key(a.x) - key(b.x) || a.i - b.i).map(o => o.x);
+    // the order decides which lift carries a family's warm-up, so the fit is checked once more in the final order
+    if (ctx.minutes) items = fitToBudget(items, budget, exById, ctx.rest || {});
   }
+  const ids = new Set(items.map(x => x.id));
+  const keptKs = new Set(kept.filter(x => ids.has(x.e.id)).map(x => x.k));
+  const last = kept.filter(x => ids.has(x.e.id)).map(x => x.k).pop();
+  const limit = items.length ? last + 1 : picks.length;
+  // Weekly volume (F8): no muscle over the session cap, every muscle at its share of the week, and the free minutes of a long day go to sets (up to the caps).
+  if (!legacy && ctx.minutes) {   // a short day too: 3 x 3 is its floor, and a budget that holds more gets the sets
+    const freq = weekFreq(week.lists.map(l => l.slice(0, n)));
+    items = capSession(items, ctx, withSets);
+    items = growDay(items, { level: ctx.level, goal, freq, budget: ctx.minutes, minutesOf: list => dayMinutes(list, exById, ctx.rest || {}) }, withSets);
+  }
+  items = doseForPain(items, ctx);
+  if (short) items = tagSupersets(items, exById);
   return { items, limit, keptKs };
 }
 
@@ -308,7 +340,7 @@ function assemble(picks, dayType, ctx, goal) {
 // Returns [{ id, muscle, sets, reps, rx }]. rx = { role, row, anchor, range, rir, rest, scheme? }.
 // variant 0 = A (base); 1 = B, 2 = C avoid the picks of the earlier variants (deterministic).
 export function buildDay(dayType, ctx, goal, variant = 0) {
-  return assemble(runDay(dayType, ctx, goal, variant), dayType, ctx, goal).items;
+  return assemble(runDay(dayType, ctx, goal, variant), dayType, ctx, goal, variant).items;
 }
 
 // ---------- movement patterns and gaps (engine phase 1) ----------
@@ -336,12 +368,12 @@ function fallbackDay(dayType, ctx, goal) {
 // → { exercises, gaps: [{ slot, muscle, pattern, regions, why }] }
 export function buildDayReport(dayType, ctx, goal, variant = 0) {
   const picks = runDay(dayType, ctx, goal, variant);
-  const { items: exercises, limit, keptKs } = assemble(picks, dayType, ctx, goal);
+  const { items: exercises, limit, keptKs } = assemble(picks, dayType, ctx, goal, variant);
   const fallback = !exercises.length && fallbackDay(dayType, ctx, goal);
   const flagged = ctx.injuries || [];
   const free = flagged.length ? runDay(dayType, { ...ctx, injuries: [], zones: null, allow: null }, goal, variant) : picks;
   // The pain-free day is fitted to the time budget too: a lift that day would not have kept is not «removed» (the user never had it).
-  const freeKept = flagged.length ? assemble(free, dayType, { ...ctx, injuries: [], zones: null, allow: null }, goal).keptKs : keptKs;
+  const freeKept = flagged.length ? assemble(free, dayType, { ...ctx, injuries: [], zones: null, allow: null }, goal, variant).keptKs : keptKs;
   const gaps = [], seen = new Set();
   const add = (k, g) => { const key = g.pattern || g.muscle; if (seen.has(key)) return; seen.add(key); gaps.push({ slot: k, ...g }); };
   picks.forEach((p, k) => {
@@ -376,7 +408,7 @@ export function adaptationPairs(dayType, ctx, goal, variant = 0) {
   if (!(ctx.injuries || []).length) return [];
   const freeCtx = { ...ctx, injuries: [], zones: null, allow: null };
   const free = runDay(dayType, freeCtx, goal, variant), act = runDay(dayType, ctx, goal, variant);
-  const fk = assemble(free, dayType, freeCtx, goal).keptKs, ak = assemble(act, dayType, ctx, goal).keptKs;
+  const fk = assemble(free, dayType, freeCtx, goal, variant).keptKs, ak = assemble(act, dayType, ctx, goal, variant).keptKs;
   const out = [];
   free.forEach((f, k) => {
     if (!f.e || !fk.has(k) || f.e.id === act[k]?.e?.id) return;

@@ -127,7 +127,7 @@ export const lightWarmup = (kg, min = 2.5) => warmup(min >= BAR_KG ? 'bar' : 'db
 // The kept sets are the ones nearest 55 / 80 % (or 40 / 60 / 80 %) of the work load, never below the first (bar-or-lighter) loadable.
 export function capRamp(ramp, W, { max = 2 } = {}) {
   if (!ramp || ramp.length <= max) return ramp || [];
-  const w = Number(W), targets = max >= 3 ? [0.4, 0.6, 0.8] : [0.55, 0.8], used = new Set();
+  const w = Number(W), targets = max >= 3 ? [0.4, 0.6, 0.8] : max === 1 ? [0.65] : [0.55, 0.8], used = new Set();
   for (const t of targets) {
     let best = -1;
     ramp.forEach((s, i) => { if (!used.has(i) && (best < 0 || Math.abs(s.w / w - t) < Math.abs(ramp[best].w / w - t))) best = i; });
@@ -137,6 +137,7 @@ export function capRamp(ramp, W, { max = 2 } = {}) {
 }
 export const warmupFor = (id, kg, equip, eq = null, rx = null) => {
   const ramp = warmupForRaw(id, kg, equip, eq, rx);
+  if (rx?.short && !rx.legacy) return capRamp(ramp, kg, { max: rx.anchor ? 2 : 1 });   // a short day (F7): the anchor ramps in 2 sets, the next lift of a family in 1
   if (ramp.heavy) return [...ramp];   // F12: the ramp of a heavy barbell lift is whole (up to 80-85 %, steps of 20 %), never trimmed to two sets
   const e = eq ? normEquip(eq) : normEquip(null), repsLo = rx && !rx.legacy ? Number(rx.range?.[0] ?? rx.reps) : NaN;
   const veryHeavy = Number.isFinite(repsLo) && repsLo <= 5 && Number(kg) >= 3 * e.bar;
