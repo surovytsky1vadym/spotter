@@ -56,6 +56,27 @@ jobs:
           sed -i -E "s/keys\.filter\(k => k !== VERSION\)/keys.filter(k => k !== VERSION \&\& k.startsWith('spotter-test-'))/" app/test/sw.js
           grep -q "spotter-test-v1" app/test/sw.js && grep -q "startsWith('spotter-test-')" app/test/sw.js
           rm -rf test-src
+      - name: Check out the preview build (tag preview, moved by hand to the build the owner wants to try)
+        uses: actions/checkout@v4
+        with:
+          ref: preview
+          path: preview-src
+      - name: Publish the preview at /preview/ with its own storage keys and service-worker cache name
+        run: |
+          mkdir -p app/preview
+          cp -R preview-src/app/. app/preview/
+          rm -rf app/preview/team
+          sed -i -E "s/const VERSION = 'spotter-v([0-9]+)'/const VERSION = 'spotter-preview-v\1'/" app/preview/sw.js
+          # the preview SW only ever deletes its own old caches, never the live app's
+          sed -i "s/k !== VERSION \&\& !k.startsWith('spotter-a4-') \&\& !k.startsWith('spotter-test-')/k !== VERSION \&\& k.startsWith('spotter-preview-')/" app/preview/sw.js
+          # «Оновити застосунок» clears only the preview's caches
+          sed -i "s/startsWith('spotter-v')/startsWith('spotter-preview-v')/" app/preview/js/ui/safety.js
+          # own localStorage keys: the live data (spotter.v1) is only read once as a starting copy, never written
+          grep -rlE "'spotter\.(main|backup\.|migrated|dashboard\.v1)" app/preview/js | xargs sed -i -E "s/'spotter\.(main|backup\.|migrated|dashboard\.v1)/'spotter-preview.\1/g"
+          grep -q "spotter-preview-v" app/preview/sw.js && grep -q "startsWith('spotter-preview-')" app/preview/sw.js
+          grep -q "startsWith('spotter-preview-v')" app/preview/js/ui/safety.js
+          grep -q "'spotter-preview.main'" app/preview/js/core/state.js && ! grep -rqE "'spotter\.(main|backup\.|migrated)'" app/preview/js
+          rm -rf preview-src
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
