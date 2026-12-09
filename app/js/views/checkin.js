@@ -1,13 +1,14 @@
 // Check-in (A4 S2): sleep, energy (required), where (if both), pain per exercise.
 import { h } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { button, segmented, fieldError, muscleDot, cover } from '../ui/components.js';
+import { button, segmented, fieldError, muscleDot, cover, genderPick, sheet } from '../ui/components.js';
 import { go, refresh } from '../core/router.js';
-import { load } from '../core/state.js';
+import { load, save } from '../core/state.js';
 import { track } from '../core/events.js';
 import { fmtKg, plural } from '../core/format.js';
 import { haptic, animate, EASE } from '../core/motion.js';
 import { ENERGY } from '../data/labels.js';
+import { needsGender } from '../domain/suggest.js';
 import { exById, exName, dayTitle, dayColor, checkinRules } from '../domain/plan.js';
 import { planPreview, defaultWhere, trainingLocation, startWorkout, recordPain, returnOffer, takeBack, snoozeReturn } from '../core/session.js';
 import { ZONE_NOTE, RETURN_FACTOR, currentZone } from '../domain/pain.js';
@@ -19,9 +20,25 @@ const ci = { sleep: null, energy: DEFAULT_ENERGY, pains: [], where: null, error:
 const SLEEP_MIN = 4, SLEEP_MAX = 10;
 const sleepText = v => (v == null ? '—' : v <= SLEEP_MIN ? `≤${SLEEP_MIN}` : v >= SLEEP_MAX ? `${SLEEP_MAX}+` : fmtKg(v));
 
+// Engine phase 4b (F10): the first workout starts only after the sex question. It sets the cold-start weights (an unknown sex is the cautious column); «Не вказувати» is an answer.
+let genderSheetOpen = false;
+function askGender() {
+  if (genderSheetOpen) return;
+  genderSheetOpen = true;
+  let close = null;
+  const done = () => { genderSheetOpen = false; const st = load(); (st.dismissed ||= {}).genderAsked = true; save(); close?.(); };
+  close = sheet(h('div', { class: 'sheet-body' },
+    h('h2', { class: 'sheet-title' }, 'Для першої ваги'),
+    h('p', { class: 'sheet-text' }, 'Стартову вагу рахуємо за статтю й рівнем. Якщо не вкажеш, візьмемо обережну: це безпечніше, а після першого підходу ми підлаштуємось.'),
+    genderPick({ value: load().profile?.gender, onPick: id => { const st = load(); if (st.profile) { st.profile.gender = id === 'male' || id === 'female' ? id : null; save(); } } }),
+    h('div', { class: 'sheet-actions' }, button('Далі', { size: 'lg', onClick: done }))),
+  { label: 'Стать для першої ваги', dismissible: false, onClose: () => { genderSheetOpen = false; } });
+}
+
 export function checkinView() {
   const s = load();
   if (s.active) { go('#/workout', { replace: true }); return null; }
+  if (needsGender(s)) setTimeout(askGender, 0);
   if (!ci.where) ci.where = defaultWhere();
   const { dayType, exercises, variant, gaps } = planPreview(ci.where);
   ci.pains = ci.pains.filter(id => exercises.some(x => x.id === id));

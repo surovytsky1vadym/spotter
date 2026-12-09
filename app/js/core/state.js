@@ -39,7 +39,7 @@ export const fresh = () => ({
   prefs: {},            // muscle -> preferred exId (ranked first when available)
   lastWeights: {},      // exId -> { w, r, date }
   planEdits: {},        // dayTypeId -> { add: [exId], remove: [exId], sets: { exId: { sets, reps } } } (manual edits)
-  dismissed: {},        // one-off hints the user closed: { gymCard: true }
+  dismissed: {},        // one-off hints the user closed: { gymCard: true, genderAsked: true }
   model: { pain: {}, returns: {}, equip: normEquip(null), seed: {}, meso: { start: null } }, // engine v2: pain[region] = zone entry (domain/pain.js); returns[exId] = { region, at, used } (return path); equip = bar/plates/dumbbells/stack/body weight (domain/loads.js); seed[exId] = { w, r, stale, t } remembered working weight
   gym: null,            // "my gym" machine ids: null = everything available, else array of ids
   missed: emptyMissed(), // missed sessions (domain/missed.js): log of the user's choices, a pending carry (merge into a day / move to a date), what was already asked
@@ -71,7 +71,7 @@ export function migrate(st) {
   st.settings = { days: null, split: null, restSec: 90, location: null, weekdays: null, reminderTime: '18:00', ...obj(st.settings) };
   st.settings.minutes = clampMinutes(st.settings.minutes);
   if (typeof st.settings.reminderTime !== 'string' || !TIME_RE.test(st.settings.reminderTime)) st.settings.reminderTime = '18:00';
-  st.dismissed = Object.fromEntries(Object.entries(obj(st.dismissed)).filter(([k, v]) => k === 'gymCard' && v === true));
+  st.dismissed = Object.fromEntries(Object.entries(obj(st.dismissed)).filter(([k, v]) => (k === 'gymCard' || k === 'genderAsked') && v === true));
   const wd = st.settings.weekdays;
   st.settings.weekdays = Array.isArray(wd) ? [...new Set(wd.filter(d => Number.isInteger(d) && d >= 1 && d <= 7))].sort((a, b) => a - b) : null;
   if (st.settings.weekdays && !st.settings.weekdays.length) st.settings.weekdays = null;

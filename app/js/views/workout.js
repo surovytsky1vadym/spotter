@@ -14,7 +14,7 @@ import { MUSCLE, MUSCLE_ACC, MUSCLE_FAMILY, SWAP_REASONS, FAMILY_COLOR, EQUIPMEN
 import { followUpLevel } from '../domain/pain.js';
 import { exById, exName, dayColor, dayTitle, needsOf, timedSec } from '../domain/plan.js';
 import { lastExerciseNote, EX_NOTE_MAX } from '../domain/history.js';
-import { adviseFor, adviseBodyweight, repGoal, targetReps, stepFor } from '../domain/suggest.js';
+import { adviseFor, adviseBodyweight, repGoal, targetReps, stepFor, coldRank } from '../domain/suggest.js';
 import { probeResult, progWhyText } from '../domain/progression.js';
 import { calibrate, implOf, normEquip, whyText, incFor } from '../domain/loads.js';
 import { usesPlates, platesPerSide, syncWarmups, PLATES } from '../domain/barbell.js';
@@ -314,7 +314,7 @@ export function exerciseView(i) {
   // F1/F2: today's suggested weight (history → progression, none → conservative start).
   // The planned reps are the whole range (8–10): «hit» is the top, the safety rail uses the bottom.
   const planned = x.rx && !x.rx.legacy && !timed && x.rx.range[0] !== x.rx.range[1] ? `${x.rx.range[0]}–${x.rx.range[1]}` : x.reps;
-  const sug = e.bw || timed ? null : adviseFor(s, e, planned, w.checkin?.energy, x.rx);
+  const sug = e.bw || timed ? null : adviseFor(s, e, planned, w.checkin?.energy, x.rx, coldRank(s.history, w.exercises, w.exercises.indexOf(x)));
   const goalReps = !sug && !e.bw && !timed ? repGoal(s, e, planned, x.rx) : null;
   const bwAdv = e.bw && !timed ? adviseBodyweight({ ex: e, history: s.history, rx: x.rx, isBw: id => !!exById(id)?.bw }) : null;
   const whyOf = why => whyText(why) || progWhyText(why.key, why.vars);

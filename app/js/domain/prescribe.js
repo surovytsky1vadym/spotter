@@ -136,6 +136,7 @@ export function restLabel(sec) {
 // One Ukrainian line under the sets: why the rest is what it is.
 export function restWhy(rx) {
   if (!rx) return '';
+  if (rx.ss) return 'Суперсет із сусідньою вправою: підхід, одразу підхід парної, і лише тоді відпочинок. Так тренування вкладається в короткий час.';
   if (rx.scheme === 'top' || rx.row === 'main' || rx.rest >= 180) return 'Після важкого підходу сила відновлюється довше, і так наступний підхід буде таким же сильним.';
   if (rx.row === 'compound' || rx.row === 'bodyweight') return 'На базових вправах коротший відпочинок «з’їдає» повтори в наступних підходах.';
   return 'Для ізоляції довший відпочинок майже нічого не додає.';
@@ -153,17 +154,22 @@ export function restFor(rx, set = {}, settings = {}) {
   return Math.round(base / 5) * 5;
 }
 
-// ---------- E.3 session duration ----------
+// ---------- E.3 session duration (engine phase 4b F7) ----------
 const TEMPO = { main: 3, compound: 3, bodyweight: 3, iso: 2.5, core: 2.5 };
-export function warmupSetsGuess(rx, firstOfMuscle) {
-  if (!rx) return 0;
-  if (rx.row === 'main') return rx.scheme === 'top' || rx.range?.[1] <= 5 ? 3 : 2;   // batch 13: ramps are 2 sets (3 for heavy strength work)
-  if (rx.role === 'main') return 2;
-  if (firstOfMuscle && rx.row === 'compound') return 1;
+// Movement families: only the first compound of each one carries a ramp, as in the workout (barbell.js warmupIndexes).
+const FAMILY = { squat: 'legs', hinge: 'legs', lunge: 'legs', hpush: 'push', vpush: 'push', hpull: 'pull', vpull: 'pull' };
+export const familyOfId = id => FAMILY[EXMETA[id]?.pattern] || null;
+// Warm-up sets the first lift of a movement family needs. A heavy anchor has the whole ramp of F12 (3-5 sets), another main lift two, a machine or dumbbell press one.
+export function warmupSetsGuess(rx, firstOfFamily) {
+  if (!rx || !firstOfFamily) return 0;
+  if (rx.short) return rx.anchor && rx.row === 'main' ? 2 : rx.row === 'iso' || rx.row === 'bodyweight' ? 0 : 1;   // a short day: the anchor ramps in 2 sets, the next lift of a family in 1
+  if (rx.row === 'main') return rx.scheme === 'top' || rx.range?.[1] <= 5 ? 4 : 3;
+  if (rx.role === 'main') return rx.scheme ? 3 : 2;
+  if (rx.row === 'compound') return 1;
   return 0;
 }
-// x: { id, sets, reps, rx? } with `ex` resolved by the caller. Seconds for one exercise.
-export function exerciseSeconds(x, ex, { firstOfMuscle = false, settings = {}, rx: rxIn = null } = {}) {
+// x: { id, sets, reps, rx? } with `ex` resolved by the caller. Seconds for one exercise. `firstOfFamily`: it carries the family's ramp (`firstOfMuscle` is the old name).
+export function exerciseSeconds(x, ex, { firstOfFamily = false, firstOfMuscle = false, settings = {}, rx: rxIn = null } = {}) {
   const rx = rxIn || x.rx || null;
   const role = rx?.role || roleOf(ex);
   const timed = rx?.row === 'hold';
@@ -171,43 +177,105 @@ export function exerciseSeconds(x, ex, { firstOfMuscle = false, settings = {}, r
   const work = (timed ? reps : reps * (TEMPO[role] || 3)) + 10;
   let sec = 0;
   for (let j = 0; j < x.sets; j++) sec += work + restFor(rx || { rest: 90 }, { reps, index: j }, settings);
-  sec += warmupSetsGuess(rx, firstOfMuscle) * (25 + 50);
+  sec += warmupSetsGuess(rx, firstOfFamily || firstOfMuscle) * (25 + 50);
   sec += ex && ex.equip === 'barbell' ? 60 : 30;   // setup and walking
   return sec;
 }
 export const GENERAL_WARMUP_MIN = 4;
 export const roundUp5 = min => Math.ceil(min / 5 - 1e-9) * 5;
-// Raw minutes (not rounded) for a list of plan items. `exOf(id)` -> exercise.
+// Raw minutes (not rounded) for a list of plan items. `exOf(id)` -> exercise. A warm-up is counted for the first exercise of each movement family only;
+// a day with no compound at all has one light opener. A superset (items sharing rx.ss) rests once per round: the shorter rest runs inside the longer.
 export function dayMinutes(items, exOf, settings = {}) {
   const seen = new Set();
-  let sec = 0;
-  for (const x of items) {
+  let sec = 0, sawFamily = false;
+  const restOf = x => { const reps = Number(x.reps) || 10; return restFor(x.rx || { rest: 90 }, { reps, index: 0 }, settings); };
+  const ss = new Map();
+  items.forEach((x, i) => {
     const ex = exOf(x.id);
-    const first = ex && !seen.has(ex.muscle); if (ex) seen.add(ex.muscle);
-    sec += exerciseSeconds(x, ex, { firstOfMuscle: first, settings });
-  }
+    const fam = ex ? familyOfId(ex.id) : null;
+    const first = !!fam && !seen.has(fam); if (fam) { seen.add(fam); sawFamily = true; }
+    sec += exerciseSeconds(x, ex, { firstOfFamily: first, settings });
+    const tag = x.rx?.ss; if (tag) { if (!ss.has(tag)) ss.set(tag, []); ss.get(tag).push(x); }
+  });
+  if (!sawFamily && items.length) sec += 25 + 50;   // the light opener
+  for (const pair of ss.values()) if (pair.length === 2) sec -= Math.min(pair[0].sets, pair[1].sets) * Math.min(restOf(pair[0]), restOf(pair[1]));
   return GENERAL_WARMUP_MIN + sec / 60;
 }
 
 export const MIN_MINUTES = 20, MAX_MINUTES = 150, DEFAULT_MINUTES = 60;
 export const clampMinutes = n => (Number.isFinite(+n) && +n > 0 ? Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, Math.round(+n))) : null);
 
+// One set count on an item; a top-set scheme keeps its back-off count in step (1 top set + back-offs).
+export const withSets = (x, n) => ({ ...x, sets: n, rx: x.rx ? { ...x.rx, sets: n, ...(x.rx.scheme === 'top' ? { back: Math.max(0, n - 1) } : {}) } : x.rx });
+
+// ---------- short sessions (F7): 3 exercises x 3 sets, a superset, shorter rests ----------
+export const SHORT_MIN = 40;
+const SHORT_REST = { main: 120, compound: 90, bodyweight: 90, iso: 60, core: 60, calves: 60, hold: 60 };
+const isLegs = id => familyOfId(id) === 'legs';
+const PULLS = new Set(['hpull', 'vpull']), PUSHES = new Set(['hpush', 'vpush']);
+const kindOf = id => { const p = EXMETA[id]?.pattern; return PUSHES.has(p) ? 'push' : PULLS.has(p) ? 'pull' : null; };
+// Pairs two lifts of a short day into a superset: a press with a pull (the coach's pair), else two lifts of different muscles that are not heavy leg work.
+// Returns the items in the same order with `rx.ss` set on the pair (and the partner moved right behind the first of the pair).
+export function tagSupersets(items, exOf) {
+  const out = items.map(x => (x.rx?.ss ? { ...x, rx: (({ ss, ...r }) => r)(x.rx) } : x));
+  const used = new Set();
+  const ok = i => !used.has(i) && !isLegs(out[i].id) && out[i].rx?.scheme !== 'top';
+  const findPair = () => {
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+      if (ok(i) && ok(j) && kindOf(out[i].id) && kindOf(out[j].id) && kindOf(out[i].id) !== kindOf(out[j].id)) return [i, j];
+    }
+    const idx = out.map((_, i) => i).filter(ok);
+    if (idx.length >= 2) { const [i, j] = idx.slice(-2); if (exOf(out[i].id)?.muscle !== exOf(out[j].id)?.muscle) return [i, j]; }
+    return null;
+  };
+  for (const tag of ['a', 'b']) {
+    const pair = findPair(); if (!pair) break;
+    const [i, j] = pair; used.add(i); used.add(j);
+    out[i] = { ...out[i], rx: { ...out[i].rx, ss: tag } };
+    out[j] = { ...out[j], rx: { ...out[j].rx, ss: tag } };
+  }
+  // the partner goes right behind the first of the pair
+  const res = [];
+  for (const x of out) {
+    if (x.rx?.ss && res.some(y => y.rx?.ss === x.rx.ss)) continue;
+    res.push(x);
+    if (x.rx?.ss) res.push(out.find(y => y !== x && y.rx?.ss === x.rx.ss));
+  }
+  return res;
+}
+// The short-day shape of one item: at most 3 sets, rests of 120 / 90 / 60 s by class (never longer than the class rest it had).
+export function shortItem(x) {
+  const x3 = x.sets > 3 ? withSets(x, 3) : x;
+  const rest = Math.min(x3.rx?.rest ?? 90, SHORT_REST[x3.rx?.row] ?? 90);
+  return { ...x3, rx: x3.rx ? { ...x3.rx, rest, short: true } : x3.rx };
+}
+
 // Fits a day to a budget. items: in priority order (index 0 = the anchor, last = first to go); each { id, sets, reps, rx }.
-// Drops the lowest-priority work first (down to 4 exercises), then trims its sets (to 2), then drops down to 3 exercises, then trims the
+// A budget of 40 minutes or less is a short day: 3 exercises x 3 sets, rests of 120 / 90 / 60 s, a press + pull superset; then it is trimmed the same way as a long one.
+// Otherwise: drops the lowest-priority work first (down to 4 exercises), then trims its sets (to 2), then drops down to 3 exercises, then trims the
 // anchor itself to 2 sets, then (budgets near the 20-minute minimum) drops to the anchor alone. The anchor is never removed. Returns the kept items in the same order.
-export function fitToBudget(items, budget, exOf, settings = {}) {
+export function fitToBudget(items, budget, exOf, settings = {}, { short: shortIn = null } = {}) {
   let out = items.map(x => ({ ...x }));
   if (!(budget > 0)) return out;
+  const short = shortIn ?? budget <= SHORT_MIN;   // the frozen A4 day is fitted with slack, so the caller says whether it is a short day
+  if (short) {
+    // 3 exercises x 3 sets is the floor; a 4th or 5th lift joins when the budget holds it without cutting any set
+    const base = out.map(shortItem);
+    for (const keep of [5, 4, 3]) {
+      const cand = tagSupersets(base.slice(0, keep), exOf);
+      if (keep <= 3 || (cand.length === keep && dayMinutes(cand, exOf, settings) <= budget + 1e-9)) { out = cand; break; }
+    }
+  }
   const over = () => dayMinutes(out, exOf, settings) > budget + 1e-9;
   let guard = 200;
   while (over() && guard-- > 0) {
     const tail = out.length - 1;
     if (out.length > 4 && tail > 0) { out.pop(); continue; }
     const trim = [...out.keys()].reverse().find(k => k > 0 && out[k].sets > 2 && out[k].rx?.scheme !== 'top');
-    if (trim != null) { out[trim].sets -= 1; continue; }
+    if (trim != null) { out[trim] = withSets(out[trim], out[trim].sets - 1); continue; }
     if (out.length > 3 && tail > 0) { out.pop(); continue; }
-    if (out[0].sets > 2) { out[0].sets -= 1; continue; }   // a top-set anchor keeps its top set and loses back-offs
-    if (out.length > 1 && tail > 0) { out.pop(); continue; }   // a very short budget: the anchor and what still fits, down to the anchor alone
+    if (out[0].sets > 2) { out[0] = withSets(out[0], out[0].sets - 1); continue; }   // a top-set anchor keeps its top set and loses back-offs
+    if (out.length > 1 && tail > 0) { out.pop(); if (short) out = tagSupersets(out, exOf); continue; }   // a very short budget: the anchor and what still fits, down to the anchor alone
     break;
   }
   return out;

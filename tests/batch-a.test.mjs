@@ -137,8 +137,8 @@ test('heavy ramp property (500 random cases): strictly increasing, loadable, >= 
   }
 });
 test('T11: squat 140 x 3 and bench single 127,5 ramps; machine lifts get two steps', () => {
-  assert.deepEqual(heavyRamp(140, { reps: 3, rir: 2 }).map(s => [s.w, s.r]), [[20, 10], [55, 5], [77.5, 3], [97.5, 2], [120, 1]]);
-  assert.deepEqual(heavyRamp(127.5, { reps: 1, rir: 2 }).map(s => [s.w, s.r]), [[20, 10], [50, 5], [70, 3], [90, 2], [102.5, 1], [115, 1]]);
+  assert.deepEqual(heavyRamp(140, { reps: 3, rir: 2 }).map(s => [s.w, s.r]), [[20, 10], [65, 5], [92.5, 3], [120, 1]]);
+  assert.deepEqual(heavyRamp(127.5, { reps: 1, rir: 2 }).map(s => [s.w, s.r]), [[20, 10], [57.5, 5], [82.5, 3], [107.5, 1]]);
   assert.deepEqual(stackRamp(200).map(s => [s.w, s.r]), [[90, 5], [130, 3]]);
   assert.equal(heavyRamp(25, {}), null, 'a work load within bar + 10 uses the light rule');
   // the configured bar is respected
@@ -234,7 +234,8 @@ test('E.3: duration model counts sets x (work + rest), warm-ups and setup; heavi
   assert.ok(plan.estMinutesRaw(full) > plan.estMinutesRaw(light));
   const one = [{ id: 'db_curl', sets: 3, reps: 10 }];
   const m = plan.estMinutesRaw(one, { restMode: 'fixed', restSec: 60 });
-  assert.ok(Math.abs(m - (rx.GENERAL_WARMUP_MIN + (3 * (10 * 2.5 + 10 + 60) + 30) / 60)) < 1e-9, `${m}`);
+  // engine phase 4b: a day with no compound at all has one light opener (25 s + 50 s rest), as the workout does
+  assert.ok(Math.abs(m - (rx.GENERAL_WARMUP_MIN + (3 * (10 * 2.5 + 10 + 60) + 30 + 75) / 60)) < 1e-9, `${m}`);
   assert.equal(plan.estMinutes(one) % 5, 0);
 });
 test('time fit: estimated minutes never exceed the budget (20–150 min), the anchor is never dropped, shorter budgets drop the tail first', () => {
