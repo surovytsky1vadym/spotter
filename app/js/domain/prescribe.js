@@ -136,6 +136,7 @@ export function restLabel(sec) {
 // One Ukrainian line under the sets: why the rest is what it is.
 export function restWhy(rx) {
   if (!rx) return '';
+  if (rx.ss) return 'Суперсет із сусідньою вправою: підхід, одразу підхід парної, і лише тоді відпочинок. Так тренування вкладається в короткий час.';
   if (rx.scheme === 'top' || rx.row === 'main' || rx.rest >= 180) return 'Після важкого підходу сила відновлюється довше, і так наступний підхід буде таким же сильним.';
   if (rx.row === 'compound' || rx.row === 'bodyweight') return 'На базових вправах коротший відпочинок «з’їдає» повтори в наступних підходах.';
   return 'Для ізоляції довший відпочинок майже нічого не додає.';

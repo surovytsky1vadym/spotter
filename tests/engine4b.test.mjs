@@ -260,3 +260,7 @@ test('F10 state: dismissed.genderAsked survives the migration, junk is dropped',
   const st = migrate({ ...fresh(), dismissed: { genderAsked: true, gymCard: true, junk: true } });
   assert.deepEqual(st.dismissed, { gymCard: true, genderAsked: true });
 });
+test('F7 the workout screen says what a superset is (one line under the rest)', () => {
+  assert.match(rxm.restWhy({ ss: 'a', row: 'compound', rest: 90 }), /Суперсет/);
+  assert.doesNotMatch(rxm.restWhy({ row: 'compound', rest: 90 }), /Суперсет/);
+});
