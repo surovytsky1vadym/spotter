@@ -167,7 +167,7 @@ Later: notifications on mobile → Batch 15; save cost per tap and the refactor 
 ### Engine phase 4 (after the coach audit)
 Split by the coach's ranking (coach.md §4А). A4 decisions taken by product quality: beginner 4×10 = +step (no 40→35→30), vertical pull alternates with the shoulder press slot, ≤40 min = 3 exercises × 3 with a superset, sex asked before the first workout, beginners only reactive deloads for 8–12 weeks.
 - [x] E4a — progression + selection + pain: coach items 1, 2, 5. Done on batch-e4a-progression (spec-changes rows 98–112).
-- E4b — strengthen the shoulder press-cap test so it exercises withSets (E4a review note: the amber dose cuts the bench first). Time model + weekly volume balancer, warm-up to 80–85 %, cold start (−7/−10 % 2nd/3rd lift per muscle): items 3, 6, 8.
+- E4b (running 2026-12-09, owner «роби наступний батч») — strengthen the shoulder press-cap test so it exercises withSets (E4a review note: the amber dose cuts the bench first). Time model + weekly volume balancer, warm-up to 80–85 %, cold start (−7/−10 % 2nd/3rd lift per muscle): items 3, 6, 8.
 - E4c — plateau exit (from E4a: a lifter stuck inside the range now holds the same load indefinitely; the old «never frozen > 5 sessions» check went with the sawtooth reset — give a planned way out: rep-target ladder, variation swap or the block deload, and test «never the same load and reps for more than N sessions» again). Mesocycle 4+1 for muscle/cut/maintenance, «Сила» advanced, sets report per muscle: items 4, 7, 9. Then the coach re-audits.
 - From ~/spotter-preview/review-experts/coach.md: the ranked engine changes the coach accepts from programming-2026.md (mesocycle volume ramp + deload for «Маса», per-lift reactive deload, RP soreness/pump feedback, rep ladder, −7 % second lift per muscle, e1RM transfer/caps, break decay, beginner intro week …). Owner decides on anything that changes the A4 beginner plan (e.g. 3×10 vs 4×10).
 
@@ -179,5 +179,13 @@ Split by the coach's ranking (coach.md §4А). A4 decisions taken by product qua
 - Progress: «Особисті рекорди» merged into «Вправи» (cup on the row); 12-week charts and heat map hidden under 3 weeks of data; one hero period; one streak element.
 - Finish: «Наступного разу» on top, volume lower, «16/20» once, one «Поділитися» with the story card inside, rating 1–5 → Легко/Якраз/Важко words, cool-down before finishing.
 - Skips: «Пропущено · Повернути» toast; skipped exercises and sessions visible in summary/Activity; missed banner merged into the Home hero; history card simplified.
+### Owner ideas (2026-12-09, parked — owner decides before they become batches)
+- Cardio in the plan (separate days, finisher or warm-up).
+- Picking machines mid-workout: swap to a machine that is free right now.
+- «Прогнозове тестування» — clarify with the owner (progress / e1RM forecast, or simulated users testing the plan ahead).
+- Quick +kg in the UI (e.g. +2.5 / +5 next to the weight field).
+- Refresh the exercise cards.
+- Body-weight tracking (log, chart, maybe plan effects).
+
 ### Also still open
 Full 3-viewport acceptance run; trivial-session «save without counting»; 75-min request lands 65–70 min; weekly-ring sets after check-in cuts; #/reveal and #/settings/body missing from the lint routes; plus the older «Open» list above.
