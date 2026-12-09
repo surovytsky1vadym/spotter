@@ -85,10 +85,11 @@ function liftE1rm(lift, { history, seeds, now }) {
   return best;
 }
 
+export const COLD_RANK = [1, 0.93, 0.9];
 // → { kg, kind: 'up'|'down'|'cold'|'bar'|'stale', why: { key, vars }|null, low?: true } | null (nothing to suggest: hold, bodyweight, unknown implement).
 // ctx: { ex, history, plannedReps, energy, equip (raw model.equip), gender, level, seeds (model.seed), zones, now }
 export function adviseLoad(ctx) {
-  const { ex, history = [], plannedReps, energy = null, gender = null, level = null, seeds = null, zones = null, now = Date.now(), rx = null } = ctx;
+  const { ex, history = [], plannedReps, energy = null, gender = null, level = null, seeds = null, zones = null, now = Date.now(), rx = null, coldRank = 0 } = ctx;
   const impl = implOf(ex);
   if (!ex || !impl) return null;
   const eq = normEquip(ctx.equip);
@@ -160,7 +161,9 @@ export function adviseLoad(ctx) {
   }
   if (e1rm == null) { const g = e1rmGuess(ex.id, { bw: eq.bw, gender, level }); if (g) e1rm = g.e1rm; }
   if (e1rm == null) return minLoadAdvice(impl, eq);
-  const start = startFromE1rm(e1rm, { top, factor: factor * (stale ? STALE_FACTOR : 1), impl, eq });
+  // Engine phase 4b (coach #5): the 2nd lift of a muscle in a session is 7 % lighter and the 3rd 10 %, while the lifter has no history of it (a remembered weight of their own is exact).
+  const rankFactor = sd && sd.w > 0 && sd.r > 0 ? 1 : COLD_RANK[Math.min(2, Math.max(0, coldRank | 0))];
+  const start = startFromE1rm(e1rm, { top, factor: factor * rankFactor * (stale ? STALE_FACTOR : 1), impl, eq });
   const kg = start.kg;
   const why = stale ? { key: 'load.stale.long', vars: { w: kg } }
     : start.clipped && isBarImpl(impl) ? { key: 'load.bar', vars: { bar: kg } } : { key: 'load.cold', vars: { w: kg } };
@@ -170,11 +173,22 @@ export function adviseLoad(ctx) {
 const minLoadAdvice = (impl, eq) => { const kg = minLoad(impl, eq); return { kg, kind: 'cold', why: { key: 'load.cold', vars: { w: kg } }, low: true }; };
 
 // State-aware wrapper for the views: reads the equipment, remembered weights, profile and pain zones.
-export function adviseFor(state, ex, plannedReps, energy, rx = null) {
+export function adviseFor(state, ex, plannedReps, energy, rx = null, coldRank = 0) {
   const m = state.model || {};
-  return adviseLoad({ ex, history: state.history, plannedReps, energy, rx, equip: m.equip, seeds: m.seed, gender: state.profile?.gender, level: state.profile?.level,
+  return adviseLoad({ ex, history: state.history, plannedReps, energy, rx, coldRank, equip: m.equip, seeds: m.seed, gender: state.profile?.gender, level: state.profile?.level,
     zones: zonesOf(m.pain, state.profile?.injuries || [], Date.now()) });
 }
+
+// Place of a lift among the lifts of the same muscle in the workout that have no history yet: 0 for the first, 1 for the second, 2 for the third and later.
+// A lift with a history of its own is 0 (its load comes from the history). `exercises`: the workout's list, `i`: the lift asked about.
+export function coldRank(history, exercises, i) {
+  const x = exercises?.[i];
+  if (!x || exposures(history || [], x.id).length) return 0;
+  return exercises.slice(0, i).filter(y => !y.skipped && y.muscle === x.muscle && !exposures(history || [], y.id).length).length;
+}
+
+// Engine phase 4b (F10): the sex question comes before the first workout, once: no answer yet, no workout done, nothing running. «Не вказувати» counts as the answer (dismissed.genderAsked).
+export const needsGender = s => !!s.profile && !s.profile.gender && !s.dismissed?.genderAsked && !(s.history || []).length && !s.active;
 
 // While progression holds the weight (no load suggestion), the rep goal for the next session; null otherwise.
 // → number | null. Call only when adviseFor() returned null.

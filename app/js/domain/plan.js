@@ -308,18 +308,18 @@ function assemble(picks, dayType, ctx, goal, variant = 0) {
   let keepN = 3;
   if (short) {   // 3 lifts, a 4th or 5th when the budget holds them, but never more lifts than the 45-minute day of the same plan
     const normal = cand.slice(0, n).map(({ e }, i) => itemFor(e, ctx, goal, i === 0 && ['main', 'compound'].includes(roleOf(e)), legacy));
-    keepN = Math.max(3, Math.min(5, fitToBudget(normal, (legacy ? LEGACY_SLACK_MIN : 0) + SHORT_MIN + 5, exById, ctx.rest || {}).length));
+    keepN = Math.max(3, Math.min(5, fitToBudget(normal, (legacy ? LEGACY_SLACK_MIN : 0) + SHORT_MIN + 5, exById, ctx.rest || {}, { short: false }).length));
   }
   const kept = short ? pickShort(week.lists, week.pos, cand.map(c => c.k), keepN).map(k => cand.find(c => c.k === k)) : cand.slice(0, n);
   let items = kept.map(({ e }, i) => itemFor(e, ctx, goal, i === 0 && ['main', 'compound'].includes(roleOf(e)), legacy));
   // The frozen A4 day (about 60 min) is fitted too, so a short budget is never ignored; the slack keeps the A4 plan whole for the default 60 (its estimate rounds to 60).
-  if (ctx.minutes) items = fitToBudget(items, budget, exById, ctx.rest || {});
+  if (ctx.minutes) items = fitToBudget(items, budget, exById, ctx.rest || {}, { short });
   if (!legacy) {
     // anchor first; then by class; within the compounds a barbell lift goes before a machine or dumbbell one
     const key = x => (x.rx.anchor ? -1 : roleOrder[x.rx.role] ?? 1) * 10 - (x.rx.role === 'compound' && exById(x.id).equip === 'barbell' ? 1 : 0);
     items = items.map((x, i) => ({ x, i })).sort((a, b) => key(a.x) - key(b.x) || a.i - b.i).map(o => o.x);
     // the order decides which lift carries a family's warm-up, so the fit is checked once more in the final order
-    if (ctx.minutes) items = fitToBudget(items, budget, exById, ctx.rest || {});
+    if (ctx.minutes) items = fitToBudget(items, budget, exById, ctx.rest || {}, { short });
   }
   const ids = new Set(items.map(x => x.id));
   const keptKs = new Set(kept.filter(x => ids.has(x.e.id)).map(x => x.k));

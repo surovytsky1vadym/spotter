@@ -253,10 +253,10 @@ export function shortItem(x) {
 // A budget of 40 minutes or less is a short day: 3 exercises x 3 sets, rests of 120 / 90 / 60 s, a press + pull superset; then it is trimmed the same way as a long one.
 // Otherwise: drops the lowest-priority work first (down to 4 exercises), then trims its sets (to 2), then drops down to 3 exercises, then trims the
 // anchor itself to 2 sets, then (budgets near the 20-minute minimum) drops to the anchor alone. The anchor is never removed. Returns the kept items in the same order.
-export function fitToBudget(items, budget, exOf, settings = {}) {
+export function fitToBudget(items, budget, exOf, settings = {}, { short: shortIn = null } = {}) {
   let out = items.map(x => ({ ...x }));
   if (!(budget > 0)) return out;
-  const short = budget <= SHORT_MIN;
+  const short = shortIn ?? budget <= SHORT_MIN;   // the frozen A4 day is fitted with slack, so the caller says whether it is a short day
   if (short) {
     // 3 exercises x 3 sets is the floor; a 4th or 5th lift joins when the budget holds it without cutting any set
     const base = out.map(shortItem);

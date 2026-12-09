@@ -62,8 +62,9 @@ export function loadables(impl, eq, upTo = 200) {
 export const BASE_RATIO = { squat: 0.75, hinge: 0.9, bench: 0.6, row: 0.55, ohp: 0.4, pulldown: 0.55 };   // [H] e1RM / body weight, untrained male
 export const LEVEL_MULT = { beginner: 1, returning: 1.2, intermediate: 1.5, advanced: 1.9 };               // [H]
 const LOWER = new Set(['squat', 'hinge', 'isoL']);
-// Female multipliers (lower x0.8, upper x0.7); unknown sex sits in between, so a skipped question never leaves a lifter at the bar for ever.
-const SEX = { male: [1, 1], female: [0.8, 0.7], unknown: [0.88, 0.88] };
+// Female multipliers (lower x0.8, upper x0.7). Engine phase 4b (F10): an unknown sex is cautious like the female column, never in between: for a typical woman
+// with a year in the gym the old 0.88 start was ~6RM, so the first set failed. The Легко tap still adds up to +20 % a set, so a man is not stuck at the bar.
+export const SEX = { male: [1, 1], female: [0.8, 0.7], unknown: [0.8, 0.7] };
 // Body weight assumed when it is not given (the cold start is then an even more careful guess).
 export const ASSUMED_BW = { male: 78, female: 62, unknown: 70 };
 export const sexOf = g => (g === 'male' || g === 'female' ? g : 'unknown');
