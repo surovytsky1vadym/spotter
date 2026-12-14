@@ -31,7 +31,7 @@ export const DAY_PHOTO = {
 // object-position overrides so the subject survives 9:16 and 3:2 center crops.
 // Anything not listed uses '50% 50%'.
 export const FOCUS = {
-  [P('onb-1')]: '25% 50%',
+  [P('onb-1')]: '50% 30%',
   [P('onb-2')]: '55% 30%',
   [P('onb-3')]: '50% 62%',
   [P('day-push')]: '75% 40%',

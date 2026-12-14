@@ -4,7 +4,7 @@ All photos are self-hosted in `app/img/photos/` (resized to max 1400 px, recompr
 
 | File | Photographer | Source | License |
 |---|---|---|---|
-| `onb-1.jpg` | Rodrigo Rodrigues \| WOLF ΛRT | https://unsplash.com/photos/78E-sY8mVsM | Unsplash License |
+| `onb-1.jpg` | Pexels photo 31849591 (Muscular Man Posing Confidently in Gym) | https://www.pexels.com/photo/muscular-man-posing-confidently-in-gym-31849591/ | Pexels License |
 | `onb-2.jpg` | Ketut Subiyanto | https://www.pexels.com/photo/man-in-black-tank-top-and-blue-shorts-using-a-phone-4720533/ | Pexels License |
 | `onb-3.jpg` | Klaus Nielsen | https://www.pexels.com/photo/determined-black-woman-practicing-vasisthasana-posture-6303463/ | Pexels License |
 | `day-push.jpg` | Tima Miroshnichenko | https://www.pexels.com/photo/man-lifting-weights-5327556/ | Pexels License |
