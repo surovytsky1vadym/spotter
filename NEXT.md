@@ -179,6 +179,14 @@ Split by the coach's ranking (coach.md §4А). A4 decisions taken by product qua
 - Progress: «Особисті рекорди» merged into «Вправи» (cup on the row); 12-week charts and heat map hidden under 3 weeks of data; one hero period; one streak element.
 - Finish: «Наступного разу» on top, volume lower, «16/20» once, one «Поділитися» with the story card inside, rating 1–5 → Легко/Якраз/Важко words, cool-down before finishing.
 - Skips: «Пропущено · Повернути» toast; skipped exercises and sessions visible in summary/Activity; missed banner merged into the Home hero; history card simplified.
+### Batch 24 — Settings like iOS, ± set, organic Home header (owner 2026-12-15, runs now)
+- Settings are overloaded: regroup like iPhone Settings — short grouped lists (inset rounded groups with section titles), one line per row with value on the right and a chevron into a sub-page; rare/destructive items (export/import, recovery code, «Почати спочатку») at the bottom in their own groups. No setting lost; nothing changes behaviour.
+- Workout: add or remove a set on the current exercise (owner feature). Removing never deletes a logged set without undo; the plan and progression treat added/removed sets correctly; history and Progress count what was done.
+- Home header «Сьогодні» → something organic (today is always today): e.g. the day's state («Тренування дня», «День відпочинку», «Продовжимо?») or a time-of-day greeting, with the date kept as the kicker.
+
+### Later (owner 2026-12-15)
+- Redesign the plan calendar and how plan changes are shown/made (calendar.js, plan-edit.js, missed-session moves).
+
 ### Owner ideas (2026-12-09, parked — owner decides before they become batches)
 - Cardio in the plan (separate days, finisher or warm-up).
 - Picking machines mid-workout: swap to a machine that is free right now.
