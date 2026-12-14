@@ -184,8 +184,9 @@ Split by the coach's ranking (coach.md §4А). A4 decisions taken by product qua
 - Workout: add or remove a set on the current exercise (owner feature). Removing never deletes a logged set without undo; the plan and progression treat added/removed sets correctly; history and Progress count what was done.
 - Home header «Сьогодні» → something organic (today is always today): e.g. the day's state («Тренування дня», «День відпочинку», «Продовжимо?») or a time-of-day greeting, with the date kept as the kicker.
 
-### Batch 25 — Wow pass (owner 2026-12-15, «зроби мені супер вау за один присіст»; runs in parallel with 24)
-- Motion and delight without touching settings.js, home.js or workout.js (Batch 24 owns them): screen transitions, record/finish celebration, animated Progress charts and counters, onboarding/quiz motion, haptics, skeleton-to-content reveals, micro-interactions on buttons and chips. prefers-reduced-motion respected; smooth on iPhone SE; no new dependencies over ~30 KB.
+### Batch 25 — Product «wow» redesign (owner 2026-12-15: not separate features — the whole product: newest planning, restructure, exercise card «дуже душна»)
+- Step 1 (running): one product vision by an Opus product designer + coach → ~/spotter-preview/redesign-2026-12/VISION.md: IA, every screen, exercise card, workout flow, planning/calendar UX, engine E4c, motion system; split into parallel slices with file ownership.
+- Step 2: builders implement the slices in parallel worktrees, merge, full tests, preview.
 
 ### Later (owner 2026-12-15)
 - Redesign the plan calendar and how plan changes are shown/made (calendar.js, plan-edit.js, missed-session moves).
