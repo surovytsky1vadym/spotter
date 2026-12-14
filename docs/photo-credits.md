@@ -4,9 +4,9 @@ All photos are self-hosted in `app/img/photos/` (resized to max 1400 px, recompr
 
 | File | Photographer | Source | License |
 |---|---|---|---|
-| `onb-1.jpg` | Pexels photo 31849591 (Muscular Man Posing Confidently in Gym) | https://www.pexels.com/photo/muscular-man-posing-confidently-in-gym-31849591/ | Pexels License |
+| `onb-1.jpg` | Samuel Girven | https://unsplash.com/photos/a-man-in-a-gym-lifting-a-pair-of-dumbbells-Pv97-3sdjdY | Unsplash License |
 | `onb-2.jpg` | Ketut Subiyanto | https://www.pexels.com/photo/man-in-black-tank-top-and-blue-shorts-using-a-phone-4720533/ | Pexels License |
-| `onb-3.jpg` | Klaus Nielsen | https://www.pexels.com/photo/determined-black-woman-practicing-vasisthasana-posture-6303463/ | Pexels License |
+| `onb-3.jpg` | Pexels photo 39134632 (Focused Female Athlete Preparing for Workout) | https://www.pexels.com/photo/focused-female-athlete-preparing-for-workout-39134632/ | Pexels License |
 | `day-push.jpg` | Tima Miroshnichenko | https://www.pexels.com/photo/man-lifting-weights-5327556/ | Pexels License |
 | `day-pull.jpg` | Richard R | https://unsplash.com/photos/-jdfUP2N7Os | Unsplash License |
 | `day-legs.jpg` | Andrew Valdivia | https://unsplash.com/photos/ZW_TNzH1KiA | Unsplash License |

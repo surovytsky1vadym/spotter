@@ -33,7 +33,7 @@ export const DAY_PHOTO = {
 export const FOCUS = {
   [P('onb-1')]: '50% 30%',
   [P('onb-2')]: '55% 30%',
-  [P('onb-3')]: '50% 62%',
+  [P('onb-3')]: '50% 30%',
   [P('day-push')]: '75% 40%',
   [P('day-pull')]: '50% 40%',
   [P('day-legs')]: '50% 35%',
