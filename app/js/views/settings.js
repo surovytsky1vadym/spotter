@@ -376,7 +376,9 @@ async function startOver() {
   if (!ok) return;
   track('reset', {});
   await flush();
+  const old = load().uid;
   reset();
+  track('uid_linked', { prev: old, chain: load().prevUids });
   try { sessionStorage.removeItem('spotter.quiz'); } catch {}
   go('#/welcome', { replace: true, dir: 'fade' });
 }

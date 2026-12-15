@@ -49,7 +49,29 @@ export function normalizeEvents(input) {
     out.push({ id, uid, ts, type, props, tz: typeof raw.tz === 'string' ? raw.tz : '', t });
   }
   out.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
-  return out;
+  return aliasUids(out);
+}
+
+/** «Почати спочатку» gives a new uid and sends uid_linked { prev, chain }. Every uid in a chain becomes the earliest (canonical) one, so one person is one user. */
+export function aliasUids(events) {
+  const parent = new Map(); // uid -> the uid it replaced
+  for (const e of events) {
+    if (e.type !== 'uid_linked') continue;
+    const chain = Array.isArray(e.props.chain) ? e.props.chain.filter((x) => typeof x === 'string' && x) : [];
+    if (typeof e.props.prev === 'string' && e.props.prev && !chain.includes(e.props.prev)) chain.push(e.props.prev);
+    let child = e.uid;
+    for (let i = chain.length - 1; i >= 0; i--) {
+      if (chain[i] !== child && !parent.has(child)) parent.set(child, chain[i]);
+      child = chain[i];
+    }
+  }
+  if (!parent.size) return events;
+  const canon = (uid) => {
+    const seen = new Set([uid]);
+    while (parent.has(uid) && !seen.has(parent.get(uid))) { uid = parent.get(uid); seen.add(uid); }
+    return uid;
+  };
+  return events.map((e) => (parent.has(e.uid) ? { ...e, uid: canon(e.uid) } : e));
 }
 
 // ---------- calendar helpers ----------
