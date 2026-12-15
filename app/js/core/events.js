@@ -20,6 +20,14 @@ export function track(type, props = {}) {
   queueMicrotask(flush);
 }
 
+// Test traffic (local dev server, unit tests, Playwright) is queued like any other but never leaves the device.
+const LOCAL_HOSTS = ['', 'localhost', '127.0.0.1', '::1', '[::1]'];
+export function sendAllowed(env) {
+  const host = env ? env.hostname : (typeof location !== 'undefined' ? location.hostname : '');
+  const driven = env ? env.webdriver : (typeof navigator !== 'undefined' && navigator.webdriver);
+  return !LOCAL_HOSTS.includes(String(host || '').toLowerCase()) && driven !== true;
+}
+
 function body(events, withBackup) {
   const s = load();
   const payload = { events };
@@ -30,7 +38,7 @@ function body(events, withBackup) {
 // text/plain keeps the request "simple", so Apps Script needs no CORS preflight.
 export async function flush({ backup = false } = {}) {
   const s = load();
-  if (!CONFIG.endpoint || flushing || !navigator.onLine) return false;
+  if (!CONFIG.endpoint || !sendAllowed() || flushing || !navigator.onLine) return false;
   if (!s.queue.length && !backup) return true;
   flushing = true;
   const batch = s.queue.slice(0, 200);
@@ -58,7 +66,7 @@ export async function flush({ backup = false } = {}) {
 // Last-chance delivery when the app goes to the background.
 export function beacon() {
   const s = load();
-  if (!CONFIG.endpoint || !s.queue.length || !navigator.sendBeacon) return;
+  if (!CONFIG.endpoint || !sendAllowed() || !s.queue.length || !navigator.sendBeacon) return;
   const batch = s.queue.slice(0, 200);
   const ok = navigator.sendBeacon(CONFIG.endpoint, new Blob([body(batch, true)], { type: 'text/plain;charset=utf-8' }));
   if (ok) {
@@ -78,4 +86,4 @@ export async function restore(uid, secret) {
   return { ...data.state, uid, secret };
 }
 
-addEventListener('online', () => flush());
+if (typeof addEventListener === 'function') addEventListener('online', () => flush());

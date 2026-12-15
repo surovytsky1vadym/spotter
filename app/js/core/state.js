@@ -16,6 +16,7 @@ export const fresh = () => ({
   v: 5,
   uid: 'SP-' + randomCode(4),
   secret: randomCode(8),
+  prevUids: [],         // uids this person had before «Почати спочатку», oldest first (dashboards merge them into one user)
   createdAt: new Date().toISOString(),
   nick: '',
   ref: null,
@@ -72,6 +73,7 @@ export function migrate(st) {
   st.lastWeights = obj(st.lastWeights);
   if (!Array.isArray(st.history)) st.history = [];
   if (!Array.isArray(st.queue)) st.queue = [];
+  st.prevUids = strs(st.prevUids);
   migrateModel(st);
   if (st.profile) {
     const p = st.profile;
@@ -134,8 +136,10 @@ export function replace(next) {
 }
 
 export function reset() {
+  const prev = cache && typeof cache.uid === 'string' ? [...(Array.isArray(cache.prevUids) ? cache.prevUids : []), cache.uid] : [];
   try { localStorage.removeItem(KEY); } catch {}
   cache = fresh();
+  cache.prevUids = prev;
   save();
   return cache;
 }
