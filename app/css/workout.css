@@ -392,3 +392,9 @@
 .mem-list li { padding-block: var(--s2); }
 .mem-n { display: block; }
 .mem-next { display: block; font-size: 13px; line-height: 1.3; color: var(--text-2); }
+
+/* Batch 24: ± set under the set rows, quiet */
+.set-adjust { display: flex; justify-content: center; gap: var(--s2); margin-top: var(--s1); }
+.set-adj { min-height: 44px; min-width: 44px; padding: 0 var(--s4); display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--r-pill); color: var(--text-3); font-size: var(--fs-13); font-weight: 650; transition: background-color .15s, opacity .15s; }
+.set-adj:active:not(:disabled) { background: var(--surface-2); }
+.set-adj:disabled { opacity: .35; }

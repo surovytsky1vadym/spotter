@@ -15,21 +15,12 @@ import { countUp, plateBadge } from '../ui/charts.js';
 import { fmtDate } from '../core/format.js';
 import { largeTitle } from './history.js';
 import { avatar } from '../ui/components.js';
-import { weekStrip, invite } from './settings.js';
+import { weekStrip, invite, settingsRow, settingsGroup, settingsValues } from './settings.js';
 
 const MONTHS_G = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 
-function row({ ico, tint, title, value, href, onClick, sub }) {
-  const kids = [
-    h('span', { class: `b-row-ico t-${tint}` }, icon(ico, 19)),
-    h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, title), sub && h('span', { class: 'b-row-sub' }, sub)),
-    value != null && h('span', { class: 'b-row-value' }, value),
-    icon('chevron', 16),
-  ];
-  if (href) return h('a', { class: 'b-row b-row-btn', href, onclick: e => { e.preventDefault(); go(href); } }, kids);
-  return h('button', { type: 'button', class: 'b-row b-row-btn', onclick: onClick }, kids);
-}
-const group = (title, rows) => h('section', { class: 'b-sec tight' }, title && h('h2', { class: 'b-h2 sm' }, title), h('div', { class: 'b-card b-list' }, rows));
+const row = settingsRow;
+const group = settingsGroup;
 
 function achievementsSection(s) {
   const list = achievements(s);
@@ -56,10 +47,8 @@ export function profileView() {
   const sp = splitById(s.settings.split);
   const since = new Date(s.createdAt || Date.now());
   const goal = GOALS.find(g => g.id === s.profile?.goal);
-  const eq = s.profile?.equipment || [];
-  const loc = LOCATIONS.find(l => l.id === (s.settings.location || s.profile?.location));
-  const home = (s.settings.location || s.profile?.location) === 'home';
-  const removed = Object.keys(s.painful || {}).length + Object.keys(s.disliked || {}).length;
+  const v = settingsValues(s);
+  const home = v.home;
   const tonnes = t.volume / 1000;
   const stat = (n, label, fmt = v => String(Math.round(v))) => {
     const el = h('span', { class: 'num' });
@@ -95,24 +84,18 @@ export function profileView() {
       row({ ico: 'calendar', tint: 'n', title: 'Календар', sub: 'Найближчі 4 тижні й нагадування', href: '#/calendar' }),
     ]),
     group('Тренування', [
-      row({ ico: 'dumbbell', tint: 'n', title: 'Обладнання', value: eq.length === EQUIPMENT.length ? 'Усе' : eq.length ? `${eq.length} з ${EQUIPMENT.length}` : 'Немає', href: '#/settings/equipment' }),
-      row({ ico: 'barbell', tint: 'n', title: 'Ваги й диски', value: eq.includes('barbell') ? `гриф ${String(s.model?.equip?.bar ?? 20).replace('.', ',')} кг` : eq.includes('dumbbells') ? `гантелі до ${String(s.model?.equip?.dbMax ?? 40).replace('.', ',')} кг` : 'Власна вага', href: '#/settings/weights' }),
-      // Home: the gym-machine row is hidden (nothing to set); «both» and gym keep it.
-      home ? null : row({ ico: 'machine', tint: 'n', title: 'Мій зал', value: s.gym?.length ? `${s.gym.length} з ${MACHINES.length}` : 'Усе', sub: s.gym?.length ? null : 'Познач тренажери, які є у твоєму залі', href: '#/settings/gym' }),
-      row({ ico: 'location', tint: 'n', title: 'Де тренуєшся', value: loc?.label || '—', href: '#/settings/location' }),
-      row({ ico: 'profile', tint: 'n', title: 'Вага тіла', value: s.model?.equip?.bw ? `${String(s.model.equip.bw).replace('.', ',')} кг` : 'Не вказано', href: '#/settings/body' }),
-      row({ ico: 'profile', tint: 'n', title: 'Стать', value: { male: 'Чоловіча', female: 'Жіноча' }[s.profile?.gender] || 'Не вказано', href: '#/settings/gender' }),
-      row({ ico: 'clock', tint: 'n', title: 'Тривалість тренування', value: s.settings.minutes ? `${s.settings.minutes} хв` : 'Не вказано', href: '#/settings/minutes' }),
-      row({ ico: 'timer', tint: 'n', title: 'Пауза між підходами', value: s.settings.restMode === 'fixed' ? restLabel(s.settings.restSec || 90) : 'Авто', href: '#/settings/rest' }),
-      s.profile?.injuries?.length ? row({ ico: 'pain', tint: 'n', title: 'Поріг болю', value: `${clampCap(s.settings.painCap)} з 10`, href: '#/settings/pain' }) : null,
-      row({ ico: 'thumbDown', tint: 'n', title: 'Прибрані вправи', sub: 'Болючі або небажані, їх немає в плані', value: removed ? String(removed) : 'Немає', href: '#/settings/removed' }),
-      row({ ico: 'swap', tint: 'n', title: 'Постійні заміни', sub: 'Завжди ця вправа замість тієї', value: Object.keys(s.subs || {}).length ? String(Object.keys(s.subs).length) : 'Немає', href: '#/settings/subs' }),
+      row({ ico: 'location', tint: 'n', title: 'Місце й обладнання', value: v.location, sub: home ? null : 'Обладнання, ваги й зал', href: '#/settings/gear' }),
+      row({ ico: 'timer', tint: 'n', title: 'Під час тренування', value: v.rest, sub: 'Тривалість, паузи' + (s.profile?.injuries?.length ? ', біль' : ''), href: '#/settings/during' }),
+      row({ ico: 'thumbDown', tint: 'n', title: 'Вправи', value: v.removedCount || v.subsCount ? `${v.removedCount + v.subsCount}` : 'Немає', sub: 'Прибрані й постійні заміни', href: '#/settings/exercises' }),
+      row({ ico: 'profile', tint: 'n', title: 'Про мене', value: v.body, sub: 'Вага тіла, стать', href: '#/settings/me' }),
     ]),
     group('Застосунок', [
       row({ ico: 'moon', tint: 'n', title: 'Тема', value: { system: 'Як у системі', dark: 'Темна', light: 'Світла' }[s.theme || 'system'], href: '#/settings/theme' }),
       row({ ico: 'share', tint: 'n', title: 'Запросити друзів', sub: 'Посилання з твоїм кодом', href: '#/settings/invite' }),
       !isStandalone() && row({ ico: 'download', tint: 'n', title: 'Встановити на iPhone', href: '#/settings/install' }),
-      row({ ico: 'lock', tint: 'n', title: 'Дані й приватність', value: s.uid, href: '#/settings/data' }),
+    ]),
+    group('Дані', [
+      row({ ico: 'lock', tint: 'n', title: 'Дані, копії й код відновлення', sub: 'Коди, приватність, «Почати спочатку»', href: '#/settings/data' }),
     ]),
     h('p', { class: 'b-fine' }, `Spotter ${CONFIG.appVersion} · Команда 6, KSE`));
   return { title: 'Профіль', node, tab: 'profile', chrome: 'tabs', className: 'b-view tab-root', onMount: lt.onMount };

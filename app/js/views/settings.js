@@ -12,6 +12,7 @@ import { MACHINES } from '../data/machines.js';
 import { EQUIPMENT, LOCATIONS, REST_OPTIONS, PRIVACY, MUSCLE } from '../data/labels.js';
 import { PHOTOS, focusOf } from '../data/photos.js';
 import { exById } from '../domain/plan.js';
+import { restLabel } from '../domain/prescribe.js';
 import { clampCap, recap } from '../domain/pain.js';
 import { effectiveWeekdays } from '../domain/calendar.js';
 import { planPool, enableGymGroups, rebuildActive } from '../core/session.js';
@@ -31,12 +32,66 @@ const SPREAD = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 
 
 export const SECTION_TITLES = {
   days: 'Днів на тиждень', weekdays: 'Дні тренувань', split: 'Спліт', equipment: 'Обладнання', weights: 'Ваги й диски', body: 'Вага тіла', gym: 'Мій зал', location: 'Де тренуєшся', rest: 'Пауза між підходами', minutes: 'Тривалість тренування', pain: 'Поріг болю', gender: 'Стать',
+  gear: 'Місце й обладнання', during: 'Під час тренування', exercises: 'Вправи', me: 'Про мене',
   removed: 'Прибрані вправи', subs: 'Постійні заміни', theme: 'Тема', invite: 'Запросити друзів', install: 'Встановлення', data: 'Дані й приватність',
 };
 
+// a sub-page of a hub goes back to the hub, everything else to the Profile tab
+const HUB_OF = { equipment: 'gear', weights: 'gear', gym: 'gear', location: 'gear', rest: 'during', minutes: 'during', pain: 'during', removed: 'exercises', subs: 'exercises', body: 'me', gender: 'me' };
+const backOf = section => HUB_OF[section] ? '#/settings/' + HUB_OF[section] : '#/profile';
 function screen(section, body, { footer, sub } = {}) {
-  const node = h('div', { class: 'b-page b-settings' }, navHeader({ title: SECTION_TITLES[section], sub, back: '#/profile' }), body);
-  return { title: SECTION_TITLES[section], node, footer, chrome: 'back', back: '#/profile', className: 'b-view', onMount: el => wireHeader(el) };
+  const back = backOf(section);
+  const node = h('div', { class: 'b-page b-settings' }, navHeader({ title: SECTION_TITLES[section], sub, back }), body);
+  return { title: SECTION_TITLES[section], node, footer, chrome: 'back', back, className: 'b-view', onMount: el => wireHeader(el) };
+}
+
+// ---------- iOS-style rows and groups (shared with the Profile tab) ----------
+export function settingsRow({ ico, title, value, href, onClick, sub, danger }) {
+  const kids = [
+    ico && h('span', { class: 'b-row-ico' + (danger ? ' t-danger' : '') }, icon(ico, 19)),
+    h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, title), sub && h('span', { class: 'b-row-sub' }, sub)),
+    value != null && h('span', { class: 'b-row-value' }, value),
+    icon('chevron', 16),
+  ];
+  if (href) return h('a', { class: 'b-row b-row-btn', href, onclick: e => { e.preventDefault(); go(href); } }, kids);
+  return h('button', { type: 'button', class: 'b-row b-row-btn' + (danger ? ' danger' : ''), onclick: onClick }, kids);
+}
+export const settingsGroup = (title, rows, foot) => h('section', { class: 'b-sec tight b-ios-group' }, title && h('h2', { class: 'b-h2 sm' }, title), h('div', { class: 'b-card b-list' }, rows), foot && h('p', { class: 'b-help pad' }, foot));
+
+// current values shown on the right of the rows
+export function settingsValues(s) {
+  const eq = s.profile?.equipment || [];
+  const locId = s.settings.location || s.profile?.location;
+  const loc = LOCATIONS.find(l => l.id === locId);
+  const removed = Object.keys(s.painful || {}).length + Object.keys(s.disliked || {}).length;
+  const subs = Object.keys(s.subs || {}).length;
+  return {
+    home: locId === 'home',
+    equipment: eq.length === EQUIPMENT.length ? 'Усе' : eq.length ? `${eq.length} з ${EQUIPMENT.length}` : 'Немає',
+    weights: eq.includes('barbell') ? `гриф ${String(s.model?.equip?.bar ?? 20).replace('.', ',')} кг` : eq.includes('dumbbells') ? `гантелі до ${String(s.model?.equip?.dbMax ?? 40).replace('.', ',')} кг` : 'Власна вага',
+    gym: s.gym?.length ? `${s.gym.length} з ${MACHINES.length}` : 'Усе',
+    location: loc?.label || '—',
+    body: s.model?.equip?.bw ? `${String(s.model.equip.bw).replace('.', ',')} кг` : 'Не вказано',
+    gender: { male: 'Чоловіча', female: 'Жіноча' }[s.profile?.gender] || 'Не вказано',
+    minutes: s.settings.minutes ? `${s.settings.minutes} хв` : 'Не вказано',
+    rest: s.settings.restMode === 'fixed' ? restLabel(s.settings.restSec || 90) : 'Авто',
+    pain: `${clampCap(s.settings.painCap)} з 10`,
+    removed: removed ? String(removed) : 'Немає',
+    subs: subs ? String(subs) : 'Немає',
+    removedCount: removed, subsCount: subs,
+  };
+}
+
+function hubScreen(section, s) {
+  const v = settingsValues(s);
+  const R = (ico, key, title, extra = {}) => settingsRow({ ico, title, value: v[key], href: '#/settings/' + key, ...extra });
+  const rows = {
+    gear: [R('location', 'location', 'Де тренуєшся'), R('dumbbell', 'equipment', 'Обладнання'), R('barbell', 'weights', 'Ваги й диски'), v.home ? null : R('machine', 'gym', 'Мій зал')],
+    during: [R('clock', 'minutes', 'Тривалість тренування'), R('timer', 'rest', 'Пауза між підходами'), s.profile?.injuries?.length ? R('pain', 'pain', 'Поріг болю') : null],
+    exercises: [R('thumbDown', 'removed', 'Прибрані вправи', { sub: 'Болючі або небажані, їх немає в плані' }), R('swap', 'subs', 'Постійні заміни', { sub: 'Завжди ця вправа замість тієї' })],
+    me: [R('profile', 'body', 'Вага тіла'), R('profile', 'gender', 'Стать')],
+  }[section];
+  return screen(section, settingsGroup(null, rows.filter(Boolean)));
 }
 
 const changed = (field, from, to) => { if (from !== to) track('settings_changed', { field, from, to }); };
@@ -460,21 +515,22 @@ function dataSection(s) {
       h('div', { class: 'b-card b-pad' },
         h('p', { class: 'b-text' }, 'Ми збираємо дані про тренування й самопочуття під кодом тестувальника й нікнеймом, без пошти й телефону.'),
         button('Що саме і навіщо', { variant: 'quiet', size: 'sm', onClick: privacySheet, cls: 'b-linkish' }))),
-    h('div', { class: 'b-card b-list' },
-      h('button', { type: 'button', class: 'b-row b-row-btn', onclick: () => exportData(s) },
-        h('span', { class: 'b-row-ico' }, icon('download', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Завантажити мої дані'), h('span', { class: 'b-row-sub' }, 'Файл JSON з усією історією')), icon('chevron', 16)),
+    settingsGroup('Копія даних', [
+      settingsRow({ ico: 'download', title: 'Завантажити мої дані', sub: 'Файл JSON з усією історією', onClick: () => exportData(s) }),
       h('button', { type: 'button', class: 'b-row b-row-btn', id: 'import-data', onclick: () => importFlow({ afterApply: () => go('#/home', { replace: true, dir: 'fade' }) }) },
-        h('span', { class: 'b-row-ico' }, icon('upload', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Відновити з файлу'), h('span', { class: 'b-row-sub' }, 'Замінить дані на цьому пристрої')), icon('chevron', 16)),
+        h('span', { class: 'b-row-ico' }, icon('upload', 19)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Відновити з файлу'), h('span', { class: 'b-row-sub' }, 'Замінить дані на цьому пристрої')), icon('chevron', 16)),
       eraseBackup() && h('button', { type: 'button', class: 'b-row b-row-btn', id: 'drop-erase-backup', onclick: async () => {
         if (await confirmSheet({ title: 'Видалити копію?', text: 'Це остання копія даних, що лишилася після «Почати спочатку». Після видалення відновити їх буде неможливо.', ok: 'Видалити', danger: true, ic: 'info' })) { removeEraseBackup(); refresh(); }
       } },
-        h('span', { class: 'b-row-ico' }, icon('retry', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Видалити копію перед стиранням'), h('span', { class: 'b-row-sub' }, 'Остання копія після «Почати спочатку» лежить на пристрої')), icon('chevron', 16)),
-      h('button', { type: 'button', class: 'b-row b-row-btn danger', onclick: startOver },
-        h('span', { class: 'b-row-ico t-danger' }, icon('retry', 20)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Почати спочатку'), h('span', { class: 'b-row-sub' }, 'Стерти все з цього пристрою')))),
+        h('span', { class: 'b-row-ico' }, icon('retry', 19)), h('span', { class: 'b-row-main' }, h('span', { class: 'b-row-title' }, 'Видалити копію перед стиранням'), h('span', { class: 'b-row-sub' }, 'Остання копія після «Почати спочатку» лежить на пристрої')), icon('chevron', 16)),
+    ]),
+    settingsGroup('Небезпечна зона', [
+      settingsRow({ ico: 'retry', title: 'Почати спочатку', sub: 'Стерти все з цього пристрою', danger: true, onClick: startOver }),
+    ]),
   ]);
 }
 
-const SECTIONS = { days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, weights: weightsSection, body: bodySection, gym: gymSection, location: locationSection, rest: restSection, minutes: minutesSection, pain: painSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
+const SECTIONS = { gear: s => hubScreen('gear', s), during: s => hubScreen('during', s), exercises: s => hubScreen('exercises', s), me: s => hubScreen('me', s), days: daysSection, weekdays: weekdaysSection, split: splitSection, equipment: equipmentSection, weights: weightsSection, body: bodySection, gym: gymSection, location: locationSection, rest: restSection, minutes: minutesSection, pain: painSection, gender: genderSection, removed: removedSection, subs: subsSection, theme: themeSection, invite: inviteSection, install: installSection, data: dataSection };
 
 export function settingsView(section) {
   const s = load();

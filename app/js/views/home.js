@@ -246,10 +246,17 @@ function fitMeta(el) {
   }
 }
 
+// Header title = the state of the day (the date stays as the kicker)
+export function homeTitle(s, now = new Date()) {
+  if (s.active) return 'Продовжимо?';
+  if (s.history.some(r => sameDay(r.date, now))) return 'Тренування зроблено';
+  return nextSlot(s, now)?.days === 0 ? 'Тренування дня' : 'День відпочинку';
+}
+
 export function homeView() {
   const s = load();
   const doneRec = s.active ? null : todayRec(s);
-  const hd = tabHeader({ title: 'Сьогодні', kicker: longDate(), trailing: avatar(s.nick, { onClick: () => go('#/profile', { dir: 'fade' }) }) });
+  const hd = tabHeader({ title: homeTitle(s), kicker: longDate(), trailing: avatar(s.nick, { onClick: () => go('#/profile', { dir: 'fade' }) }) });
   const ask = doneRec || s.active ? null : missedCard();
   const node = h('div', { class: 'home' },
     hd.node,

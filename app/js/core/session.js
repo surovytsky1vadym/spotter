@@ -423,6 +423,30 @@ export function skipSlot(i, { viaSwap = false } = {}) {
   track(viaSwap ? 'swap_skipped' : 'exercise_skipped', { wid: w.wid, slot: i, ex: x.id });
 }
 
+// ± set on the current exercise (Batch 24). x.sets always follows x.log, so the plan line, the bar, the totals, the saved `planned`
+// and the history (done sets only) all agree. A removed set comes back through restoreSet with the entry removeSet returned.
+export const MAX_SETS = 10;
+export function addSet(x) {
+  if (x.skipped || x.log.length >= MAX_SETS) return false;
+  const prev = x.log[x.log.length - 1];
+  x.log.push({ w: prev ? prev.w : '', r: prev ? prev.r : String(x.reps), done: false });
+  x.sets = x.log.length;
+  return true;
+}
+export function removeSet(x, j) {
+  if (x.skipped || x.log.length <= 1 || !x.log[j]) return null;
+  const [entry] = x.log.splice(j, 1);
+  x.sets = x.log.length;
+  return { j, entry };
+}
+export function restoreSet(x, undo) {
+  if (!undo) return;
+  x.log.splice(Math.min(undo.j, x.log.length), 0, undo.entry);
+  x.sets = x.log.length;
+}
+// which set a «−» takes: the last one not done yet, else the last one (a logged set: the caller offers undo)
+export const removableIndex = x => { for (let j = x.log.length - 1; j >= 0; j--) if (!x.log[j].done) return j; return x.log.length - 1; };
+
 export function cancelWorkout() {
   const s = S();
   if (!s.active) return;

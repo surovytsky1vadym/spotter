@@ -246,3 +246,14 @@ Owner decision 2026-12-08: «забий на правила а4 вже. треб
 | 123 | Golden fixtures | | None regenerated: `golden-plans.json` and `persona-plans-pre-gym.json` build without a time budget (the five-exercise path), which 115-119 do not touch | | fixtures unchanged |
 
 Service worker: `spotter-v38` (new file `js/domain/volume.js` in the shell; `dismissed.genderAsked` is a new allowed key of an existing object, so no state version bump).
+
+## Batch 24 (settings like iOS, ± set, Home title)
+
+| # | Change | Before | After | Source | Notes |
+|---|---|---|---|---|---|
+| 124 | Profile settings regrouped (owner) | One «Тренування» group of 11 rows | Groups Графік / Тренування (4 rows: Місце й обладнання, Під час тренування, Вправи, Про мене, each a hub page listing the old rows with their current values) / Застосунок / Дані; data page split into Коди, Приватність, Копія даних, Небезпечна зона («Почати спочатку») | owner 2026-12-15 | no setting or behaviour removed; old `#/settings/<x>` routes unchanged, hub children go back to their hub; no test changed |
+| 125 | ± set in the workout (owner) | The set count was fixed by the plan | «− Підхід» / «+ Підхід» under the set rows; `x.sets` follows `x.log`; 1..10 sets; removing takes the last undone set (else the last), a «Повернути» toast restores it in place | owner 2026-12-15 | history saves done sets only and `planned` is the adjusted count, so history, Progress and progression count what was done; tests in `tests/batch24.test.mjs` |
+| 126 | Home header title (owner) | «Сьогодні» | «Тренування дня» / «День відпочинку» / «Продовжимо?» (workout open) / «Тренування зроблено»; date stays the kicker | owner 2026-12-15 | |
+
+Service worker: `spotter-v42`.
+

@@ -19,7 +19,7 @@ import { probeResult, progWhyText } from '../domain/progression.js';
 import { calibrate, implOf, normEquip, whyText, incFor } from '../domain/loads.js';
 import { usesPlates, platesPerSide, syncWarmups, PLATES } from '../domain/barbell.js';
 import { restFor, prescriptionLine, restLabel, restWhy, setsRepsOf, reserveText } from '../domain/prescribe.js';
-import { ctxFor, backoffKg, quickSwap, pickExercise, easierFor, recordPain, regionsFor, painCap, skipSlot, cancelWorkout, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
+import { ctxFor, backoffKg, quickSwap, pickExercise, easierFor, recordPain, regionsFor, painCap, skipSlot, cancelWorkout, addSet, removeSet, restoreSet, removableIndex, MAX_SETS, firstInvalid, untouchedSlots, commitWorkout, parseWeight, WEIGHT_ERR } from '../core/session.js';
 
 const lib = await import('./library.js').catch(() => null);
 
@@ -502,6 +502,19 @@ export function exerciseView(i) {
   const paintCount = () => { count.textContent = `${doneSets(x)}/${x.sets}`; };
   paintCount(); paintCurrent();
 
+  // ± set (Batch 24): the log is the truth, x.sets follows it; a removed set can always be brought back from the toast
+  const onAdd = () => { if (addSet(x)) { save(); track('set_added', { ex: x.id, sets: x.sets }); haptic(8); refresh(); } };
+  const onRemove = () => {
+    const j = removableIndex(x), was = x.log[j]?.done;
+    const undo = removeSet(x, j);
+    if (!undo) return;
+    save(); track('set_removed', { ex: x.id, sets: x.sets, done: !!was }); haptic(8); refresh();
+    toast(was ? `Підхід ${j + 1} прибрано` : 'Підхід прибрано', { ms: 5000, action: { label: 'Повернути', onClick: () => { restoreSet(x, undo); save(); track('set_restored', { ex: x.id }); refresh(); } } });
+  };
+  const adjust = h('div', { class: 'set-adjust' },
+    h('button', { type: 'button', class: 'set-adj', 'aria-label': 'Прибрати підхід', disabled: x.log.length <= 1, onclick: onRemove }, icon('minus', 16, { stroke: 2.4 }), 'Підхід'),
+    h('button', { type: 'button', class: 'set-adj', 'aria-label': 'Додати підхід', disabled: x.log.length >= MAX_SETS, onclick: onAdd }, icon('plus', 16, { stroke: 2.4 }), 'Підхід'));
+
   const doQuickSwap = () => {
     let close;
     const choose = reason => {
@@ -588,6 +601,7 @@ export function exerciseView(i) {
           x.rx && !x.rx.legacy && whyBlock(`Відпочинок ${restLabel(restFor(x.rx, { reps: x.reps, index: 1 }, s.settings))}. ${restWhy(x.rx)} Таймер — мінімум: можна почати пізніше.`),
           h('div', { class: 'set-cols' }, h('span', {}, 'Підхід'), h('span', {}, e.bw ? '' : 'Кг'), h('span', {}, timed ? 'Сек' : term('Повт', 'reps')), h('span', {}, '')),
           h('div', { class: 'sets' }, warmHost, rows),
+          adjust,
           painBtn,
           fb, pf),
       !x.skipped && noteIn,
