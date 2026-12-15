@@ -185,7 +185,7 @@ Split by the coach's ranking (coach.md §4А). A4 decisions taken by product qua
 - Home header «Сьогодні» → something organic (today is always today): e.g. the day's state («Тренування дня», «День відпочинку», «Продовжимо?») or a time-of-day greeting, with the date kept as the kicker.
 
 ### Batch 25 — Product «wow» redesign (owner 2026-12-15: not separate features — the whole product: newest planning, restructure, exercise card «дуже душна»)
-- Step 1 (running): one product vision by an Opus product designer + coach → ~/spotter-preview/redesign-2026-12/VISION.md: IA, every screen, exercise card, workout flow, planning/calendar UX, engine E4c, motion system; split into parallel slices with file ownership.
+- Step 1 (done 2026-12-15, waiting for owner in the morning: 7 decisions in VISION §4 + mockups from MOCKUP-PROMPTS.md): one product vision by an Opus product designer + coach → ~/spotter-preview/redesign-2026-12/VISION.md: IA, every screen, exercise card, workout flow, planning/calendar UX, engine E4c, motion system; split into parallel slices with file ownership.
 - Step 2: builders implement the slices in parallel worktrees, merge, full tests, preview.
 
 ### Later (owner 2026-12-15)
